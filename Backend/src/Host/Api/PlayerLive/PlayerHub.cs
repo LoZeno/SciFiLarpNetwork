@@ -6,8 +6,8 @@ namespace SciFiLarpNetwork.Backend.Api.PlayerLive;
 /// <summary>
 /// Live updates for signed-in players (WEBFORM-33), apart from the administrator <c>MessageHub</c>. The connection
 /// authenticates with the device and character session cookies, and hears only bare <see cref="InboxChangedMethod"/>,
-/// <see cref="StorageChangedMethod"/> and <see cref="FeedChangedMethod"/> signals for its own character and network, with no arguments, plus one of each
-/// as soon as it is registered. Clients only listen. The server closes the connection once the character session ends
+/// <see cref="StorageChangedMethod"/>, <see cref="FeedChangedMethod"/> and <see cref="AlertsChangedMethod"/> signals for its own
+/// character and network, with no arguments, plus one of each as soon as it is registered. Clients only listen. The server closes the connection once the character session ends
 /// for any reason: it checks the session before each signal and at least once a minute.
 /// </summary>
 [AllowAnonymous]
@@ -22,6 +22,8 @@ public sealed class PlayerHub(PlayerConnections connections, PlayerSessionCheck 
 
     public const string FeedChangedMethod = "feedChanged";
 
+    public const string AlertsChangedMethod = "alertsChanged";
+
     public override async Task OnConnectedAsync()
     {
         var connection = Context.GetHttpContext() is { } http
@@ -34,10 +36,11 @@ public sealed class PlayerHub(PlayerConnections connections, PlayerSessionCheck 
 
         connections.Add(connection);
 
-        // The client may read the feed, the mailbox or the Storage before this registration; a change committed in between would then
+        // The client may read the feed, the mailbox, the Storage or the alerts before this registration; a change committed in between would then
         // go unheard, so one signal of each now makes it read again once every later signal reaches it.
         await Clients.Caller.SendAsync(FeedChangedMethod, Context.ConnectionAborted);
         await Clients.Caller.SendAsync(StorageChangedMethod, Context.ConnectionAborted);
+        await Clients.Caller.SendAsync(AlertsChangedMethod, Context.ConnectionAborted);
         await Clients.Caller.SendAsync(InboxChangedMethod, Context.ConnectionAborted);
         await base.OnConnectedAsync();
     }

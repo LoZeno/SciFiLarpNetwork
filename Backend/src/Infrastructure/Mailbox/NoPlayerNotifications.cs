@@ -15,4 +15,7 @@ internal sealed class NoPlayerNotifications : IPlayerNotifications
     public Task FeedChangedAsync(IReadOnlyCollection<Guid> networkIds, IReadOnlyCollection<Guid> readerIds,
         CancellationToken cancellationToken) =>
         Task.CompletedTask;
+
+    public Task AlertsChangedAsync(IReadOnlyCollection<MessageOwner> owners, CancellationToken cancellationToken) =>
+        Task.CompletedTask;
 }

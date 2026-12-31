@@ -21,4 +21,9 @@ public interface ICharacterGameFlagService
     /// <returns>1 plus 1 for each time the character has a skill with the improvement flag; <see langword="null"/>
     /// without its access flag, whatever the character improves.</returns>
     Task<int?> GetLevelWithAccessAsync(Guid characterId, GameFlag improvementFlag, CancellationToken cancellationToken = default);
+
+    /// <summary>The same level for many characters, in as many round trips as for one.</summary>
+    /// <returns>The level of each character that has the access flag; the others are left out.</returns>
+    Task<IReadOnlyDictionary<Guid, int>> GetLevelsWithAccessAsync(IReadOnlyCollection<Guid> characterIds,
+        GameFlag improvementFlag, CancellationToken cancellationToken = default);
 }

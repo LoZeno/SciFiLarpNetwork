@@ -122,9 +122,7 @@ internal sealed class HackingChallengeService(
 
         if (progress.IsWon(challenge.Terms))
         {
-            var isOpened = await TryOpenAsync(session, challenge, actor, cancellationToken);
-            stream.AppendOne(challenge.EndedAs(
-                isOpened ? ChallengeOutcome.Succeeded : ChallengeOutcome.TargetChanged, now));
+            stream.AppendOne(challenge.EndedAs(await OpenAsync(session, challenge, actor, cancellationToken), now));
         }
         else if (group.NoneLeft && now >= challenge.Terms.DeadlineUtc)
         {
@@ -134,8 +132,9 @@ internal sealed class HackingChallengeService(
         return null;
     }
 
-    /// <returns>Whether the target is still there and no harder than what was played.</returns>
-    private async Task<bool> TryOpenAsync(IDocumentSession session, HackingChallengeDocument challenge, ChallengeActor actor,
+    /// <summary>Opens the target, if it is still there and no harder than what was played.</summary>
+    /// <returns>How the won challenge ends.</returns>
+    private async Task<ChallengeOutcome> OpenAsync(IDocumentSession session, HackingChallengeDocument challenge, ChallengeActor actor,
         CancellationToken cancellationToken)
     {
         if (targets.FirstOrDefault(target => target.Kind == challenge.Target) is not { } target
@@ -143,11 +142,16 @@ internal sealed class HackingChallengeService(
             || (!HackingChallengeRules.IsTracking(challenge.Target)
                 && HackingChallengeRules.Difficulty(targetNow.Level, challenge.Bonus) > challenge.Difficulty))
         {
-            return false;
+            return ChallengeOutcome.TargetChanged;
+        }
+
+        if (targetNow.HasNothingLeft)
+        {
+            return ChallengeOutcome.NothingLeft;
         }
 
         await target.OpenAsync(session, actor, challenge.TargetId, targetNow, challenge.ChallengeId, cancellationToken);
-        return true;
+        return ChallengeOutcome.Succeeded;
     }
 
     /// <param name="attempt">Gives <see langword="null"/> when it lost a race, and then runs again from fresh state.</param>
@@ -170,6 +174,7 @@ internal sealed class HackingChallengeService(
         await LoadAsync(actor, cancellationToken) is not { } challenge || !challenge.IsOpenTo(actor, challengeId)
             ? new ChallengeAnswer(ChallengeRefusal.ChallengeNotFound)
         : challenge.Outcome == ChallengeOutcome.TargetChanged ? new ChallengeAnswer(ChallengeRefusal.TargetChanged)
+        : challenge.Outcome == ChallengeOutcome.NothingLeft ? new ChallengeAnswer(ChallengeRefusal.NothingToTrack)
         : new ChallengeAnswer(null, challenge.ForPlayer(timeProvider.GetUtcNow()));
 
     private async Task<HackingChallengeDocument?> LoadAsync(ChallengeActor actor, CancellationToken cancellationToken)

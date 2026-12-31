@@ -11,6 +11,8 @@ export interface LiveHandlers {
   readonly onFeedChanged: () => void;
   /** The level of the character's Storage changed. */
   readonly onStorageChanged: () => void;
+  /** The character got a breach alert, saw one, or found something by tracking. */
+  readonly onAlertsChanged: () => void;
   /** The connection is gone for good, because the server closed it or could not be reached. */
   readonly onClosed: () => void;
 }
@@ -28,6 +30,7 @@ export interface LiveUpdates {
 const inboxChangedMethod = 'inboxChanged';
 const feedChangedMethod = 'feedChanged';
 const storageChangedMethod = 'storageChanged';
+const alertsChangedMethod = 'alertsChanged';
 
 /**
  * Connects to the player hub (WEBFORM-33). It is on the page's own origin, so the session cookies authenticate it and
@@ -52,6 +55,7 @@ export function connectSignalR(address: string, handlers: LiveHandlers): LiveCon
   connection.on(inboxChangedMethod, unlessStopped(handlers.onInboxChanged));
   connection.on(feedChangedMethod, unlessStopped(handlers.onFeedChanged));
   connection.on(storageChangedMethod, unlessStopped(handlers.onStorageChanged));
+  connection.on(alertsChangedMethod, unlessStopped(handlers.onAlertsChanged));
   connection.onclose(unlessStopped(handlers.onClosed));
   connection.start().catch(unlessStopped(handlers.onClosed));
   return {

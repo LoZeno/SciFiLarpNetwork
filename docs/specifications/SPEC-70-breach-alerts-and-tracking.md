@@ -107,6 +107,18 @@ Both are in the **Hacking** section of the Game settings. A breach keeps the val
 
 - The Hacking log ([SPEC-65](SPEC-65-hacking-log.md)) shows each alert, each tracking challenge, and each finding, with real names.
 
+## Decided when it was built
+
+- A plug counts for the difficulty when it was used in a breach of the tracked span. Breaking in never adds one, because a network takes no plug ([SPEC-27](SPEC-27-hacking-plugs.md)).
+- What the hacker sees inside an unlocked folder needs no opening of its own, so only the folder is a thing until a file in it is read or copied.
+- Reading an item again is recorded, so that a finding shows the last time.
+- The hacker's level, the name of the device and the two settings are those of the moment the breach started.
+- A gap of less than one second between two contacts waits for the next contact, so no time is lost or counted twice.
+- Opening the Computer screen marks the alerts listed there as seen. They keep their **New** mark until the player leaves the screen. An alert that comes while the screen is open stays new until **×**, or until the screen is opened again.
+- When no answer comes to the closing of the notice, it stays closed on that device until the next sign-in.
+- During a cooldown the **Track** buttons are off and show the time left.
+- A win that finds nothing more shows a warning with only **Close**.
+
 ## Acceptance criteria
 
 - Each condition on a defender has a test, the hacker with cybersecurity skills and a defender registered only for another day of the event included.

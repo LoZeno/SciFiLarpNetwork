@@ -38,5 +38,17 @@ public enum HackingLogEntryKind
     StoryChanged,
 
     /// <summary>A game master put back the text of the target, a news story, from before hackers changed it.</summary>
-    StoryPutBack
+    StoryPutBack,
+
+    /// <summary>The character noticed the breach of the target, a hacker.</summary>
+    AlertRaised,
+
+    /// <summary>The tracking challenge was won, but a colleague had found the last thing by then.</summary>
+    ChallengeNothingLeft,
+
+    /// <summary>The character tracked down that a hacker had done something to the target.</summary>
+    HackFound,
+
+    /// <summary>The character tracked down which device the target, a hacker, had used.</summary>
+    HackOriginFound
 }

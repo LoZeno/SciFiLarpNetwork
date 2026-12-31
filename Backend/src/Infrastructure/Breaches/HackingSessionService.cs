@@ -23,6 +23,7 @@ internal sealed class HackingSessionService(
     ICharacterGameFlagService gameFlags,
     HackingSessionEnds ends,
     BreachStarts breaches,
+    HackingContacts contacts,
     HackingChallengeEnds challenges,
     IGameDayClock gameDayClock,
     TimeProvider timeProvider) : IHackingSessionService
@@ -64,15 +65,8 @@ internal sealed class HackingSessionService(
             return null;
         }
 
-        await RecordContactAsync(hacking, cancellationToken);
+        await contacts.RecordAsync(hacking, cancellationToken);
         return ToSession(hacking, character!, await FindBreachIdAsync(query, hacking, cancellationToken));
-    }
-
-    private async Task RecordContactAsync(HackingSessionDocument hacking, CancellationToken cancellationToken)
-    {
-        await using var session = sessions.OpenSession(hacking.CharacterId.ToString("D"));
-        session.Store(new HackingContactDocument(hacking.Id, timeProvider.GetUtcNow()));
-        await session.SaveChangesAsync(cancellationToken);
     }
 
     private async Task<(HackingSessionEndReason Reason, SignInLoss? Loss)?> FindEndAsync(IQuerySession query,

@@ -35,7 +35,11 @@ internal sealed class BreachFileTestData(AdministratorAuthenticationFactory fact
     {
         Network = await Nodes.Breaches.NetworkAsync(level: 0);
         Hacker = await Nodes.Breaches.BreachedAsync(Network);
+        var breached = factory.Clock.GetUtcNow();
         Owner = new StorageOwner((await Nodes.TargetAsync(Network.NetworkId, "raven")).CharacterId, Network.NetworkId);
+
+        // The new character set the clock back to noon, which would shorten the hacker's time inside.
+        factory.Clock.Advance(breached - factory.Clock.GetUtcNow());
     }
 
     /// <summary>Gives a folder or file its own level, as an approved encryption does.</summary>

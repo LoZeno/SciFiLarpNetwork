@@ -21,6 +21,7 @@ export async function receiveArrivals(): Promise<void> {
   await letArrivalsIn();
   storyLiveUpdates.signalInboxChanged();
   storyLiveUpdates.signalFeedChanged();
+  storyLiveUpdates.signalAlertsChanged();
 }
 
 /** Where a story starts:the route pattern its screen is mounted on, and the address it opens. */

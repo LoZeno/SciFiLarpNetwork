@@ -84,13 +84,14 @@ class Seed:
         self.add_conditions()
         self.add_messages()
         self.add_news()
-        self.teach_hacking("Odo Rell", "Sable Rin", "Mako Dray", "Lio Venn")
+        self.teach_hacking("Odo Rell", "Sable Rin", "Mako Dray", "Lio Venn", "Rook Ansel")
         cards = self.add_items() | self.add_substances() | self.add_datapads()
         cards["blood"] = [self.character("Tomas Ferro")["qrIdentifier"]]
         self.add_personal_files(access_codes["Kira Nox"])
         self.shorten_minigames()
         self.add_protected_files(access_codes["Nia Sol"])
         self.add_secret_messages(access_codes["Nia Sol"], access_codes["Bram Oke"])
+        self.add_file(self.signed_in(access_codes["Teo Varr"], self.networks[1]), "supplies")
         self.set_wait(0)
         self.make_products(access_codes["Odo Rell"], cards)
         self.set_wait(WORK_SECONDS)
@@ -141,6 +142,7 @@ class Seed:
 
     def add_characters(self):
         core_planets, free_traders, frontier = self.networks
+        self.add_character("Rook Ansel", core_planets)
         guests = ("Kira Nox", "Vex Tarn", "Jade Moro", "Tomas Ferro", "Odo Rell", "Sable Rin", "Mako Dray", "Lio Venn")
         for name in guests:
             self.add_character(name, core_planets, networkIds=[free_traders])
@@ -151,6 +153,8 @@ class Seed:
         # So that they can encrypt their own files.
         self.buy_every_skill(self.characters["Nia Sol"])
         self.add_character("Bram Oke", frontier, **stranger)
+        trader = {"kind": "npc", "hasDefaultNetwork": False, "networkIds": [free_traders]}
+        self.add_character("Teo Varr", free_traders, **trader)
 
     def add_character(self, name, inbox_network, protection_level=0, **details):
         player = self.api.make(
@@ -453,6 +457,8 @@ class Seed:
             "encryptionMinimumItems": 1,
             "requiredHitsBase": 1,
             "requiredHitsPerDifficulty": 0,
+            "alertIntervalMinutes": 1,
+            "alertChancePerLevel": 100,
         }
         self.api.call("PUT", path, {"version": saved["version"], **change})
 

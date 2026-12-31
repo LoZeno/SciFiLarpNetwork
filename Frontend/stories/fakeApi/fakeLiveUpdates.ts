@@ -71,6 +71,11 @@ export class FakeLiveUpdates implements LiveUpdates {
     [...this.open].forEach((handlers) => handlers.onStorageChanged());
   }
 
+  /** The bare signal the server sends when the character's breach alerts changed. */
+  signalAlertsChanged(): void {
+    [...this.open].forEach((handlers) => handlers.onAlertsChanged());
+  }
+
   /** The server closes every connection, as it does when the character session ends. */
   close(): void {
     const closed = [...this.open];
@@ -99,6 +104,7 @@ export class FakeLiveUpdates implements LiveUpdates {
       if (this.open.has(handlers)) {
         handlers.onFeedChanged();
         handlers.onStorageChanged();
+        handlers.onAlertsChanged();
         handlers.onInboxChanged();
       }
     }, 0);

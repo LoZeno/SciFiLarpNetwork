@@ -31,6 +31,7 @@ export const breachNewsRelation = 'urn:scifilarnetwork:rels:breach-news';
 export const breachFilesRelation = 'urn:scifilarnetwork:rels:breach-files';
 export const breachInboxRelation = 'urn:scifilarnetwork:rels:breach-inbox';
 export const breachSentRelation = 'urn:scifilarnetwork:rels:breach-sent';
+export const breachAlertsRelation = 'urn:scifilarnetwork:rels:breach-alerts';
 export const encryptionLevelsRelation = 'urn:scifilarnetwork:rels:encryption-levels';
 export const characterProductsRelation = 'urn:scifilarnetwork:rels:character-products';
 export const liveUpdatesRelation = 'urn:scifilarnetwork:rels:live-updates';

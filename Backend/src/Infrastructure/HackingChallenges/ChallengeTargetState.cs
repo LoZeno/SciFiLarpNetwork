@@ -17,5 +17,10 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.HackingChallenges;
 /// What a failure makes the character wait for, when several targets of this kind share one cooldown; otherwise each target
 /// has its own.
 /// </param>
+/// <param name="HasNothingLeft">
+/// Whether the target is there but a success could give nothing, as when all that tracking can find was found. No challenge
+/// starts then, and one that is won opens nothing.
+/// </param>
 public sealed record ChallengeTargetState(
-    string Name, int Level, int Bonus = 0, Guid? DatapadId = null, long Version = 0, Guid? CooldownId = null);
+    string Name, int Level, int Bonus = 0, Guid? DatapadId = null, long Version = 0, Guid? CooldownId = null,
+    bool HasNothingLeft = false);

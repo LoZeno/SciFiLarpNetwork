@@ -23,7 +23,10 @@ public partial class BreachProjection : SingleStreamProjection<BreachDocument, G
         e.Data switch
         {
             BreachStarted started => new BreachDocument(id, started.BreachId, started.CharacterId, started.NetworkId,
-                started.NetworkName, started.DeviceId, started.SessionId, started.OccurredAtUtc),
+                started.NetworkName, started.DeviceId, started.SessionId, started.OccurredAtUtc)
+            {
+                Watch = started.Watch
+            },
             BreachEnded ended when snapshot is not null => snapshot with { EndedAtUtc = ended.OccurredAtUtc },
             BreachDatapadChosen chosen when snapshot is not null => snapshot with
             {

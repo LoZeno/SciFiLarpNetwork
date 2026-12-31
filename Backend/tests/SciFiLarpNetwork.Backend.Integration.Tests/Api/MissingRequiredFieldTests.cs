@@ -23,6 +23,8 @@ public sealed class MissingRequiredFieldTests(AdministratorAuthenticationFactory
         "\"limitsEncryptionTime\":true",
         "\"longestEncryptionMinutes\":15",
         "\"encryptionMinimumItems\":10",
+        "\"alertIntervalMinutes\":3",
+        "\"alertChancePerLevel\":10",
         "\"showLevelsToHackers\":false"
     ];
 

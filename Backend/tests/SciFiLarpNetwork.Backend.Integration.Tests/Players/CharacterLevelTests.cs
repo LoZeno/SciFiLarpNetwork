@@ -52,16 +52,32 @@ public sealed class CharacterLevelTests(AdministratorAuthenticationFactory facto
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
             Levels.GetLevelWithAccessAsync(Guid.NewGuid(), GameFlag.AccessHacking, Token));
 
-    /// <summary>The hacking level of a new character that bought one skill, with these flags, this many times.</summary>
-    private async Task<int?> HackingLevelAsync(int purchases, params GameFlag[] flags)
+    [Fact]
+    public async Task EachOfManyCharactersHasTheLevelOfTheirOwnSkills()
     {
-        var character = (await _data.SignedUpAsync()).Character.CharacterId;
+        var strong = await SkilledAsync("Kira", purchases: 3, GameFlag.AccessHacking, GameFlag.ImprovesHacking);
+        var plain = await SkilledAsync("Vex", purchases: 1, GameFlag.AccessHacking);
+        var without = await SkilledAsync("Dana", purchases: 2, GameFlag.ImprovesHacking);
+
+        Assert.Equivalent(new Dictionary<Guid, int> { [strong] = 4, [plain] = 1 },
+            await Levels.GetLevelsWithAccessAsync([strong, plain, without, Guid.NewGuid()], GameFlag.ImprovesHacking, Token),
+            strict: true);
+    }
+
+    /// <summary>The hacking level of a new character that bought one skill, with these flags, this many times.</summary>
+    private async Task<int?> HackingLevelAsync(int purchases, params GameFlag[] flags) =>
+        await Levels.GetLevelWithAccessAsync(await SkilledAsync("Kira", purchases, flags), GameFlag.ImprovesHacking, Token);
+
+    /// <summary>A new character that bought one skill of its own, with these flags, this many times.</summary>
+    private async Task<Guid> SkilledAsync(string name, int purchases, params GameFlag[] flags)
+    {
+        var character = (await _data.SignedUpAsync(name)).Character.CharacterId;
         var talent = (await factory.Services.GetRequiredService<ITalentService>()
-            .CreateTalentAsync(new TalentDefinition("Technology", null, [], [], []), Token)).Value!;
+            .CreateTalentAsync(new TalentDefinition($"Technology of {name}", null, [], [], []), Token)).Value!;
         var skill = (await factory.Services.GetRequiredService<ISkillService>().CreateSkillAsync(
-            new SkillDefinition("Slicing", null, 0, true, false, [talent.TalentId], flags, [], [], []), Token)).Value!;
+            new SkillDefinition($"Slicing of {name}", null, 0, true, false, [talent.TalentId], flags, [], [], []), Token)).Value!;
         await _gameFlags.SaveSkillsAsync(character, new CharacterSkillsDefinition(
             [talent.TalentId], [new SkillPurchase(skill.SkillId, talent.TalentId, purchases, null)]));
-        return await Levels.GetLevelWithAccessAsync(character, GameFlag.ImprovesHacking, Token);
+        return character;
     }
 }

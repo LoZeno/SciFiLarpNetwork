@@ -5,6 +5,7 @@ using Marten.Subscriptions;
 using Microsoft.Extensions.Logging;
 using SciFiLarpNetwork.Backend.Application.Mailbox;
 using SciFiLarpNetwork.Backend.Application.Messages;
+using SciFiLarpNetwork.Backend.Domain.Events.BreachAlertEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.InboxEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.MailboxEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.MessageEvents;
@@ -49,6 +50,10 @@ internal sealed partial class PlayerLiveSubscription : SubscriptionBase
         IncludeType<NewsStoryHacked>();
         IncludeType<NewsStoryRestored>();
         IncludeType<NewsStoryRead>();
+        IncludeType<BreachAlertRaised>();
+        IncludeType<BreachAlertSeen>();
+        IncludeType<HackedThingFound>();
+        IncludeType<HackOriginFound>();
         Options.SubscribeFromPresent();
     }
 
@@ -64,6 +69,7 @@ internal sealed partial class PlayerLiveSubscription : SubscriptionBase
         var networkIds = new HashSet<Guid>();
         var edits = new List<(Guid StoryId, long Version)>();
         var newsReaderIds = new HashSet<Guid>();
+        var defenders = new HashSet<MessageOwner>();
         foreach (var stored in page.Events)
         {
             switch (stored.Data)
@@ -111,11 +117,28 @@ internal sealed partial class PlayerLiveSubscription : SubscriptionBase
                 case NewsStoryRead storyRead:
                     newsReaderIds.Add(storyRead.CharacterId);
                     break;
+                case BreachAlertRaised raised:
+                    defenders.Add(new MessageOwner(raised.DefenderId, raised.NetworkId));
+                    break;
+                case BreachAlertSeen seen:
+                    defenders.Add(new MessageOwner(seen.DefenderId, seen.NetworkId));
+                    break;
+                case HackedThingFound found:
+                    defenders.Add(new MessageOwner(found.DefenderId, found.NetworkId));
+                    break;
+                case HackOriginFound found:
+                    defenders.Add(new MessageOwner(found.DefenderId, found.NetworkId));
+                    break;
             }
         }
 
         try
         {
+            if (defenders.Count > 0)
+            {
+                await _notifications.AlertsChangedAsync(defenders, cancellationToken);
+            }
+
             if (inboxIds.Count > 0)
             {
                 var inboxes = await operations.LoadManyAsync<InboxDocument>(cancellationToken, inboxIds);

@@ -31,6 +31,9 @@ public enum ChallengeRefusal
     /// <summary>The challenge was won, but the target was gone or harder by then, so nothing opened.</summary>
     TargetChanged,
 
+    /// <summary>Tracking has nothing left to find, at the start of a challenge or when it was won.</summary>
+    NothingToTrack,
+
     /// <summary>The challenge is not the latest one of this character in this session.</summary>
     ChallengeNotFound,
 

@@ -20,14 +20,15 @@ internal sealed class BreachItemOpenings(TimeProvider timeProvider)
         TryAppendAsync(session, breach, open => Opened(open, item, nodeVersion, challengeId), cancellationToken);
 
     /// <summary>
-    /// Appends the first reading of an open file or message. Nothing is appended for one already read or hacked in the breach.
+    /// Appends a reading of an open file or message. The first in the breach opens the item; a later one, or the reading of a
+    /// hacked item, only tells when it was read last.
     /// </summary>
     /// <returns><see langword="false"/> when the breach has ended.</returns>
     public Task<bool> TryAppendReadAsync(IDocumentSession session, OpenBreach breach, BreachedItem item, long nodeVersion,
         CancellationToken cancellationToken) =>
         TryAppendAsync(session, breach,
             open => open.OpenedItems.Any(opened => opened.ItemId == item.ItemId)
-                ? null
+                ? new BreachItemOpenedAgain(open.BreachId, item, timeProvider.GetUtcNow())
                 : Opened(open, item, nodeVersion, challengeId: null),
             cancellationToken);
 

@@ -17,7 +17,9 @@ public sealed class HackingSettingsTests
         (value => HackingSettings.Default with { EncryptionSecondsPerLevel = value }, 0, 300),
         (value => HackingSettings.Default with { EncryptionGroupPercent = value }, 1, 99),
         (value => HackingSettings.Default with { LongestEncryptionMinutes = value }, 1, 240),
-        (value => HackingSettings.Default with { EncryptionMinimumItems = value }, 1, 200)
+        (value => HackingSettings.Default with { EncryptionMinimumItems = value }, 1, 200),
+        (value => HackingSettings.Default with { AlertIntervalMinutes = value }, 1, 60),
+        (value => HackingSettings.Default with { AlertChancePerLevel = value }, 0, 100)
     ];
 
     public static TheoryData<HackingSettings> AtTheLimits =>
@@ -28,10 +30,11 @@ public sealed class HackingSettingsTests
 
     [Fact]
     public void DefaultsAreThoseOfTheSpecification() =>
-        Assert.Equal(new HackingSettings(0, 3, 4, 1, 44, 12, 120, 30, 50, true, 15, 10, false), HackingSettings.Default);
+        Assert.Equal(new HackingSettings(0, 3, 4, 1, 44, 12, 120, 30, 50, true, 15, 10, 3, 10, false),
+            HackingSettings.Default);
 
     [Fact]
-    public void SettingsSavedBeforeTheEffortOfEncryptionsTakeItsDefaults()
+    public void SettingsSavedBeforeANumberWasAddedTakeItsDefault()
     {
         const string saved = """
             {

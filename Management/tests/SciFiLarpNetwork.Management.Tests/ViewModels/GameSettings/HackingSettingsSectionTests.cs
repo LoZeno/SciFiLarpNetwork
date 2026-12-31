@@ -21,7 +21,8 @@ public sealed class HackingSettingsSectionTests
         "Duration base (seconds): 44", "Duration per hacking level (seconds): 12",
         "Cooldown per difficulty level (seconds, 0 turns it off): 120", "Encryption per level (seconds): 30",
         "Cost of a group (%): 50", "Limit the encryption time: On", "Longest encryption time (minutes): 15",
-        "Smallest count of a whole: 10", "Show levels to hackers: Off"
+        "Smallest count of a whole: 10", "Alert interval (minutes): 3", "Alert chance per level (%, 0 turns alerts off): 10",
+        "Show levels to hackers: Off"
     })]
     [InlineData("it", new[]
     {
@@ -29,7 +30,9 @@ public sealed class HackingSettingsSectionTests
         "Colpi per livello di difficoltà: 1", "Durata di base (secondi): 44", "Durata per livello di hacking (secondi): 12",
         "Attesa dopo un fallimento per livello di difficoltà (secondi, 0 la disattiva): 120",
         "Cifratura per livello (secondi): 30", "Costo di un gruppo (%): 50", "Limita il tempo di cifratura: Attivo",
-        "Tempo massimo di cifratura (minuti): 15", "Conteggio minimo di un insieme: 10", "Mostra i livelli agli hacker: Disattivo"
+        "Tempo massimo di cifratura (minuti): 15", "Conteggio minimo di un insieme: 10",
+        "Intervallo degli avvisi (minuti): 3", "Probabilità di avviso per livello (%, 0 disattiva gli avvisi): 10",
+        "Mostra i livelli agli hacker: Disattivo"
     })]
     public async Task SectionShowsEverySettingWithItsDefault(string locale, string[] settings)
     {
@@ -47,6 +50,10 @@ public sealed class HackingSettingsSectionTests
         "Usato solo se il tempo di cifratura è limitato. Un singolo file o messaggio può richiedere di più.")]
     [InlineData("it", "encryptionMinimumItems",
         "Una casella, un Archivio o un datapad intero conta almeno come questo numero di file, anche se è vuoto.")]
+    [InlineData("en", "alertIntervalMinutes",
+        "Each time a hacker has spent this long in a network on a game day, every defender may notice. A change applies to breaches started afterwards.")]
+    [InlineData("it", "alertChancePerLevel",
+        "La probabilità che un difensore se ne accorga, moltiplicata per il suo livello di sicurezza informatica. Una modifica vale per le violazioni iniziate dopo.")]
     [InlineData("en", KeystrokeCap, null)]
     public async Task SettingThatNeedsItIsExplained(string locale, string setting, string? hint)
     {
@@ -57,6 +64,8 @@ public sealed class HackingSettingsSectionTests
 
     [Theory]
     [InlineData("en", "encryptionGroupPercent", "100", "Use a whole number from 1 to 99.")]
+    [InlineData("en", "alertIntervalMinutes", "0", "Use a whole number from 1 to 60.")]
+    [InlineData("it", "alertChancePerLevel", "101", "Usa un numero intero da 0 a 100.")]
     [InlineData("en", "longestEncryptionMinutes", "241", "Use a whole number from 1 to 240.")]
     [InlineData("en", "encryptionMinimumItems", "0", "Use a whole number from 1 to 200.")]
     [InlineData("en", KeystrokeCap, "0", "Use a whole number from 1 to 20.")]

@@ -33,7 +33,7 @@ internal sealed class HackingPlugUses(TimeProvider timeProvider) : IHackingPlugU
         }
 
         stream.AppendOne(new HackingPlugUsed(plug.Id, challenge.ChallengeId, challenge.CharacterId, challenge.Target,
-            plug.Power, timeProvider.GetUtcNow()));
+            plug.Power, timeProvider.GetUtcNow(), hackingLevel, challenge.BreachId));
         return new PlugApplication(
             new AppliedPlug(plug.Id, plug.Name, plug.Power, plug.Power.EffectiveLevel(hackingLevel)), null);
     }

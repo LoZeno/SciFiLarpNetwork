@@ -1167,6 +1167,66 @@ a {
   color: var(--hud-muted-text);
 }
 
+.alert-list,
+.finding-list,
+.finding-actions {
+  display: grid;
+  width: 100%;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alert-row {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  padding: 12px 16px;
+}
+
+.alert-row-heading,
+.finding-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+}
+
+.alert-row h4,
+.alert-row h5,
+.alert-row p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.alert-row-heading h4 {
+  flex: 1 1 12em;
+}
+
+.alert-row-heading time,
+.finding-kind,
+.finding-place,
+.finding-actions {
+  color: var(--hud-muted-text);
+  font-size: 0.875em;
+}
+
+.finding-name,
+.finding-place {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.finding-name {
+  color: var(--hud-heading);
+  font-weight: 700;
+}
+
+.finding-actions {
+  gap: 2px;
+}
+
 .contact-form {
   display: grid;
   width: 100%;

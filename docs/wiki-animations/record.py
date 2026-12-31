@@ -27,7 +27,7 @@ LOCALES = {"en": "en-GB", "it": "it-IT"}
 class Stage:
     """A device at the venue, with a character signed in when the scene needs one."""
 
-    def __init__(self, browser, state, address, character=None, is_registered=True):
+    def __init__(self, browser, state, address, character=None, is_registered=True, network=0, name=None):
         self.browser = browser
         self.state = state
         self.address = address
@@ -46,9 +46,10 @@ class Stage:
         self.page.set_default_timeout(15000)
         self.recorder = None
         if is_registered:
-            self._post("device/registration", {"code": self.issue_registration_code(), "name": f"Stage {uuid.uuid4()}"})
+            device = {"code": self.issue_registration_code(), "name": name or f"Stage {uuid.uuid4()}"}
+            self._post("device/registration", device)
         if character is not None:
-            sign_in = f"device/networks/{state['networks'][0]}/sign-in"
+            sign_in = f"device/networks/{state['networks'][network]}/sign-in"
             self._post(sign_in, {"accessCode": self.access_codes[character]})
 
     def _post(self, path, body, headers=None):
@@ -64,8 +65,8 @@ class Stage:
         issued = self._post("devices/registration-codes", networks, {"Authorization": token})
         return issued.json()["properties"]["code"]
 
-    def other_device(self, character, path):
-        other = Stage(self.browser, self.state, self.address, character)
+    def other_device(self, character, path, name=None):
+        other = Stage(self.browser, self.state, self.address, character, name=name)
         other.open(path)
         return other
 
@@ -161,7 +162,7 @@ def record(name, state, address, folder, width):
     scene = SCENES[name]
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
-        stage = Stage(browser, state, address, scene.character, scene.is_registered)
+        stage = Stage(browser, state, address, scene.character, scene.is_registered, scene.network)
         if scene.prepare is not None:
             scene.prepare(stage)
         stage.open(scene.start)

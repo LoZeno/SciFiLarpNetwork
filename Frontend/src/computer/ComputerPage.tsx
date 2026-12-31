@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { computerRelation, hackingChallengesRelation } from '../api/siren';
+import { breachAlertsRelation, computerRelation, hackingChallengesRelation } from '../api/siren';
 import { useLoad } from '../api/useLoad';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import {
@@ -17,6 +17,7 @@ import { CodeEntry } from '../scanning/CodeEntry';
 import { FrontLayer } from '../signedIn/FrontLayer';
 import { useSignedInCharacter } from '../signedIn/signedInCharacter';
 import { useLostAccess } from '../signedIn/useLostAccess';
+import { BreachAlertsSection } from './BreachAlertsSection';
 import { loadComputerScreen, type ComputerScreen } from './computer';
 import { DatapadEncryptionSection } from './DatapadEncryptionSection';
 import { DatapadHackingSection } from './DatapadHackingSection';
@@ -51,6 +52,7 @@ export function ComputerPage() {
   ) : (
     <Computer
       href={href.current}
+      alertsHref={characterLink(character, breachAlertsRelation)}
       challengesHref={characterLink(character, hackingChallengesRelation)}
       networkCode={character.networkCode}
     />
@@ -59,10 +61,12 @@ export function ComputerPage() {
 
 function Computer({
   href,
+  alertsHref,
   challengesHref,
   networkCode,
 }: {
   readonly href: string;
+  readonly alertsHref: string | null;
   readonly challengesHref: string | null;
   readonly networkCode: string;
 }) {
@@ -105,6 +109,13 @@ function Computer({
         {load.state === 'loading' && <LoadingLine />}
         {load.state === 'failed' && (
           <LoadFailure code={load.code} onRetry={() => setAttempt((count) => count + 1)} />
+        )}
+        {load.state === 'loaded' && alertsHref !== null && challengesHref !== null && (
+          <BreachAlertsSection
+            href={alertsHref}
+            challengesHref={challengesHref}
+            isLostAccess={isLostAccess}
+          />
         )}
         {openRequest !== null && (
           <>

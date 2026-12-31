@@ -4,6 +4,7 @@ import { characterFeatureRoutes } from '../../src/networks/characterFeatures';
 import { CharacterHomePage } from '../../src/networks/CharacterHomePage';
 import { networkSelectionPath } from '../../src/networks/deviceNetworks';
 import type { FakeApiScenario } from '../fakeApi/FakeApiScenario';
+import { breachAlert, breachAlertsFeature, remoteAlert } from '../fakeApi/fakeBreachAlerts';
 import { mailboxFeature, receivedMessage } from '../fakeApi/fakeMailbox';
 import { newsFeature, newsStory } from '../fakeApi/fakeNews';
 import { playerStory, receiveArrivals, storyLocale, storyText } from '../support/playerStory';
@@ -43,7 +44,7 @@ function at(arrivals: FakeApiScenario['arrivals'], networkName = 'Public Net') {
         title: 'Captain',
         name: 'Kira',
         inboxAddress: '#kira@public',
-        features: [mailboxFeature, newsFeature],
+        features: [mailboxFeature, newsFeature, breachAlertsFeature],
       },
       ...(arrivals === undefined ? {} : { arrivals }),
     },
@@ -84,6 +85,35 @@ export const Several: Story = {
     expectNotice(context, {
       en: '3 new unread news; 12 new unread messages',
       it: '3 nuove notizie non lette; 12 nuovi messaggi non letti',
+    }),
+};
+
+/** An alert comes first, and says what happened (SPEC-70). */
+export const BreachAlert: Story = {
+  parameters: at({ alerts: [breachAlert()] }),
+  play: (context) =>
+    expectNotice(context, {
+      en: 'Terminal Cargo bay 3 has been breached',
+      it: 'Il terminale Cargo bay 3 è stato violato',
+    }),
+};
+
+export const RemoteBreachAlert: Story = {
+  parameters: at({ alerts: [remoteAlert()] }),
+  play: (context) =>
+    expectNotice(context, { en: 'Unidentified access', it: 'Accesso non identificato' }),
+};
+
+export const AlertsNewsAndMessages: Story = {
+  parameters: at({
+    alerts: [breachAlert(), breachAlert({ alertId: 'alert-2' })],
+    messages: messages(12),
+    stories: stories(3),
+  }),
+  play: (context) =>
+    expectNotice(context, {
+      en: '2 breach alerts; 3 new unread news; 12 new unread messages',
+      it: '2 avvisi di violazione; 3 nuove notizie non lette; 12 nuovi messaggi non letti',
     }),
 };
 

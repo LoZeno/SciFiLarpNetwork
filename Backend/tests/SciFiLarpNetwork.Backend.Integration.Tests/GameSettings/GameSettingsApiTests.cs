@@ -35,7 +35,8 @@ public sealed class GameSettingsApiTests(AdministratorAuthenticationFactory fact
             {"version":0,"penaltyCharacterCount":1,"maxKeystrokesPerSecond":2,"requiredHitsBase":3,
             "requiredHitsPerDifficulty":4,"durationBaseSeconds":50,"durationSecondsPerLevel":6,
             "cooldownSecondsPerDifficulty":7,"encryptionSecondsPerLevel":8,"encryptionGroupPercent":9,
-            "limitsEncryptionTime":false,"longestEncryptionMinutes":10,"encryptionMinimumItems":11,"showLevelsToHackers":true}
+            "limitsEncryptionTime":false,"longestEncryptionMinutes":10,"encryptionMinimumItems":11,
+            "alertIntervalMinutes":12,"alertChancePerLevel":13,"showLevelsToHackers":true}
             """
         }
     };
