@@ -35,7 +35,10 @@ public partial class HackingChallengeProjection : SingleStreamProjection<Hacking
                 ChallengeOutcome.Running,
                 snapshot?.Cooldowns ?? [],
                 CharacterStartLimit.Append(snapshot?.RecentStarts ?? [], started.OccurredAtUtc),
-                started.CooldownId),
+                started.CooldownId)
+            {
+                RemoteBonus = started.RemoteBonus
+            },
             HackingChallengeKeysPlayed played when snapshot is not null => snapshot with { Progress = played.Progress },
             HackingChallengeEnded ended when snapshot is not null =>
                 snapshot with { Outcome = ended.Outcome, Cooldowns = CooldownsAfter(snapshot, ended) },

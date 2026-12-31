@@ -1,8 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Net.Http.Headers;
-using SciFiLarpNetwork.Backend.Api.Networks;
 using SciFiLarpNetwork.Backend.Application.Devices;
 using SciFiLarpNetwork.Backend.Application.Networks;
 using SciFiLarpNetwork.Backend.Localization.Text;
@@ -50,26 +48,8 @@ public sealed class DeviceController(
     /// <summary>The opened network's uploaded background image; a network without one uses its theme's image.</summary>
     [HttpGet("networks/{networkId:guid}/background-image")]
     [RequireDeviceNetwork]
-    public async Task<IActionResult> GetBackgroundImage(Guid networkId, CancellationToken cancellationToken)
-    {
-        var reference = OpenedNetwork.BackgroundImage
-            ?? throw NetworkErrors.ToApiException(NetworkOutcome.NotFound);
-        // The address names the network, not the image, so the browser revalidates each use; the image id is the
-        // validator, so an unchanged image costs a 304 and no file read.
-        var entityTag = new EntityTagHeaderValue($"\"{reference.ImageId:N}\"");
-        Response.Headers.CacheControl = "private, no-cache";
-        Response.GetTypedHeaders().ETag = entityTag;
-        if (Request.GetTypedHeaders().IfNoneMatch.Any(tag => tag.Compare(entityTag, useStrongComparison: false)
-                || tag.Equals(EntityTagHeaderValue.Any)))
-        {
-            return StatusCode(StatusCodes.Status304NotModified);
-        }
-
-        var image = await imageService.GetImageAsync(reference.ImageId, cancellationToken)
-            ?? throw NetworkErrors.ToApiException(NetworkOutcome.NotFound);
-        Response.Headers.XContentTypeOptions = "nosniff";
-        return File(image.Content, image.MediaType);
-    }
+    public Task<IActionResult> GetBackgroundImage(Guid networkId, CancellationToken cancellationToken) =>
+        imageService.ServeAsync(this, OpenedNetwork, cancellationToken);
 
     private NetworkSummary OpenedNetwork => HttpContext.Features.GetRequiredFeature<DeviceNetworkAccess>().Network!;
 

@@ -10,7 +10,7 @@ namespace SciFiLarpNetwork.Backend.Domain.Events.HackingChallengeEvents;
 /// <param name="DeviceId">The device the character was signed in on, when there was one.</param>
 /// <param name="TargetName">What game masters know the target by, for the hacking log.</param>
 /// <param name="DatapadId">The datapad the target is, or is in, when there is one.</param>
-/// <param name="Bonus">What the feature added to the level of the target.</param>
+/// <param name="Bonus">What the feature, and a bridge, added to the level of the target.</param>
 /// <param name="Difficulty">The level of the target with the bonus.</param>
 /// <param name="CharacterLevel">The hacking level, or the cybersecurity level when a hacker is tracked.</param>
 /// <param name="EffectiveLevel">The level after the plug.</param>
@@ -42,6 +42,9 @@ public sealed record HackingChallengeStarted(
 {
     /// <summary>The network breach it was started in, when there was one.</summary>
     public Guid? BreachId { get; init; }
+
+    /// <summary>The part of <see cref="Bonus"/> that a bridge added (SPEC-50).</summary>
+    public int RemoteBonus { get; init; }
 
     /// <summary>What a failure makes the character wait for, when that is not the target alone.</summary>
     public Guid? CooldownId { get; init; }

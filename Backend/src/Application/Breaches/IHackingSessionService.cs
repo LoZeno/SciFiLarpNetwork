@@ -22,4 +22,14 @@ public interface IHackingSessionService
     /// over. A session found to be over is ended, with its breach.</returns>
     /// <remarks>It does not check that the device may still open the session's network.</remarks>
     Task<HackingSession?> FindAsync(string? token, Guid deviceId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Finds the open remote breach of a character session (SPEC-50), which the caller has already checked. Of the breached
+    /// network, only being disabled ends the breach: neither the bridge nor the device's registration is checked.
+    /// </summary>
+    /// <param name="isContact">Whether the request comes from the page of the breach, and so counts as contact.</param>
+    Task<RemoteBreach?> FindRemoteAsync(Guid characterSessionId, bool isContact, CancellationToken cancellationToken = default);
+
+    /// <summary>Ends the remote breach of a character session, when it has one. The character stays signed in.</summary>
+    Task LeaveRemoteAsync(Guid characterSessionId, CancellationToken cancellationToken = default);
 }

@@ -245,6 +245,8 @@ public static class DependencyInjection
         services.AddSingleton<ICharacterSessionService, CharacterSessionService>();
         services.AddSingleton<HackingSessionEnds>();
         services.AddSingleton<BreachStarts>();
+        services.AddSingleton<RemoteBreachStarts>();
+        services.AddSingleton<INetworkBridgeService, NetworkBridgeService>();
         services.AddSingleton<IAlertDice, AlertDice>();
         services.AddSingleton<BreachAlertRolls>();
         services.AddSingleton<HackingContacts>();
@@ -534,6 +536,7 @@ public static class DependencyInjection
                 .UniqueIndex(UniqueIndexType.Computed, secret => secret.CodeHash);
 
             options.Events.AddEventType<CharacterSessionStarted>();
+            options.Events.AddEventType<RemoteBreachOpened>();
             options.Events.AddEventType<CharacterSessionEnded>();
 
             // Every player request finds its session by token hash, and signing in finds the device's sessions to end them.
@@ -558,11 +561,12 @@ public static class DependencyInjection
             options.Events.AddEventType<BreachPlantingWon>();
             options.Events.AddEventType<BreachStoryPlanted>();
 
-            // Every request of a hacker finds its session by token hash, and then reads whether its breach is open.
+            // Every request of a hacker finds its session by token hash, and then reads whether its breach is open. Remote
+            // breaches have no token, and the index lets any number of them have none.
             options.Projections.Add<HackingSessionProjection>(ProjectionLifecycle.Inline);
             options.Projections.Add<BreachProjection>(ProjectionLifecycle.Inline);
             options.Schema.For<HackingSessionDocument>()
-                .UniqueIndex(UniqueIndexType.Computed, session => session.TokenHash)
+                .UniqueIndex(UniqueIndexType.Computed, session => session.TokenHash!)
                 .Index(session => session.DeviceId);
 
             options.Events.AddEventType<BreachAlertRaised>();

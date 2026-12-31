@@ -8,6 +8,7 @@ using SciFiLarpNetwork.Backend.Domain.Events.CharacterSessionEvents;
 using SciFiLarpNetwork.Backend.Domain.Skills;
 using SciFiLarpNetwork.Backend.Infrastructure.Breaches.BreachDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.HackingChallenges;
+using SciFiLarpNetwork.Backend.Infrastructure.Networks;
 using SciFiLarpNetwork.Backend.Infrastructure.Networks.NetworkDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
@@ -68,6 +69,37 @@ internal sealed class HackingSessionService(
         await contacts.RecordAsync(hacking, cancellationToken);
         return ToSession(hacking, character!, await FindBreachIdAsync(query, hacking, cancellationToken));
     }
+
+    public async Task<RemoteBreach?> FindRemoteAsync(Guid characterSessionId, bool isContact,
+        CancellationToken cancellationToken = default)
+    {
+        await using var query = sessions.QuerySession();
+        if (await query.FindRemoteSessionAsync(characterSessionId, cancellationToken) is not { } hacking)
+        {
+            return null;
+        }
+
+        var ownEnd = hacking.OwnEnd(await query.LoadAsync<HackingContactDocument>(hacking.Id, cancellationToken));
+        var network = await query.LoadAsync<NetworkDocument>(hacking.NetworkId, cancellationToken);
+        if (ownEnd.AtUtc <= timeProvider.GetUtcNow() || network is not { IsEnabled: true })
+        {
+            await ends.EndAsync(hacking, HackingSessionEndReason.NetworkClosed, refusal: null, cancellationToken);
+            return null;
+        }
+
+        if (isContact)
+        {
+            await contacts.RecordAsync(hacking, cancellationToken);
+        }
+
+        var character = await query.LoadAsync<CharacterDocument>(hacking.CharacterId, cancellationToken);
+        return await FindBreachIdAsync(query, hacking, cancellationToken) is { } breachId
+            ? new RemoteBreach(ToSession(hacking, character!, breachId), network.ToSummary())
+            : null;
+    }
+
+    public Task LeaveRemoteAsync(Guid characterSessionId, CancellationToken cancellationToken = default) =>
+        ends.EndRemoteAsync(characterSessionId, HackingSessionEndReason.Left, refusal: null, cancellationToken);
 
     private async Task<(HackingSessionEndReason Reason, SignInLoss? Loss)?> FindEndAsync(IQuerySession query,
         HackingSessionDocument hacking, CharacterDocument? character, CancellationToken cancellationToken)
@@ -150,5 +182,8 @@ internal sealed class HackingSessionService(
     }
 
     private static HackingSession ToSession(HackingSessionDocument hacking, CharacterDocument character, Guid? breachId) =>
-        new(hacking.Id, character.Id, character.Name, hacking.NetworkId, hacking.DeviceId, hacking.ExpiresAtUtc, breachId);
+        new(hacking.Id, character.Id, character.Name, hacking.NetworkId, hacking.DeviceId, hacking.ExpiresAtUtc, breachId)
+        {
+            IsRemote = hacking.CharacterSessionId is not null
+        };
 }

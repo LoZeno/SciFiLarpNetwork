@@ -428,7 +428,8 @@ internal sealed class FakeCatalogApi : IManagementApiClient
                 gameFlags = new[]
                 {
                     new { name = "accessHacking", title = "Access Hacking" },
-                    new { name = "improvesHacking", title = "Improves Hacking" }
+                    new { name = "improvesHacking", title = "Improves Hacking" },
+                    new { name = "givesRemoteHacking", title = "Gives Remote Hacking" }
                 }
             }),
             Entities = Skills

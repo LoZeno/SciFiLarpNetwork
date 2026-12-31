@@ -17,6 +17,7 @@ public static class HackingChallengeErrors
     public const string ChallengeCooldown = "errors.challengeCooldown";
     public const string ChallengeTargetChanged = "errors.challengeTargetChanged";
     public const string NothingToTrack = "errors.nothingToTrack";
+    public const string BridgeGone = "errors.bridgeGone";
     public const string ChallengeKeysMissing = "errors.challengeKeysMissing";
     public const string TooManyChallenges = "errors.tooManyChallenges";
     public const string TooManyChallengeRequests = "errors.tooManyChallengeRequests";
@@ -28,7 +29,9 @@ public static class HackingChallengeErrors
             ChallengeRefusal.PlugRefused when answer.PlugRefusal is { } plugRefusal =>
                 HackingPlugErrors.ToApiException(plugRefusal),
             ChallengeRefusal.HackingNotAllowed => HackingPlugErrors.ToApiException(PlugUseRefusal.HackingNotAllowed),
-            ChallengeRefusal.TrackingNotAllowed => Create(StatusCodes.Status403Forbidden, CharacterFeatureErrors.CharacterSkillRequired),
+            ChallengeRefusal.TrackingNotAllowed or ChallengeRefusal.RemoteHackingNotAllowed =>
+                Create(StatusCodes.Status403Forbidden, CharacterFeatureErrors.CharacterSkillRequired),
+            ChallengeRefusal.BridgeGone => Create(StatusCodes.Status409Conflict, BridgeGone),
             ChallengeRefusal.InvalidRequestId or ChallengeRefusal.InvalidKeys =>
                 Create(StatusCodes.Status400BadRequest, ApiErrorCodes.Validation),
             ChallengeRefusal.RequestIdInUse => Create(StatusCodes.Status409Conflict, ContactErrors.RequestIdInUse),

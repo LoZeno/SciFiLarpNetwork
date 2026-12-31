@@ -42,6 +42,9 @@ internal sealed class BreachFileTestData(AdministratorAuthenticationFactory fact
         factory.Clock.Advance(breached - factory.Clock.GetUtcNow());
     }
 
+    /// <summary>Goes on with another breach of the network by the hacker.</summary>
+    public void Follow(SignedInCharacter hacker) => Hacker = hacker;
+
     /// <summary>Gives a folder or file its own level, as an approved encryption does.</summary>
     public async Task EncryptAsync(Guid itemId, int level)
     {

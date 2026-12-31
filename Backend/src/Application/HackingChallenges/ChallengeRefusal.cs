@@ -14,6 +14,12 @@ public enum ChallengeRefusal
     /// <summary>The character has no Access Cybersecurity, which tracking a hacker needs.</summary>
     TrackingNotAllowed,
 
+    /// <summary>The character's skills do not let them hack through a bridge (SPEC-50).</summary>
+    RemoteHackingNotAllowed,
+
+    /// <summary>No registered device joins the network to hack with the one the character is signed in to.</summary>
+    BridgeGone,
+
     /// <summary>The target does not exist, or the character cannot reach it.</summary>
     TargetNotFound,
 

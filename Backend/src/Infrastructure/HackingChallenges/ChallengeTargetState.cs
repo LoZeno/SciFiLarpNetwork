@@ -25,4 +25,14 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.HackingChallenges;
 /// </param>
 public sealed record ChallengeTargetState(
     string Name, int Level, int Bonus = 0, Guid? DatapadId = null, long Version = 0, Guid? CooldownId = null,
-    ChallengeRefusal? Refusal = null);
+    ChallengeRefusal? Refusal = null)
+{
+    /// <summary>The part of <see cref="Bonus"/> that a bridge adds (SPEC-50). The challenge sets it, never the feature.</summary>
+    public int RemoteBonus { get; init; }
+
+    /// <summary>
+    /// Whether a network is already open to this character. Its level does not tell, because a network without protection is
+    /// still closed to a hacker who comes through a bridge.
+    /// </summary>
+    public bool IsOpen { get; init; }
+}

@@ -5,7 +5,7 @@ public static class CountingGameFlags
 {
     /// <param name="owned">The flags on the character's skills.</param>
     /// <param name="waivedAccessFlags">The access flags of the features open to everyone, counted as owned.</param>
-    /// <returns>The owned and waived flags, without the improvement flags whose access flag is neither.</returns>
+    /// <returns>The owned and waived flags, without those whose access flag is neither.</returns>
     public static IReadOnlySet<GameFlag> Of(IEnumerable<GameFlag> owned, IReadOnlySet<GameFlag> waivedAccessFlags)
     {
         var flags = owned.Concat(waivedAccessFlags).ToHashSet();

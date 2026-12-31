@@ -17,4 +17,5 @@ public sealed record HackingSettingsLimits(
     NumberLimits AlertChancePerLevel,
     NumberLimits MinimumPlantingLevel,
     NumberLimits PlantingBonus,
-    NumberLimits PlantedStoryHours);
+    NumberLimits PlantedStoryHours,
+    NumberLimits RemoteDifficultyBonus);

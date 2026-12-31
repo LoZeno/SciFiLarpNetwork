@@ -94,6 +94,7 @@ builder.Services.AddSingleton<IApplicationText, ApplicationText>();
 builder.Services.AddSingleton<EventPrintCatalogs>();
 builder.Services.AddSingleton<WorkbenchProductCards>();
 builder.Services.AddSingleton<CharacterSessionResources>();
+builder.Services.AddSingleton<CharacterSessionCheck>();
 builder.Services.AddSingleton<HackingSessionCheck>();
 builder.Services.AddSingleton(MailboxResources.Feature);
 builder.Services.AddSingleton(NewsFeedResources.Feature);

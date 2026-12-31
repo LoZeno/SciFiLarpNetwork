@@ -128,6 +128,12 @@ internal sealed record SirenDocument(JsonElement Root)
             ? actions.EnumerateArray().Select(action => action.GetProperty("name").GetString()).ToArray()
             : [];
 
+    /// <summary>The href of the named action, which must be offered.</summary>
+    public string? ActionHref(string actionName) =>
+        Root.GetProperty("actions").EnumerateArray()
+            .Single(action => action.GetProperty("name").GetString() == actionName)
+            .GetProperty("href").GetString();
+
     public JsonElement[] Entities() =>
         Root.TryGetProperty("entities", out var entities) ? [.. entities.EnumerateArray()] : [];
 

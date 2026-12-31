@@ -5,9 +5,9 @@ namespace SciFiLarpNetwork.Backend.Domain.GameSettings;
 
 /// <summary>
 /// The numbers that <see cref="HackingRules"/> and <see cref="EncryptionEffort"/> work with, and what hackers see of a level
-/// (SPEC-26, SPEC-73), how likely a breach is noticed (SPEC-70), and the planting of fake news (SPEC-56). Those with a default are missing from settings saved
-/// before the specification that added them, except <paramref name="ShowLevelsToHackers"/>, which has one only to stay last:
-/// clients show the values in this order.
+/// (SPEC-26, SPEC-73), how likely a breach is noticed (SPEC-70), the planting of fake news (SPEC-56), and remote hacking
+/// (SPEC-50). Those with a default are missing from settings saved before the specification that added them, except
+/// <paramref name="ShowLevelsToHackers"/>, which has one only to stay last: clients show the values in this order.
 /// </summary>
 /// <param name="EncryptionGroupPercent">The part of the time of its files or messages that a group takes.</param>
 /// <param name="LongestEncryptionMinutes">Used only while <paramref name="LimitsEncryptionTime"/> is on.</param>
@@ -17,6 +17,7 @@ namespace SciFiLarpNetwork.Backend.Domain.GameSettings;
 /// <param name="MinimumPlantingLevel">The hacking level from which a hacker may plant a story.</param>
 /// <param name="PlantingBonus">What planting adds to the network's protection level.</param>
 /// <param name="PlantedStoryHours">How long a planted story stays online.</param>
+/// <param name="RemoteDifficultyBonus">What a bridge adds to every challenge made through it (SPEC-50).</param>
 public sealed record HackingSettings(
     int PenaltyCharacterCount,
     int MaxKeystrokesPerSecond,
@@ -35,6 +36,7 @@ public sealed record HackingSettings(
     int MinimumPlantingLevel = 3,
     int PlantingBonus = 2,
     int PlantedStoryHours = 4,
+    int RemoteDifficultyBonus = 2,
     bool ShowLevelsToHackers = false)
 {
     public const int MinimumLevelOneDurationSeconds = 10;
@@ -66,7 +68,8 @@ public sealed record HackingSettings(
         AlertChancePerLevel: new(0, 100),
         MinimumPlantingLevel: new(1, 20),
         PlantingBonus: new(0, 10),
-        PlantedStoryHours: new(1, 72));
+        PlantedStoryHours: new(1, 72),
+        RemoteDifficultyBonus: new(0, 10));
 
     public bool IsWithinLimits() =>
         Limits.PenaltyCharacterCount.Allow(PenaltyCharacterCount)
@@ -84,7 +87,8 @@ public sealed record HackingSettings(
         && Limits.AlertChancePerLevel.Allow(AlertChancePerLevel)
         && Limits.MinimumPlantingLevel.Allow(MinimumPlantingLevel)
         && Limits.PlantingBonus.Allow(PlantingBonus)
-        && Limits.PlantedStoryHours.Allow(PlantedStoryHours);
+        && Limits.PlantedStoryHours.Allow(PlantedStoryHours)
+        && Limits.RemoteDifficultyBonus.Allow(RemoteDifficultyBonus);
 
     /// <summary>
     /// Whether difficulty 1 asks for a hit by the settings themselves, not only by the minimum of

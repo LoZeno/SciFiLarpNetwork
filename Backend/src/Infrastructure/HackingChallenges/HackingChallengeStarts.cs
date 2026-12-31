@@ -8,6 +8,7 @@ using SciFiLarpNetwork.Backend.Domain.Hacking;
 using SciFiLarpNetwork.Backend.Domain.HackingChallenges;
 using SciFiLarpNetwork.Backend.Domain.HackingPlugs;
 using SciFiLarpNetwork.Backend.Domain.StartLimits;
+using SciFiLarpNetwork.Backend.Infrastructure.Breaches;
 using SciFiLarpNetwork.Backend.Infrastructure.ClientRequests;
 using SciFiLarpNetwork.Backend.Infrastructure.HackingChallenges.HackingChallengeDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.HackingPlugs;
@@ -35,9 +36,10 @@ internal sealed class HackingChallengeStarts(
     private const long ChallengeStarted = 1;
 
     /// <returns><see langword="null"/> when another command was saved first and nothing was written.</returns>
-    public async Task<StartAttempt?> TryStartAsync(ChallengeActor actor, ChallengeStart start,
+    public async Task<StartAttempt?> TryStartAsync(ChallengeActor requester, ChallengeStart start,
         CancellationToken cancellationToken)
     {
+        var actor = requester.In(start.Target);
         if (start.RequestId == Guid.Empty)
         {
             return StartAttempt.Refused(ChallengeRefusal.InvalidRequestId);
@@ -71,9 +73,22 @@ internal sealed class HackingChallengeStarts(
             return await RefusedUnlessRepeatedAsync(session, request, StartAttempt.Refused(targetRefusal), cancellationToken);
         }
 
+        var settings = await hackingSettings.GetAsync(cancellationToken);
+        if (targetState.IsClosed(start.Target) && actor.BridgeTo(start) is var (fromNetworkId, toNetworkId))
+        {
+            if (!await session.HasBridgeAsync(fromNetworkId, toNetworkId, cancellationToken))
+            {
+                return await RefusedUnlessRepeatedAsync(session, request, StartAttempt.Refused(ChallengeRefusal.BridgeGone),
+                    cancellationToken);
+            }
+
+            targetState = targetState.ThroughBridge(settings.Values.RemoteDifficultyBonus);
+        }
+
         return HackingChallengeRules.Difficulty(targetState.Level, targetState.Bonus) == 0
             ? await TryOpenUnprotectedAsync(session, actor, start, request, target, targetState, cancellationToken)
-            : await TryStartChallengeAsync(session, actor, start, request, target, targetState, characterLevel, cancellationToken);
+            : await TryStartChallengeAsync(session, actor, start, request, target, targetState, characterLevel, settings,
+                cancellationToken);
     }
 
     public async Task<ChallengeStartClosure> CloseAsync(ChallengeActor actor, Guid requestId, CancellationToken cancellationToken)
@@ -94,12 +109,23 @@ internal sealed class HackingChallengeStarts(
     {
         await target.OpenAsync(session, actor, start.TargetId, targetState, won: null, cancellationToken);
         requests.SaveResult(session, request, new SavedClientRequest(Guid.Empty, NoChallenge));
-        return await session.TrySaveFirstAsync(cancellationToken) ? StartAttempt.OpenedWithoutChallenge : null;
+        if (!await session.TrySaveFirstAsync(cancellationToken))
+        {
+            return null;
+        }
+
+        if (start.Target == HackingTarget.Network)
+        {
+            // The new breach may have ended an earlier one with a challenge still running in it.
+            await ends.EndIfOverAsync(actor.CharacterId, cancellationToken);
+        }
+
+        return StartAttempt.OpenedWithoutChallenge;
     }
 
     private async Task<StartAttempt?> TryStartChallengeAsync(IDocumentSession session, ChallengeActor actor,
         ChallengeStart start, ClientRequest request, IChallengeTarget target, ChallengeTargetState targetState,
-        int characterLevel, CancellationToken cancellationToken)
+        int characterLevel, GameSettingsSection<HackingSettings> settings, CancellationToken cancellationToken)
     {
         await ends.EndIfOverAsync(actor.CharacterId, cancellationToken);
         var stream = await session.Events.FetchForWriting<HackingChallengeDocument>(
@@ -123,13 +149,12 @@ internal sealed class HackingChallengeStarts(
                 cancellationToken);
         }
 
-        var settings = await hackingSettings.GetAsync(cancellationToken);
         var started = Started(actor, start, targetState, challengeId, characterLevel, plug?.Plug, settings, now);
         stream.AppendOne(started);
         if (plug?.Plug?.Power.Kind == PlugKind.Guarantee)
         {
-            await target.OpenAsync(session, actor, start.TargetId, targetState, new WonChallenge(challengeId, difficulty),
-                cancellationToken);
+            await target.OpenAsync(session, actor, start.TargetId, targetState,
+                new WonChallenge(challengeId, difficulty - targetState.RemoteBonus), cancellationToken);
             stream.AppendOne(new HackingChallengeEnded(challengeId, actor.CharacterId, start.Target, start.TargetId,
                 ChallengeFacts.Of(started), ChallengeOutcome.Succeeded, Failure: null, CooldownUntilUtc: null, now));
         }
@@ -161,6 +186,7 @@ internal sealed class HackingChallengeStarts(
             ChallengeCharacters.Draw(values.PenaltyCharacterCount), now)
         {
             BreachId = actor.BreachId,
+            RemoteBonus = target.RemoteBonus,
             CooldownId = target.CooldownId
         };
     }

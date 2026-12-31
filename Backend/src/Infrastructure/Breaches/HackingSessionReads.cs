@@ -23,6 +23,14 @@ internal static class HackingSessionReads
 
     extension(IQuerySession session)
     {
+        /// <returns>The remote breach of the character session, also when it is over but nothing has ended it yet. There is one
+        /// at most.</returns>
+        public Task<HackingSessionDocument?> FindRemoteSessionAsync(Guid characterSessionId,
+            CancellationToken cancellationToken) =>
+            session.Query<HackingSessionDocument>()
+                .Where(hacking => hacking.CharacterSessionId == characterSessionId)
+                .FirstOrDefaultAsync(cancellationToken);
+
         /// <returns>When the live hacking session is over by itself; <see langword="null"/> when there is no such
         /// session.</returns>
         public async Task<DateTimeOffset?> FindHackingSessionEndAsync(Guid sessionId, CancellationToken cancellationToken) =>

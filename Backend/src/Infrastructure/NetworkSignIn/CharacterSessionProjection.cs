@@ -10,6 +10,7 @@ public partial class CharacterSessionProjection : SingleStreamProjection<Charact
     public CharacterSessionProjection()
     {
         IncludeType<CharacterSessionStarted>();
+        IncludeType<RemoteBreachOpened>();
         IncludeType<CharacterSessionEnded>();
     }
 

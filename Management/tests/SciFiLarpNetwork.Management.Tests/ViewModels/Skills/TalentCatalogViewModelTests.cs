@@ -431,7 +431,8 @@ public sealed class TalentCatalogViewModelTests
 
         await catalog.NewSkillCommand.ExecuteAsync();
 
-        Assert.Equal(["Access Hacking", "Improves Hacking"], dialogs.LastSkillEditor!.GameFlags.Select(flag => flag.Title));
+        Assert.Equal(["Access Hacking", "Improves Hacking", "Gives Remote Hacking"],
+            dialogs.LastSkillEditor!.GameFlags.Select(flag => flag.Title));
     }
 
     [Fact]

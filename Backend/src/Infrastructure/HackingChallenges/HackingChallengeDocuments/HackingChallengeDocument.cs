@@ -24,4 +24,8 @@ public sealed record HackingChallengeDocument(
     ChallengeOutcome Outcome,
     IReadOnlyList<TargetCooldown> Cooldowns,
     IReadOnlyList<DateTimeOffset> RecentStarts,
-    Guid? CooldownId = null);
+    Guid? CooldownId = null)
+{
+    /// <summary>The part of <see cref="Bonus"/> that a bridge added (SPEC-50).</summary>
+    public int RemoteBonus { get; init; }
+}

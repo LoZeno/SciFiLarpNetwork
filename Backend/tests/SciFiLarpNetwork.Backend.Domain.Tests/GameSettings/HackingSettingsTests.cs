@@ -22,7 +22,8 @@ public sealed class HackingSettingsTests
         (value => HackingSettings.Default with { AlertChancePerLevel = value }, 0, 100),
         (value => HackingSettings.Default with { MinimumPlantingLevel = value }, 1, 20),
         (value => HackingSettings.Default with { PlantingBonus = value }, 0, 10),
-        (value => HackingSettings.Default with { PlantedStoryHours = value }, 1, 72)
+        (value => HackingSettings.Default with { PlantedStoryHours = value }, 1, 72),
+        (value => HackingSettings.Default with { RemoteDifficultyBonus = value }, 0, 10)
     ];
 
     public static TheoryData<HackingSettings> AtTheLimits =>
@@ -33,7 +34,7 @@ public sealed class HackingSettingsTests
 
     [Fact]
     public void DefaultsAreThoseOfTheSpecification() =>
-        Assert.Equal(new HackingSettings(0, 3, 4, 1, 44, 12, 120, 30, 50, true, 15, 10, 3, 10, 3, 2, 4, false),
+        Assert.Equal(new HackingSettings(0, 3, 4, 1, 44, 12, 120, 30, 50, true, 15, 10, 3, 10, 3, 2, 4, 2, false),
             HackingSettings.Default);
 
     [Fact]

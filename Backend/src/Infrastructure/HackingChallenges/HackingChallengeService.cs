@@ -137,8 +137,9 @@ internal sealed class HackingChallengeService(
     private async Task<ChallengeOutcome> OpenAsync(IDocumentSession session, HackingChallengeDocument challenge, ChallengeActor actor,
         CancellationToken cancellationToken)
     {
+        var player = actor.In(challenge.Target);
         if (targets.FirstOrDefault(target => target.Kind == challenge.Target) is not { } target
-            || await target.FindAsync(session, actor, challenge.TargetId, cancellationToken) is not { } targetNow
+            || await target.FindAsync(session, player, challenge.TargetId, cancellationToken) is not { } targetNow
             || (!HackingChallengeRules.IsTracking(challenge.Target)
                 && HackingChallengeRules.Difficulty(targetNow.Level, challenge.Bonus) > challenge.Difficulty))
         {
@@ -150,8 +151,8 @@ internal sealed class HackingChallengeService(
             return refusal == ChallengeRefusal.NothingToTrack ? ChallengeOutcome.NothingLeft : ChallengeOutcome.TargetChanged;
         }
 
-        await target.OpenAsync(session, actor, challenge.TargetId, targetNow,
-            new WonChallenge(challenge.ChallengeId, challenge.Difficulty), cancellationToken);
+        await target.OpenAsync(session, player, challenge.TargetId, targetNow,
+            new WonChallenge(challenge.ChallengeId, challenge.Difficulty - challenge.RemoteBonus), cancellationToken);
         return ChallengeOutcome.Succeeded;
     }
 

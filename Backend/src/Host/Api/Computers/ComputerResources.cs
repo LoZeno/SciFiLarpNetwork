@@ -2,6 +2,7 @@ using SciFiLarpNetwork.Backend.Api.CharacterFeatures;
 using SciFiLarpNetwork.Backend.Api.DatapadReaders;
 using SciFiLarpNetwork.Backend.Application.Datapads;
 using SciFiLarpNetwork.Backend.Application.Encryption;
+using SciFiLarpNetwork.Backend.Application.Networks;
 using SciFiLarpNetwork.Backend.Domain.Copies;
 using SciFiLarpNetwork.Backend.Domain.Encryption;
 using SciFiLarpNetwork.Backend.Domain.Skills;
@@ -21,6 +22,8 @@ internal sealed class ComputerResources(IApplicationText text, string pathBase)
 
     private string ScreenPath => $"{pathBase}{Route}";
 
+    private string RemoteNetworksPath => $"{pathBase}{RemoteHackingController.NetworksRoute}";
+
     /// <returns>The screen with an action for each section the character's flags open.</returns>
     public SirenEntity<ComputerScreenProperties> Screen(IReadOnlySet<GameFlag> gameFlags) =>
         new()
@@ -30,7 +33,14 @@ internal sealed class ComputerResources(IApplicationText text, string pathBase)
             Links =
             [
                 new SirenLink { Rel = ["self"], Href = ScreenPath },
-                new SirenLink { Rel = [SirenRelations.CharacterSession], Href = $"{pathBase}/api/v1/device/character-session" }
+                new SirenLink { Rel = [SirenRelations.CharacterSession], Href = $"{pathBase}/api/v1/device/character-session" },
+                .. gameFlags.Contains(GameFlag.GivesRemoteHacking)
+                    ?
+                    [
+                        new SirenLink { Rel = [SirenRelations.RemoteNetworks], Href = RemoteNetworksPath },
+                        new SirenLink { Rel = [SirenRelations.HackingSession], Href = $"{pathBase}/api/v1/device/hacking-session" }
+                    ]
+                    : Array.Empty<SirenLink>()
             ],
             Actions =
             [
@@ -43,6 +53,31 @@ internal sealed class ComputerResources(IApplicationText text, string pathBase)
                     (GameFlag.AccessHacking,
                         OpenDatapadAction("open-datapad", "datapad-openings", "computer.hackDatapad"))
                 }.Where(section => gameFlags.Contains(section.Flag)).Select(section => section.Action)
+            ]
+        };
+
+    /// <param name="open">The network the hacker is in, if any.</param>
+    /// <returns>The networks that can be hacked from here, by name, with what a challenge is started on.</returns>
+    public SirenEntity<RemoteNetworksProperties> RemoteNetworks(IEnumerable<NetworkSummary> reachable, NetworkSummary? open,
+        bool showsLevels) =>
+        new()
+        {
+            Class = ["remote-networks"],
+            Properties = new RemoteNetworksProperties(open?.NetworkId, open?.Name),
+            Entities =
+            [
+                .. reachable.OrderBy(network => network.Name, StringComparer.CurrentCulture).Select(network => new SirenSubEntity
+                {
+                    Rel = [SirenRelations.Network],
+                    Class = ["remote-network"],
+                    Properties = SirenJson.ToElement(new RemoteNetworkProperties(
+                        network.NetworkId, network.Name, showsLevels ? network.ProtectionLevel : null))
+                })
+            ],
+            Links =
+            [
+                new SirenLink { Rel = ["self"], Href = RemoteNetworksPath },
+                new SirenLink { Rel = [SirenRelations.Computer], Href = ScreenPath }
             ]
         };
 
