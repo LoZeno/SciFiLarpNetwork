@@ -205,3 +205,13 @@ Ideas for later, not part of the canonical sequence. They have no row number and
 | --- | --- |
 | Galactic banking | Add a banking feature to the game. Its rules are not defined yet. The [domain language and scope guide](../architecture/domain-language-and-scope.md) leaves banking, accounts and balances out of the initial scope and allows them as a later feature, so that guide changes together with the new specification. |
 | Stats to replace Skills for software features | Rework the Character stats screen in the Management application so that stats can be created in that screen, not only in the character creation screen. Allow defining specific values (or minimum values, for number stats) that grant the same effects as the game flags, like "Grants access to hacking" and "Improves hacking". For "Improves hacking", the numeric values of all the stats that improve hacking are summed to get the hacker value. To brainstorm first: whether it is a good idea to have both skills and stats influence these features, and whether they collaborate or contrast with each other. |
+| Starfaring card game | A card game for two players signed in to the same network, which game masters can switch on or off, rename and give their own cards. Specifications are proposed and wait for the user's approval; they are listed below. |
+
+Starfaring specifications ([overview and choices to confirm](starfaring-game/README.md)):
+
+- [SPEC-74: Starfaring rules engine](starfaring-game/SPEC-74-starfaring-rules-engine.md)
+- [SPEC-75: Starfaring cards and names](starfaring-game/SPEC-75-starfaring-cards-and-names.md)
+- [SPEC-76: Starfaring switch and player page](starfaring-game/SPEC-76-starfaring-switch-and-player-page.md)
+- [SPEC-77: Starfaring player's codes and matches](starfaring-game/SPEC-77-starfaring-player-codes-and-matches.md)
+- [SPEC-78: Starfaring table and animations](starfaring-game/SPEC-78-starfaring-table-and-animations.md)
+- [SPEC-79: Starfaring rules panel](starfaring-game/SPEC-79-starfaring-rules-panel.md)
