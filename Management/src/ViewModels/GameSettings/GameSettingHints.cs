@@ -7,7 +7,7 @@ internal static class GameSettingHints
 {
     private static readonly FrozenSet<string> Explained =
         FrozenSet.Create("encryptionGroupPercent", "limitsEncryptionTime", "longestEncryptionMinutes", "encryptionMinimumItems",
-            "alertIntervalMinutes", "alertChancePerLevel");
+            "alertIntervalMinutes", "alertChancePerLevel", "minimumPlantingLevel", "plantingBonus", "plantedStoryHours");
 
     /// <returns>The explanation, or <see langword="null"/> for a setting that needs none.</returns>
     public static string? Find(string setting, Func<string, string> translate) =>

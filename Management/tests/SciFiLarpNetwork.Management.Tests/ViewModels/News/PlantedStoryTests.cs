@@ -1,0 +1,222 @@
+using System.Net;
+using System.Text.Json;
+using SciFiLarpNetwork.Management.Api;
+using SciFiLarpNetwork.Management.ViewModels.News;
+
+namespace SciFiLarpNetwork.Management.Tests.ViewModels.News;
+
+/// <summary>A false story that a hacker planted on a breached network (SPEC-56).</summary>
+public sealed class PlantedStoryTests
+{
+    private const string Title = "Dock closed";
+    private static readonly DateTimeOffset Now = FakeNewsApi.Now;
+
+    [Theory]
+    [InlineData("en", "Planted")]
+    [InlineData("it", "Falsa")]
+    public async Task ListMarksTheStory(string locale, string mark)
+    {
+        var screen = await NewsScreens.OpenAsync(ApiWithPlantedStory(), locale: locale);
+
+        Assert.EndsWith($" · {mark}", screen.Stories.Single().DisplayName, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ListShowsBothMarksOfAStoryThatWasAlsoChanged()
+    {
+        var api = ApiWithPlantedStory();
+        api.Stories[0] = api.Stories[0] with { Hack = new FakeHack("Dock open", "Come in.", FakeNewsApi.OdoId, Now) };
+
+        var screen = await NewsScreens.OpenAsync(api);
+
+        Assert.EndsWith(" · Planted · Changed by a hacker", screen.Stories.Single().DisplayName, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ListNamesTheBylineAndTheRealAuthor()
+    {
+        var screen = await NewsScreens.OpenAsync(ApiWithPlantedStory());
+
+        Assert.Contains("Port Authority (#2 Odo)", screen.Stories.Single().DisplayName, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task DetailsNameTheBylineAndTheRealAuthor()
+    {
+        var screen = await OpenPlantedStoryAsync(ApiWithPlantedStory());
+
+        Assert.Contains("Port Authority (#2 Odo)", screen.DetailAuthor, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task DetailsSayWhoPlantedItAndWhen()
+    {
+        var screen = await OpenPlantedStoryAsync(ApiWithPlantedStory());
+
+        Assert.Equal($"Planted by #2 Odo on {Now.AddHours(-1).DateTime:g}", screen.DetailPlantedBy);
+    }
+
+    [Fact]
+    public async Task DetailsMarkTheStory()
+    {
+        var screen = await OpenPlantedStoryAsync(ApiWithPlantedStory());
+
+        Assert.Equal("Planted", screen.HackMarks);
+    }
+
+    [Fact]
+    public async Task DetailsSayWhichChallengeWasWon()
+    {
+        var screen = await OpenPlantedStoryAsync(ApiWithPlantedStory());
+
+        Assert.Equal("Challenge won at difficulty 7, with hacking level 5", screen.DetailPlantingChallenge);
+    }
+
+    [Fact]
+    public async Task OtherStoriesAreNotPlanted()
+    {
+        var screen = await OpenPlantedStoryAsync(ApiWithOwnStory());
+
+        Assert.Equal((false, false), (screen.IsPlanted, screen.OffersEndNow));
+    }
+
+    [Theory]
+    [InlineData("en", "“Dock closed” is offline.")]
+    [InlineData("it", "“Dock closed” non è più in rete.")]
+    public async Task EndingItIsConfirmed(string locale, string message)
+    {
+        var screen = await OpenPlantedStoryAsync(ApiWithPlantedStory(), locale: locale);
+
+        await screen.EndNowCommand.ExecuteAsync();
+
+        Assert.Equal(message, screen.StatusMessage);
+    }
+
+    [Fact]
+    public async Task EndingItSendsTheVersionShown()
+    {
+        var api = ApiWithPlantedStory();
+        var screen = await OpenPlantedStoryAsync(api);
+
+        await screen.EndNowCommand.ExecuteAsync();
+
+        Assert.Equal(new FakeNewsApi.Submission("end-news-story", """{"version":1}"""), api.Submissions.Single());
+    }
+
+    [Fact]
+    public async Task EndedStoryIsShownAsExpiredAndCannotEndAgain()
+    {
+        var screen = await OpenPlantedStoryAsync(ApiWithPlantedStory());
+
+        await screen.EndNowCommand.ExecuteAsync();
+
+        Assert.Equal(("Expired", false), (screen.DetailStatus, screen.EndNowCommand.CanExecute(null)));
+    }
+
+    [Fact]
+    public async Task NothingEndsWithoutConfirmation()
+    {
+        var api = ApiWithPlantedStory();
+        var screen = await OpenPlantedStoryAsync(api, new FakeNewsDialogs { ConfirmResult = false });
+
+        await screen.EndNowCommand.ExecuteAsync();
+
+        Assert.Empty(api.Submissions);
+    }
+
+    [Fact]
+    public async Task StoryChangedMeanwhileIsShownAgainInsteadOfEnding()
+    {
+        var api = ApiWithPlantedStory();
+        var screen = await OpenPlantedStoryAsync(api);
+        api.Stories[0] = api.Stories[0] with { Title = "Dock open", Version = 2 };
+        api.Failures["end-news-story"] = new ManagementApiException("errors.concurrentChange", HttpStatusCode.Conflict);
+
+        await screen.EndNowCommand.ExecuteAsync();
+
+        Assert.Equal(("Dock open", "The story changed meanwhile. It is now shown as it is."),
+            (screen.DetailTitle, screen.StatusMessage));
+    }
+
+    [Fact]
+    public async Task ReaderSeesTheMarkButCannotEndIt()
+    {
+        var screen = await OpenPlantedStoryAsync(ApiWithPlantedStory(canWrite: false));
+
+        Assert.Equal((true, false), (screen.IsPlanted, screen.OffersEndNow));
+    }
+
+    [Fact]
+    public async Task EditSendsTheChangedByline()
+    {
+        var api = ApiWithPlantedStory();
+
+        await EditAsync(api, editor => editor.Byline = "Harbour Watch");
+
+        Assert.Equal("Harbour Watch", SentByline(api).GetString());
+    }
+
+    [Fact]
+    public async Task EditOfAnotherStorySendsNoByline()
+    {
+        var api = ApiWithOwnStory();
+
+        await EditAsync(api, editor => editor.StoryTitle = "Dock open");
+
+        Assert.Equal(JsonValueKind.Null, SentByline(api).ValueKind);
+    }
+
+    [Fact]
+    public async Task EditorPreviewsTheByline()
+    {
+        var editor = await EditAsync(ApiWithPlantedStory(), _ => { });
+
+        Assert.Equal("Port Authority", editor.ShownAuthor);
+    }
+
+    private static JsonElement SentByline(FakeNewsApi api) =>
+        JsonElement.Parse(api.Submissions.Single().Body!).GetProperty("byline");
+
+    private static async Task<NewsEditorViewModel> EditAsync(FakeNewsApi api, Action<NewsEditorViewModel> edit)
+    {
+        var dialogs = new FakeNewsDialogs
+        {
+            OnStoryEditor = editor =>
+            {
+                edit(editor);
+                return editor.SaveCommand.ExecuteAsync();
+            }
+        };
+        var screen = await OpenPlantedStoryAsync(api, dialogs);
+        await screen.EditStoryCommand.ExecuteAsync();
+        return dialogs.LastEditor!;
+    }
+
+    private static FakeNewsApi ApiWithOwnStory()
+    {
+        var api = new FakeNewsApi();
+        api.AddStory(Title, FakeNewsApi.CoreId, Now.AddHours(-1), Now.AddHours(3));
+        return api;
+    }
+
+    private static FakeNewsApi ApiWithPlantedStory(bool canWrite = true)
+    {
+        var api = new FakeNewsApi { CanWrite = canWrite };
+        api.AddStory(Title, FakeNewsApi.CoreId, Now.AddHours(-1), Now.AddHours(3));
+        api.Stories[0] = api.Stories[0] with
+        {
+            AuthorId = FakeNewsApi.OdoId,
+            Byline = "Port Authority",
+            Planting = new FakePlanting(FakeNewsApi.OdoId, Now.AddHours(-1), 7, 5)
+        };
+        return api;
+    }
+
+    private static async Task<NewsScreenViewModel> OpenPlantedStoryAsync(FakeNewsApi api, FakeNewsDialogs? dialogs = null,
+        string locale = "en")
+    {
+        var screen = await NewsScreens.OpenAsync(api, dialogs, locale);
+        await NewsScreens.SelectAsync(screen, Title);
+        return screen;
+    }
+}

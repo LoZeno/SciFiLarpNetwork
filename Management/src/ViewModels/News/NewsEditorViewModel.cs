@@ -25,6 +25,7 @@ public sealed class NewsEditorViewModel : CatalogEditorViewModel
     private CharacterChoice? _author;
     private NetworkChoice? _network;
     private string _storyTitle = string.Empty;
+    private string? _byline;
     private (string Title, string Body) _storedText;
     private DateTime? _startDate;
     private TimeSpan? _startTime;
@@ -108,6 +109,10 @@ public sealed class NewsEditorViewModel : CatalogEditorViewModel
 
     public string StoryTitleLabel => Translate("news.title");
 
+    public string BylineLabel => Translate("news.byline");
+
+    public string BylineHint => Translate("news.bylineHint");
+
     public string StartLabel => Translate("news.startsAt");
 
     public string EndLabel => Translate("news.endsAt");
@@ -117,6 +122,9 @@ public sealed class NewsEditorViewModel : CatalogEditorViewModel
     public string TimeZoneText => string.Format(CultureInfo.CurrentCulture, Translate("news.timeZone"), TimeZone.DisplayName);
 
     public string AuthorText => Author?.DisplayName ?? Translate("news.noAuthor");
+
+    /// <summary>Who players see as the author.</summary>
+    public string ShownAuthor => Byline ?? AuthorText;
 
     public string SearchText
     {
@@ -181,6 +189,7 @@ public sealed class NewsEditorViewModel : CatalogEditorViewModel
             _author = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(AuthorText));
+            OnPropertyChanged(nameof(ShownAuthor));
         }
     }
 
@@ -213,6 +222,26 @@ public sealed class NewsEditorViewModel : CatalogEditorViewModel
             OnPropertyChanged();
         }
     }
+
+    /// <summary>The name a planted story is signed with (SPEC-56); <see langword="null"/> for any other story.</summary>
+    public string? Byline
+    {
+        get => _byline;
+        set
+        {
+            if (_byline == value)
+            {
+                return;
+            }
+
+            _byline = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasByline));
+            OnPropertyChanged(nameof(ShownAuthor));
+        }
+    }
+
+    public bool HasByline => Byline is not null;
 
     public DateTime? StartDate
     {
@@ -304,7 +333,8 @@ public sealed class NewsEditorViewModel : CatalogEditorViewModel
                 body = BodyEditor.Body,
                 startsAt = StartsAt,
                 endsAt = EndsAt,
-                hackingDifficulty = (int)(HackingDifficulty ?? 0)
+                hackingDifficulty = (int)(HackingDifficulty ?? 0),
+                byline = Byline
             }, JsonOptions)
             : JsonSerializer.SerializeToElement(new
             {

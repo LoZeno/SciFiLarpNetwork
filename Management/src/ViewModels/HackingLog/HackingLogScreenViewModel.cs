@@ -22,7 +22,8 @@ public sealed class HackingLogScreenViewModel : ScreenViewModel, IDisposable
     private static readonly string[] Kinds =
         ["challengeStarted", "challengeSucceeded", "challengeFailed", "challengeTargetChanged", "challengeNothingLeft",
             "targetOpened", "itemDeleted", "itemRestored", "itemEncrypted", "itemCopied", "levelGiven", "breachStarted",
-            "breachEnded", "storyChanged", "storyPutBack", "alertRaised", "hackFound", "hackOriginFound"];
+            "breachEnded", "storyChanged", "storyPutBack", "storyPlanted", "alertRaised", "hackFound",
+            "hackOriginFound"];
 
     private static readonly HackingLogActor GameMasters = new((Guid?)null);
     private readonly string _logHref;

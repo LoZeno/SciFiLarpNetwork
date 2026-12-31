@@ -88,23 +88,31 @@
           <TextBlock Text="{Binding DetailSaved}" TextWrapping="Wrap" />
           <TextBlock
               Classes="warning"
-              IsVisible="{Binding IsChangedByHacker}"
-              Text="{Binding ChangedByHackerLabel}"
+              IsVisible="{Binding HasHackMarks}"
+              Text="{Binding HackMarks}"
               TextWrapping="Wrap" />
-          <!-- Any number of hackers can change a story, so their list scrolls by itself. -->
-          <ScrollViewer MaxHeight="48" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding IsChangedByHacker}">
-            <ItemsControl AutomationProperties.Name="{Binding ChangedByHackerLabel}" ItemsSource="{Binding HackerChanges}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="x:String">
-                  <TextBlock Text="{Binding}" TextWrapping="Wrap" />
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
+          <!-- Any number of hackers can change a story, so what they did scrolls by itself. -->
+          <ScrollViewer MaxHeight="48" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasHackMarks}">
+            <StackPanel>
+              <TextBlock IsVisible="{Binding IsPlanted}" Text="{Binding DetailPlantedBy}" TextWrapping="Wrap" />
+              <TextBlock IsVisible="{Binding IsPlanted}" Text="{Binding DetailPlantingChallenge}" TextWrapping="Wrap" />
+              <ItemsControl
+                  AutomationProperties.Name="{Binding ChangedByHackerLabel}"
+                  IsVisible="{Binding IsChangedByHacker}"
+                  ItemsSource="{Binding HackerChanges}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
           </ScrollViewer>
         </StackPanel>
-        <Panel DockPanel.Dock="Bottom" Margin="0,8,0,0" IsVisible="{Binding IsChangedByHacker}">
-          <Button Command="{Binding PutTextBackCommand}" Content="{Binding PutTextBackLabel}" IsVisible="{Binding CanWrite}" />
-        </Panel>
+        <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0" ItemSpacing="8" LineSpacing="8">
+          <Button Command="{Binding PutTextBackCommand}" Content="{Binding PutTextBackLabel}" IsVisible="{Binding OffersPutTextBack}" />
+          <Button Command="{Binding EndNowCommand}" Content="{Binding EndNowLabel}" IsVisible="{Binding OffersEndNow}" />
+        </WrapPanel>
         <!--
           A story holds up to 10,000 characters and 10 pictures and videos, so its preview scrolls by itself. The text from
           before a hacker's change follows it in the same scroll viewer, or it would take the room of the text shown now.

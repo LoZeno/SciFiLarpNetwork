@@ -141,6 +141,47 @@ public sealed class NewsWindowTests
         window.Close();
     });
 
+    [Theory]
+    [InlineData(1080, 720)]
+    [InlineData(720, 480)]
+    public Task TextOfAPlantedAndHackedStoryHasRoom(double width, double height) => AvaloniaUi.Run(async () =>
+    {
+        var (window, screen) = await ShowLongHackedStoryAsync(width, height, isPlanted: true);
+
+        var text = screen.GetVisualDescendants().OfType<ContentPreviewView>()
+            .Single(preview => AutomationProperties.GetName(preview) == "Fleet lost");
+
+        Assert.InRange(text.FindAncestorOfType<ScrollViewer>()!.Viewport.Height, 150, double.PositiveInfinity);
+        window.Close();
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task EditorWindowShowsTheBylineOfAPlantedStoryOnly(bool isPlanted) => AvaloniaUi.Run(async () =>
+    {
+        var api = new FakeNewsApi();
+        api.AddStory("Dock closed", FakeNewsApi.CoreId, FakeNewsApi.Now.AddHours(-1), FakeNewsApi.Now.AddHours(1));
+        if (isPlanted)
+        {
+            api.Stories[0] = Planted(api.Stories[0]);
+        }
+
+        var dialogs = new FakeNewsDialogs();
+        var screen = await NewsScreens.OpenAsync(api, dialogs);
+        await NewsScreens.SelectAsync(screen, "Dock closed");
+        await screen.EditStoryCommand.ExecuteAsync();
+        var window = new NewsEditorWindow(dialogs.LastEditor!);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        var byline = window.GetVisualDescendants().OfType<TextBox>().Any(box =>
+            box.IsEffectivelyVisible && AutomationProperties.GetName(box) == "Byline");
+
+        Assert.Equal(isPlanted, byline);
+        window.Close();
+    });
+
     [Fact]
     public Task EditorWindowShowsTheToolbarAndThePreview() => AvaloniaUi.Run(async () =>
     {
@@ -205,7 +246,8 @@ public sealed class NewsWindowTests
     });
 
     /// <summary>Shows a story with a long text, a long earlier text and several hackers in a window of the given size.</summary>
-    private static async Task<(MainWindow Window, NewsScreenView Screen)> ShowLongHackedStoryAsync(double width, double height)
+    private static async Task<(MainWindow Window, NewsScreenView Screen)> ShowLongHackedStoryAsync(double width, double height,
+        bool isPlanted = false)
     {
         var longText = string.Join("\n\n", Enumerable.Repeat("The fleet docks tonight, and nobody may leave the ring.", 40));
         var api = new FakeNewsApi();
@@ -214,6 +256,11 @@ public sealed class NewsWindowTests
         {
             Hack = new FakeHack("Fleet arrives", longText, FakeNewsApi.OdoId, Now) { HackerCount = 6 }
         };
+        if (isPlanted)
+        {
+            api.Stories[0] = Planted(api.Stories[0]);
+        }
+
         var viewModel = CreateViewModel(api);
         var window = new MainWindow(viewModel) { Width = width, Height = height };
         window.Show();
@@ -223,6 +270,12 @@ public sealed class NewsWindowTests
         Dispatcher.UIThread.RunJobs();
         return (window, window.GetVisualDescendants().OfType<NewsScreenView>().Single());
     }
+
+    private static FakeStory Planted(FakeStory story) => story with
+    {
+        Byline = "Port Authority",
+        Planting = new FakePlanting(FakeNewsApi.OdoId, Now, 7, 5)
+    };
 
     private static MainWindowViewModel CreateViewModel(FakeNewsApi api) =>
         new(api, new NullSettingsStore(), new JsonLocalizer(),

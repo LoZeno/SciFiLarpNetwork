@@ -5,6 +5,8 @@ namespace SciFiLarpNetwork.Management.Api.News;
 /// <param name="Status"><c>scheduled</c>, <c>active</c>, or <c>expired</c>, compared with the server's time.</param>
 /// <param name="Media">The library media used by the body, and by the text from before hackers changed it.</param>
 /// <param name="Hack"><see langword="null"/> unless the text is a hacker's.</param>
+/// <param name="Byline">Who players see as the author of a planted story; <see langword="null"/> for any other.</param>
+/// <param name="Planting"><see langword="null"/> unless a hacker planted the story (SPEC-56).</param>
 internal sealed record NewsStoryDetailsProperties(
     Guid StoryId,
     NewsNetworkProperties Network,
@@ -19,4 +21,6 @@ internal sealed record NewsStoryDetailsProperties(
     DateTimeOffset SavedAtUtc,
     string? SavedBy,
     long Version,
-    NewsStoryHackProperties? Hack = null);
+    NewsStoryHackProperties? Hack = null,
+    string? Byline = null,
+    NewsStoryPlantingProperties? Planting = null);
