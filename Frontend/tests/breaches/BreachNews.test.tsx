@@ -162,6 +162,31 @@ describe('Story of a breached network', () => {
     expect(headings()).toContain('Flagged as fake');
   });
 
+  it.each([true, false])(
+    'shows after a given up challenge whether it is flagged now: %s',
+    async (isFlaggedAsFake) => {
+      const { breaches } = await openNews([{ ...fleet, isFlaggedAsFake: !isFlaggedAsFake }], {
+        path: fleetAddress,
+      });
+      await press('Change story');
+      breaches.news.flag('fleet', isFlaggedAsFake);
+
+      await press('Cancel');
+
+      expect(headings().includes('Flagged as fake')).toBe(isFlaggedAsFake);
+    },
+  );
+
+  it('shows after a cancelled change that it was flagged meanwhile', async () => {
+    const { breaches } = await openNews([openFleet, water], { path: fleetAddress });
+    breaches.news.flag('fleet');
+    await press('Change story');
+
+    await press('Cancel');
+
+    expect(headings()).toContain('Flagged as fake');
+  });
+
   it('sends nothing but reads', async () => {
     const { requests } = await openNews([fleet], { path: fleetAddress });
 

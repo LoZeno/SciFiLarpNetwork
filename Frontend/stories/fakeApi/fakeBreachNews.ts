@@ -101,6 +101,13 @@ export class FakeBreachNews {
     );
   }
 
+  /** A character proves the story fake, or a game master removes the flag. The version stays. */
+  flag(storyId: string, isFlaggedAsFake = true): void {
+    this.stories = this.stories.map((story) =>
+      story.storyId === storyId ? { ...story, isFlaggedAsFake } : story,
+    );
+  }
+
   /** @param route What follows the address of the news, such as `/fleet/changes`. */
   answer(method: string, route: string, body: unknown): Response {
     if (route === '') {
