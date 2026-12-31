@@ -20,6 +20,7 @@ import {
   type SirenCharacterSession,
   type SirenNetwork,
 } from '../../stories/fakeApi/sirenResources';
+import { breachAlertsPath, type FakeBreachAlerts } from '../../stories/fakeApi/fakeBreachAlerts';
 import { FakeBreaches } from '../../stories/fakeApi/fakeBreaches';
 import { contactsPath, type FakeContacts } from '../../stories/fakeApi/fakeContacts';
 import {
@@ -101,6 +102,8 @@ export interface TestServerOptions {
   readonly hackingChallenges?: FakeHackingChallenges;
   /** The hacking access of the networks, and their breach; nobody hacks when absent. */
   readonly breaches?: FakeBreaches;
+  /** The breach alerts of the signed-in character. */
+  readonly breachAlerts?: FakeBreachAlerts;
   /** The items whose cards the signed-in character may scan. */
   readonly items?: FakeItems;
   /** The substances whose cards the signed-in character may scan. */
@@ -291,6 +294,9 @@ export function stubDeviceServer(options: TestServerOptions = {}): RecordedReque
         body,
       });
 
+      if (options.breachAlerts !== undefined && url.pathname.startsWith(breachAlertsPath)) {
+        return options.breachAlerts.answer(method, url.pathname, body);
+      }
       if (breaches.handles(url.pathname)) {
         return breaches.answer(method, url, body);
       }

@@ -1859,6 +1859,7 @@
   "errors.contactCanBeLinked": "This address is already in your contacts. Link that contact to this sender instead?",
   "connection.connected": "Connected",
   "connection.lost": "No connection",
+  "arrivals.alerts.one": "{0} breach alert",
   "arrivals.alerts.other": "{0} breach alerts",
   "arrivals.news.one": "1 new unread news",
   "arrivals.news.other": "{0} new unread news",

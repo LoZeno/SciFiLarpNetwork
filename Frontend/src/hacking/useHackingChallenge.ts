@@ -12,6 +12,7 @@ import {
   giveUpChallenge,
   loadChallenge,
   loadChallenges,
+  nothingToTrackCode,
   readChallenge,
   startedChallengeHref,
   type ChallengeTarget,
@@ -57,6 +58,9 @@ interface UnsettledChallenge {
   /** Ends it when the player leaves; `null` for one they go on with later. */
   readonly giveUp: SirenAction | null;
 }
+
+/** Refusals because of the target, after which the server has no challenge of it to go on with. */
+const targetRefusals: readonly string[] = ['errors.challengeTargetChanged', nothingToTrackCode];
 
 /** Stands for the empty answer to a start that opened its target without a challenge. */
 const openedAtOnce: SirenEntity = { class: ['opened-target'] };
@@ -124,7 +128,7 @@ export function useHackingChallenge({
   /** @param retry What to do when the player asks again after no answer. */
   function showFailure(error: unknown, retry: () => void) {
     const code = errorCodeOf(error);
-    if (code === 'errors.challengeTargetChanged') {
+    if (targetRefusals.includes(code)) {
       unsettled.current = null;
     }
     if (!isShown.current || isLostAccess(code)) {
@@ -254,7 +258,7 @@ export function useHackingChallenge({
     if (!isShown.current || isLostAccess(code)) {
       return;
     }
-    if (code === 'errors.challengeTargetChanged') {
+    if (targetRefusals.includes(code)) {
       show({ state: 'refused', code });
     } else if (
       code === 'errors.challengeCooldown' &&
@@ -341,7 +345,7 @@ export function useHackingChallenge({
         wasOpened.current = last.outcome === 'succeeded';
       }
     } catch (error: unknown) {
-      return errorCodeOf(error) === 'errors.challengeTargetChanged' ? 'notOpened' : 'unknown';
+      return targetRefusals.includes(errorCodeOf(error)) ? 'notOpened' : 'unknown';
     }
     return wasOpened.current ? 'opened' : 'notOpened';
   }

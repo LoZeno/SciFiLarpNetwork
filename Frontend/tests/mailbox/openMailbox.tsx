@@ -3,6 +3,7 @@ import { useLocation, useNavigate, type Location, type NavigateFunction } from '
 import { AppRouter } from '../../src/app/AppRouter';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
 import { LiveUpdatesContext } from '../../src/liveUpdates/liveUpdates';
+import { FakeBreachAlerts } from '../../stories/fakeApi/fakeBreachAlerts';
 import {
   contactsFeature,
   FakeContacts,
@@ -42,6 +43,7 @@ export interface MailboxWorld {
   readonly storage: FakeStorage;
   readonly encryption: FakeEncryption;
   readonly news: FakeNews;
+  readonly breachAlerts: FakeBreachAlerts;
   readonly live: FakeLiveUpdates;
   readonly requests: RecordedRequest[];
   /** The character session the device reads now; `null` once it has ended. */
@@ -60,6 +62,7 @@ export interface WorldOptions {
   readonly inboxLevel?: number;
   readonly storageLevel?: number;
   readonly news?: FakeNews;
+  readonly breachAlerts?: FakeBreachAlerts;
   readonly encryption?: FakeEncryptionOptions;
   readonly features?: readonly SirenFeature[];
   readonly locale?: string;
@@ -81,6 +84,7 @@ export function createWorld(options: WorldOptions = {}): MailboxWorld {
   const encryption = new FakeEncryption(options.encryption);
   const storage = new FakeStorage(options.files, encryption, options.storageLevel);
   const news = options.news ?? new FakeNews();
+  const breachAlerts = options.breachAlerts ?? new FakeBreachAlerts();
   const mailbox = new FakeMailbox(options.messages, {
     contacts,
     storage,
@@ -112,6 +116,7 @@ export function createWorld(options: WorldOptions = {}): MailboxWorld {
     encryption,
     mailbox,
     news,
+    breachAlerts,
   });
   return Object.assign(changing, {
     mailbox,
@@ -119,6 +124,7 @@ export function createWorld(options: WorldOptions = {}): MailboxWorld {
     storage,
     encryption,
     news,
+    breachAlerts,
     live: new FakeLiveUpdates(),
     requests,
     location: () => location!,

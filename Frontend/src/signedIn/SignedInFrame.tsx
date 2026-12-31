@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate, useLocation, useNavigate, useOutlet, useParams } from 'react-router-dom';
 import {
+  breachAlertsRelation,
   liveUpdatesRelation,
   mailboxRelation,
   newsFeedRelation,
@@ -255,6 +256,7 @@ function SignedInNetwork({
       notice={
         <NewArrivalsNotice
           key={character.sessionId}
+          alertsHref={characterLink(character, breachAlertsRelation)}
           newsHref={characterLink(character, newsFeedRelation)}
           mailboxHref={characterLink(character, mailboxRelation)}
           checkSession={checkSession}

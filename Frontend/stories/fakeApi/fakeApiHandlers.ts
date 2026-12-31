@@ -11,6 +11,7 @@ import {
   type FakeWorkbenchScenario,
 } from './FakeApiScenario';
 import { noteAnswer, prepareArrivals } from './fakeArrivals';
+import { breachAlertsPath, FakeBreachAlerts } from './fakeBreachAlerts';
 import { FakeBreaches } from './fakeBreaches';
 import { characterProductsPath, FakeCharacterProducts } from './fakeCharacterProducts';
 import {
@@ -293,11 +294,29 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
   for (const [request, interruption] of Object.entries(scenario.breaches?.interruptions ?? {})) {
     breaches.interrupt(request, interruption);
   }
+  const breachAlerts = new FakeBreachAlerts(scenario.breachAlerts?.stored);
+  for (const [request, interruption] of Object.entries(
+    scenario.breachAlerts?.interruptions ?? {},
+  )) {
+    breachAlerts.interrupt(request, interruption);
+  }
+  const answerBreachAlerts = async (request: Request): Promise<Response> => {
+    const body = request.method === 'GET' ? null : await request.json();
+    try {
+      return breachAlerts.answer(request.method, new URL(request.url).pathname, body);
+    } catch {
+      return HttpResponse.error();
+    }
+  };
   hackingChallenges.whenOpened((targetId) => {
     datapads.hack(targetId);
     breaches.breach(targetId);
+    breachAlerts.track(targetId);
   });
-  hackingChallenges.whenFailed((targetId, seconds) => breaches.coolDown(targetId, seconds));
+  hackingChallenges.whenFailed((targetId, seconds) => {
+    breaches.coolDown(targetId, seconds);
+    breachAlerts.coolDown(targetId, seconds);
+  });
   for (const [request, interruption] of Object.entries(
     scenario.hackingChallenges?.interruptions ?? {},
   )) {
@@ -330,6 +349,7 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
   };
   preparePendingAccess();
   prepareArrivals(() => {
+    scenario.arrivals?.alerts?.forEach((alert) => breachAlerts.raise(alert));
     scenario.arrivals?.messages?.forEach((message) => mailbox.deliver(message));
     scenario.arrivals?.stories?.forEach((story) => news.publish(story));
   });
@@ -413,6 +433,8 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
     http.all(`*${hackingSessionPath}`, ({ request }) => answerBreaches(request)),
     http.all(`*${breachPath}`, ({ request }) => answerBreaches(request)),
     http.all(`*${breachPath}/*`, ({ request }) => answerBreaches(request)),
+    http.all(`*${breachAlertsPath}`, ({ request }) => answerBreachAlerts(request)),
+    http.all(`*${breachAlertsPath}/*`, ({ request }) => answerBreachAlerts(request)),
     http.all(`*${contactsPath}`, ({ request }) => answerContacts(request)),
     http.all(`*${contactsPath}/*`, ({ request }) => answerContacts(request)),
     http.all(`*${mailboxPath}`, ({ request }) => answerMailbox(request)),

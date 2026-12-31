@@ -10,6 +10,9 @@ export interface ChallengeTarget {
   readonly id: string;
 }
 
+/** The refusal of a tracking challenge when there is nothing left to find (SPEC-70). */
+export const nothingToTrackCode = 'errors.nothingToTrack';
+
 /** What a panel knows of its target when it has gone; `unknown` when no answer told how the challenge ended. */
 export type TargetOutcome = 'opened' | 'notOpened' | 'unknown';
 

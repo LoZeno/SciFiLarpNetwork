@@ -1859,6 +1859,7 @@
   "errors.contactCanBeLinked": "Questo indirizzo è già tra i tuoi contatti. Vuoi invece collegare quel contatto a questo mittente?",
   "connection.connected": "Connesso",
   "connection.lost": "Nessuna connessione",
+  "arrivals.alerts.one": "{0} avviso di violazione",
   "arrivals.alerts.other": "{0} avvisi di violazione",
   "arrivals.news.one": "1 nuova notizia non letta",
   "arrivals.news.other": "{0} nuove notizie non lette",

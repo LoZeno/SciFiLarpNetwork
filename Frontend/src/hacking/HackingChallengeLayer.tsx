@@ -9,7 +9,7 @@ import { FrontLayer } from '../signedIn/FrontLayer';
 import { useAskBeforeGivingUp, useLeaveGame, type GivenUp } from '../signedIn/unsavedText';
 import { ChallengeEnd, ChallengeFailed } from './ChallengeEnd';
 import { ChallengeStartForm } from './ChallengeStartForm';
-import type { ChallengeTarget, TargetOutcome } from './hackingChallenge';
+import { nothingToTrackCode, type ChallengeTarget, type TargetOutcome } from './hackingChallenge';
 import { PanelCleanUps } from './PanelCleanUps';
 import { useSessionCleanUp } from './sessionCleanUp';
 import { TheatricalHackingSimulation } from './TheatricalHackingSimulation';
@@ -159,7 +159,12 @@ function ChallengePanel({
             onTryAgain={prepare}
           />
         )}
-        {stage.state === 'refused' && (
+        {stage.state === 'refused' && stage.code === nothingToTrackCode && (
+          <ChallengeEnd kind="warning">
+            <p>{t(errorMessageKey(stage.code))}</p>
+          </ChallengeEnd>
+        )}
+        {stage.state === 'refused' && stage.code !== nothingToTrackCode && (
           <ChallengeEnd kind="error">
             <p>{t(errorMessageKey(stage.code))}</p>
             <HudButton variant="main" onClick={prepare}>

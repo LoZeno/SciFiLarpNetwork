@@ -1,3 +1,4 @@
+import type { FakeBreachAlert } from './fakeBreachAlerts';
 import type { FakeBreachesOptions } from './fakeBreaches';
 import type { FakeContact, Interruption } from './fakeContacts';
 import type { FakeDatapad } from './fakeDatapads';
@@ -82,12 +83,15 @@ export interface FakeApiScenario {
   readonly hackingChallenges?: FakeHackingChallengesScenario;
   /** The hacking access of the networks, and their breach. Each time the story opens it starts like this again. */
   readonly breaches?: FakeBreachesScenario;
+  /** The character's breach alerts, newest first; none when absent. Each time the story opens they start like this again. */
+  readonly breachAlerts?: FakeBreachAlertsScenario;
   /** The character's mailbox; empty when absent. Each time the story opens it starts like this again. */
   readonly mailbox?: FakeMailboxScenario;
   /** The news of the network; none when absent. Each time the story opens it starts like this again. */
   readonly news?: FakeNewsScenario;
   /** What comes in while the story is open, once its play function calls `receiveArrivals` (SPEC-61). */
   readonly arrivals?: {
+    readonly alerts?: readonly FakeBreachAlert[];
     readonly messages?: readonly FakeMessage[];
     readonly stories?: readonly FakeNewsStory[];
   };
@@ -96,6 +100,12 @@ export interface FakeApiScenario {
    * server built before the About page, whose version root has no About link.
    */
   readonly about?: FakeAnswer<{ readonly serverVersion: string }> | 'beforeAbout';
+}
+
+export interface FakeBreachAlertsScenario {
+  readonly stored?: readonly FakeBreachAlert[];
+  /** What happens to requests: `GET` or `POST /seen`. */
+  readonly interruptions?: Readonly<Record<string, Interruption>>;
 }
 
 export interface FakeContactsScenario {

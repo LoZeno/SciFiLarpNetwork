@@ -2,10 +2,10 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { LiveUpdatesContext } from './liveUpdates';
 
 /**
- * What a part of the page listens for: changes in the character's inbox, in the news of the signed-in network, or of
- * the level of the character's Storage.
+ * What a part of the page listens for: changes in the character's inbox, in the news of the signed-in network, of the
+ * level of the character's Storage, or in the character's breach alerts.
  */
-export type LiveSignal = 'inbox' | 'feed' | 'storage';
+export type LiveSignal = 'inbox' | 'feed' | 'storage' | 'alerts';
 
 /** Passes the signals of the one live connection on to whatever listens. */
 class SignalBoard {
@@ -13,6 +13,7 @@ class SignalBoard {
     inbox: new Set(),
     feed: new Set(),
     storage: new Set(),
+    alerts: new Set(),
   };
 
   subscribe(signal: LiveSignal, listener: () => void): () => void {
@@ -78,6 +79,7 @@ export function LiveConnection({
       onInboxChanged: () => board.send('inbox'),
       onFeedChanged: () => board.send('feed'),
       onStorageChanged: () => board.send('storage'),
+      onAlertsChanged: () => board.send('alerts'),
       onClosed: () => {
         void checkSession().then(() => {
           if (active) {
