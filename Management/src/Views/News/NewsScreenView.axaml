@@ -93,7 +93,7 @@
               Text="{Binding HackMarks}"
               TextWrapping="Wrap" />
           <!-- Any number of hackers can change a story, so what was done to it scrolls by itself. -->
-          <ScrollViewer MaxHeight="48" HorizontalScrollBarVisibility="Disabled">
+          <ScrollViewer MaxHeight="68" HorizontalScrollBarVisibility="Disabled">
             <StackPanel>
               <TextBlock IsVisible="{Binding IsFlaggedAsFake}" Text="{Binding DetailFlaggedBy}" TextWrapping="Wrap" />
               <TextBlock IsVisible="{Binding IsPlanted}" Text="{Binding DetailPlantedBy}" TextWrapping="Wrap" />
