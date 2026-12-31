@@ -5,6 +5,7 @@ using SciFiLarpNetwork.Backend.Domain.Mailbox;
 using SciFiLarpNetwork.Backend.Infrastructure.Mailbox.MailboxDocuments;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Devices;
+using SciFiLarpNetwork.Backend.Tests.Integration.HackingPlugs;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Breaches;
 
@@ -428,6 +429,26 @@ public sealed class BreachMessagesApiTests(AdministratorAuthenticationFactory fa
             $"{_data.MessagePath(place)}/decoding");
 
         Assert.Equal((true, false), (before, IsDecoding(await _data.OpenedAsync(place))));
+    }
+
+    [Fact]
+    public async Task MessageThatOpenedWithAProtectedInboxDecodes()
+    {
+        var message = await _data.MessageInAsync(MailboxView.Inbox);
+        await _data.OpenInboxAsync(level: 1);
+
+        Assert.True(IsDecoding(await _data.OpenedAsync(_data.PlaceOf(message))));
+    }
+
+    [Fact]
+    public async Task GuaranteePlugOpensALockedMessageAtOnce()
+    {
+        var place = _data.PlaceOf(await _data.MessageInAsync(MailboxView.Inbox, 2));
+        await _data.OpenInboxAsync();
+        var plug = await new HackingPlugTestData(factory).CreateAsync();
+        await _data.Nodes.Breaches.Challenges.StartedAsync(_data.Hacker, place, plug.Code, "message");
+
+        Assert.True(await _data.IsReadableAsync(place));
     }
 
     [Fact]
