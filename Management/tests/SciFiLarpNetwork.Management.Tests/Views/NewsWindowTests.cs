@@ -274,7 +274,8 @@ public sealed class NewsWindowTests
     private static FakeStory Planted(FakeStory story) => story with
     {
         Byline = "Port Authority",
-        Planting = new FakePlanting(FakeNewsApi.OdoId, Now, 7, 5)
+        Planting = new FakePlanting(FakeNewsApi.OdoId, Now, 7, 5),
+        Flag = new FakeFlag(FakeNewsApi.KiraId, Now)
     };
 
     private static MainWindowViewModel CreateViewModel(FakeNewsApi api) =>

@@ -12,4 +12,5 @@ internal sealed record NewsStorySummaryProperties(
     string Status,
     bool IsChangedByHacker = false,
     string? DisplayAuthor = null,
-    bool IsPlanted = false);
+    bool IsPlanted = false,
+    bool IsFlaggedAsFake = false);

@@ -105,6 +105,12 @@ public sealed class HackingLogScreenViewModelTests
     [InlineData("it", "storyChanged", "Notizia modificata")]
     [InlineData("en", "storyPlanted", "Story planted")]
     [InlineData("it", "storyPlanted", "Notizia falsa pubblicata")]
+    [InlineData("en", "storyFlagged", "Story flagged as fake")]
+    [InlineData("it", "storyFlagged", "Notizia segnalata come falsa")]
+    [InlineData("en", "storyNotProvenFake", "Story checked, no proof found")]
+    [InlineData("it", "storyNotProvenFake", "Notizia controllata, nessuna prova trovata")]
+    [InlineData("en", "storyFlagRemoved", "Fake flag removed")]
+    [InlineData("it", "storyFlagRemoved", "Segnalazione di notizia falsa tolta")]
     public async Task BreachEntryIsNamedInTheListAsInTheFilter(string locale, string kind, string label)
     {
         var api = new FakeHackingLogApi();

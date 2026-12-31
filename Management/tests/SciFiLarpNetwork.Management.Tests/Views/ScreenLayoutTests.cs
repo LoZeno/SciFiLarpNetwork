@@ -514,7 +514,8 @@ public sealed class ScreenLayoutTests
         api.Stories[0] = api.Stories[0] with
         {
             Byline = "Port Authority of the outer ring",
-            Planting = new FakePlanting(FakeNewsApi.OdoId, start, 7, 5)
+            Planting = new FakePlanting(FakeNewsApi.OdoId, start, 7, 5),
+            Flag = new FakeFlag(FakeNewsApi.KiraId, start)
         };
         foreach (var number in Enumerable.Range(1, 30))
         {

@@ -18,14 +18,15 @@ namespace SciFiLarpNetwork.Management.ViewModels.News;
 /// <summary>
 /// The news screen: one network's stories, those active at a chosen date and time or all of them, in pages, and the
 /// selected story as players will see it. Times are shown and entered in the computer's time zone. Creating and
-/// editing stories, putting back a text that a hacker changed, ending a story that a hacker planted, and changing the
-/// media library follow the actions the API advertises to administrators.
+/// editing stories, putting back a text that a hacker changed, ending a story that a hacker planted, removing its
+/// mark as fake, and changing the media library follow the actions the API advertises to administrators.
 /// </summary>
 public sealed class NewsScreenViewModel : ScreenViewModel
 {
     private const string ConcurrentChangeCode = "errors.concurrentChange";
     private const string RestoreAction = "restore-news-story";
     private const string EndAction = "end-news-story";
+    private const string RemoveFlagAction = "remove-fake-flag";
     private const string MarkSeparator = " · ";
     private readonly INewsDialogService _dialogs;
     private readonly string _newsHref;
@@ -85,6 +86,8 @@ public sealed class NewsScreenViewModel : ScreenViewModel
         PutTextBackCommand = new AsyncCommand(() => RunAsync(PutTextBackAsync), HandleUnexpectedFailure,
             () => !IsBusy && OffersPutTextBack);
         EndNowCommand = new AsyncCommand(() => RunAsync(EndNowAsync), HandleUnexpectedFailure, () => !IsBusy && OffersEndNow);
+        RemoveFlagCommand = new AsyncCommand(() => RunAsync(RemoveFlagAsync), HandleUnexpectedFailure,
+            () => !IsBusy && OffersRemoveFlag);
         OpenMediaLibraryCommand = new AsyncCommand(() => RunAsync(OpenMediaLibraryAsync), HandleUnexpectedFailure,
             () => !IsBusy && _news?.FindLinkHref(SirenRelations.Media) is not null);
     }
@@ -106,6 +109,8 @@ public sealed class NewsScreenViewModel : ScreenViewModel
     public AsyncCommand PutTextBackCommand { get; }
 
     public AsyncCommand EndNowCommand { get; }
+
+    public AsyncCommand RemoveFlagCommand { get; }
 
     public AsyncCommand OpenMediaLibraryCommand { get; }
 
@@ -240,10 +245,12 @@ public sealed class NewsScreenViewModel : ScreenViewModel
 
     public bool IsPlanted => _details?.Planting is not null;
 
-    public bool HasHackMarks => IsPlanted || IsChangedByHacker;
+    public bool IsFlaggedAsFake => _details?.FakeFlag is not null;
 
-    /// <summary>What hackers did to the story, in the words of the list.</summary>
-    public string HackMarks => string.Join(MarkSeparator, HackMarksOf(IsPlanted, IsChangedByHacker));
+    public bool HasHackMarks => IsPlanted || IsFlaggedAsFake || IsChangedByHacker;
+
+    /// <summary>What hackers did to the story, and whether it is flagged as fake, in the words of the list.</summary>
+    public string HackMarks => string.Join(MarkSeparator, HackMarksOf(IsPlanted, IsFlaggedAsFake, IsChangedByHacker));
 
     /// <summary>Who planted the story, and when.</summary>
     public string DetailPlantedBy => _details?.Planting is { } planting
@@ -254,9 +261,16 @@ public sealed class NewsScreenViewModel : ScreenViewModel
         ? string.Format(CultureInfo.CurrentCulture, Translate("news.plantingChallenge"), planting.Difficulty, planting.HackerLevel)
         : string.Empty;
 
+    /// <summary>Who flagged the story as fake, and when. Players never see it.</summary>
+    public string DetailFlaggedBy => _details?.FakeFlag is { } flag
+        ? string.Format(CultureInfo.CurrentCulture, Translate("news.flaggedBy"), DescribeAuthor(flag.FlaggedBy), FormatTime(flag.FlaggedAtUtc))
+        : string.Empty;
+
     public bool OffersPutTextBack => _story?.FindAction(RestoreAction) is not null;
 
     public bool OffersEndNow => _story?.FindAction(EndAction) is not null;
+
+    public bool OffersRemoveFlag => _story?.FindAction(RemoveFlagAction) is not null;
 
     public bool IsChangedByHacker => _details?.Hack is not null;
 
@@ -300,6 +314,8 @@ public sealed class NewsScreenViewModel : ScreenViewModel
 
     public string EndNowLabel => Translate("news.endNow");
 
+    public string RemoveFlagLabel => Translate("news.removeFlag");
+
     public string MediaLibraryLabel => Translate("media.library");
 
     public string TimeZoneText => string.Format(CultureInfo.CurrentCulture, Translate("news.timeZone"), TimeZone.DisplayName);
@@ -331,7 +347,7 @@ public sealed class NewsScreenViewModel : ScreenViewModel
                      nameof(NewsHeading), nameof(DetailsHeading), nameof(NetworkLabel), nameof(ActiveAtLabel), nameof(AllLabel),
                      nameof(ApplyFilterLabel), nameof(PreviousLabel), nameof(NextLabel), nameof(NewLabel), nameof(EditLabel),
                      nameof(MediaLibraryLabel), nameof(TimeZoneText), nameof(ChangedByHackerLabel), nameof(EarlierTextLabel),
-                     nameof(PutTextBackLabel), nameof(EndNowLabel)
+                     nameof(PutTextBackLabel), nameof(EndNowLabel), nameof(RemoveFlagLabel)
                  })
         {
             OnPropertyChanged(name);
@@ -346,7 +362,7 @@ public sealed class NewsScreenViewModel : ScreenViewModel
         foreach (var command in new[]
                  {
                      ApplyFilterCommand, PreviousStoriesCommand, NextStoriesCommand, NewStoryCommand, EditStoryCommand,
-                     PutTextBackCommand, EndNowCommand, OpenMediaLibraryCommand
+                     PutTextBackCommand, EndNowCommand, RemoveFlagCommand, OpenMediaLibraryCommand
                  })
         {
             command.NotifyCanExecuteChanged();
@@ -466,7 +482,8 @@ public sealed class NewsScreenViewModel : ScreenViewModel
                      nameof(DetailsPlaceholder), nameof(HasDetailsPlaceholder), nameof(IsChangedByHacker), nameof(HackerChanges),
                      nameof(EarlierTitle), nameof(EarlierPreview), nameof(IsPlanted), nameof(HasHackMarks),
                      nameof(HackMarks), nameof(DetailPlantedBy),
-                     nameof(DetailPlantingChallenge), nameof(OffersPutTextBack), nameof(OffersEndNow)
+                     nameof(DetailPlantingChallenge), nameof(OffersPutTextBack), nameof(OffersEndNow),
+                     nameof(IsFlaggedAsFake), nameof(DetailFlaggedBy), nameof(OffersRemoveFlag)
                  })
         {
             OnPropertyChanged(name);
@@ -584,6 +601,10 @@ public sealed class NewsScreenViewModel : ScreenViewModel
     /// <summary>Takes a planted story offline before its time is over.</summary>
     private Task EndNowAsync() => ChangeShownStoryAsync(EndAction, "news.endNowConfirmation", EndNowLabel, "news.endedNow");
 
+    /// <summary>Takes the mark as fake off a story; a character can set it again.</summary>
+    private Task RemoveFlagAsync() =>
+        ChangeShownStoryAsync(RemoveFlagAction, "news.removeFlagConfirmation", RemoveFlagLabel, "news.flagRemoved");
+
     /// <summary>
     /// Asks first, and then runs an action that needs no more than the story's version. When the story changed meanwhile,
     /// the list and the story are shown again so the user decides on what is there now.
@@ -694,14 +715,19 @@ public sealed class NewsScreenViewModel : ScreenViewModel
         return new NewsStoryListItem(
             story.StoryId,
             entity.Href ?? throw MissingAction(),
-            string.Join(MarkSeparator, [entry, .. HackMarksOf(story.IsPlanted, story.IsChangedByHacker)]));
+            string.Join(MarkSeparator, [entry, .. HackMarksOf(story.IsPlanted, story.IsFlaggedAsFake, story.IsChangedByHacker)]));
     }
 
-    private IEnumerable<string> HackMarksOf(bool isPlanted, bool isChangedByHacker)
+    private IEnumerable<string> HackMarksOf(bool isPlanted, bool isFlaggedAsFake, bool isChangedByHacker)
     {
         if (isPlanted)
         {
             yield return Translate("news.planted");
+        }
+
+        if (isFlaggedAsFake)
+        {
+            yield return Translate("newsFeed.flaggedAsFake");
         }
 
         if (isChangedByHacker)
