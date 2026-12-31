@@ -41,10 +41,6 @@ public sealed class TrackedSpanTests
         Assert.Equal(4, TrackedSpan.Of([Second, First], Today, First.BreachId).HackerLevel);
 
     [Fact]
-    public void HasTheChallengesThatOpenedTheNetwork() =>
-        Assert.Equal([First.ChallengeId!.Value], TrackedSpan.Of([First, Second], Today, First.BreachId).OpeningChallengeIds);
-
-    [Fact]
     public void ACopiedAttachmentIsAnActionOnItsMessage()
     {
         var message = Item("← #kael@enemy · 2026-12-31 11:00", HackingTarget.Message);

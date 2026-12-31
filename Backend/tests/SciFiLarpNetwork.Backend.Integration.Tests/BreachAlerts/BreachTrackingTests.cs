@@ -9,6 +9,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Contacts;
 using SciFiLarpNetwork.Backend.Tests.Integration.Datapads;
 using SciFiLarpNetwork.Backend.Tests.Integration.Devices;
 using SciFiLarpNetwork.Backend.Tests.Integration.HackingPlugs;
+using SciFiLarpNetwork.Backend.Tests.Integration.NetworkSignIn;
 using static SciFiLarpNetwork.Backend.Tests.Integration.Devices.DeviceApi;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.BreachAlerts;
@@ -341,6 +342,21 @@ public sealed class BreachTrackingTests(AdministratorAuthenticationFactory facto
         await _data.FailTrackingAsync(defender, alerts[0].Id);
 
         Assert.NotEqual(Guid.Empty, (await _data.TrackingAsync(defender, alerts[1].Id)).Id);
+    }
+
+    [Fact]
+    public async Task FailureDoesNotBlockAnAlertAboutAnotherGameDay()
+    {
+        await OpenedFilesAsync();
+        var (defender, first) = await AlertedAsync();
+        _data.SignIn.SetLocalNow(NetworkSignInTestData.On(1, 12));
+        await _data.ComeBackAsync();
+        await _data.Files.Nodes.OpenAsync(_data.Hacker, await _data.Files.NodeIdAsync());
+        defender = await _data.SignedInAsync(defender);
+        var second = await _data.RaisedForAsync(defender);
+        await _data.FailTrackingAsync(defender, first.Id);
+
+        Assert.NotEqual(Guid.Empty, (await _data.TrackingAsync(defender, second.Id)).Id);
     }
 
     [Fact]

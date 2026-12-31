@@ -130,6 +130,19 @@ internal sealed class BreachAlertTestData(AdministratorAuthenticationFactory fac
     /// <summary>The hacker breaches the network again, from the same device.</summary>
     public async Task ComeBackAsync() => Hacker = await Breaches.IdentifiedAsync(Hacker, Network);
 
+    /// <summary>The hacker breaches the network again through another host, as after a restart of the server.</summary>
+    public async Task ComeBackAsync(HttpClient host)
+    {
+        using var response = await SendAsync(host, HttpMethod.Post,
+            $"{DevicePath}/networks/{Network.NetworkId:D}/hacking-access", null,
+            payload: new { accessCode = Hacker.CardCode }, header: ("Cookie", Hacker.Cookies));
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Hacker = Hacker with
+        {
+            Cookies = $"{Hacker.Cookies.Split(';')[0]}; hacking-session={BreachTestData.CookieOf(response, "hacking-session")}"
+        };
+    }
+
     /// <summary>Everybody who may notice does, at the next interval.</summary>
     public async Task RaiseAlertsAsync()
     {

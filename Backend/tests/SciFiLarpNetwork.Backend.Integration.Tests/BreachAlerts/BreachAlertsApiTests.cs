@@ -1,5 +1,6 @@
 using System.Net;
 using SciFiLarpNetwork.Backend.Application.HackingLog;
+using SciFiLarpNetwork.Backend.Domain.Events.BreachAlertEvents;
 using SciFiLarpNetwork.Backend.Domain.Hacking;
 using SciFiLarpNetwork.Backend.Domain.HackingLog;
 using SciFiLarpNetwork.Backend.Domain.Mailbox;
@@ -153,6 +154,21 @@ public sealed class BreachAlertsApiTests(AdministratorAuthenticationFactory fact
         var elsewhere = await _data.SignedInAsync(defender);
 
         Assert.Equal(0, (await _data.ListAsync(elsewhere)).Property("newCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task DevicesThatMarkTheSameAlertAtTheSameMomentLoseNoMark()
+    {
+        var (defender, first) = await AlertedAsync();
+        await _data.LeaveAsync();
+        await _data.ComeBackAsync();
+        var second = await _data.RaisedForAsync(defender);
+        var elsewhere = await _data.SignedInAsync(defender);
+        factory.NextCommit.ArmBeforeSaveOf<BreachAlertSeen>(async () =>
+            (await _data.MarkSeenAsync(elsewhere, first.Id)).Dispose());
+        (await _data.MarkSeenAsync(defender, first.Id, second.Id)).Dispose();
+
+        Assert.Equal(0, (await _data.ListAsync(defender)).Property("newCount").GetInt32());
     }
 
     [Fact]

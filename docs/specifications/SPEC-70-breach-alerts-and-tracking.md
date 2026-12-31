@@ -109,7 +109,7 @@ Both are in the **Hacking** section of the Game settings. A breach keeps the val
 
 ## Decided when it was built
 
-- A plug counts for the difficulty when it was used in a breach of the tracked span, or in the challenge that opened the network for it. A plug spent on a failed break-in does not.
+- A plug counts for the difficulty when it was used in a breach of the tracked span. Breaking in never adds one, because a network takes no plug ([SPEC-27](SPEC-27-hacking-plugs.md)).
 - What the hacker sees inside an unlocked folder needs no opening of its own, so only the folder is a thing until a file in it is read or copied.
 - Reading an item again is recorded, so that a finding shows the last time.
 - The hacker's level, the name of the device and the two settings are those of the moment the breach started.

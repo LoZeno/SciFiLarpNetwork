@@ -35,7 +35,12 @@ internal sealed class BreachAlertService(AttributedSessionFactory sessions, IDoc
         ];
     }
 
-    public async Task MarkSeenAsync(Guid characterSessionId, IReadOnlyCollection<Guid> alertIds,
+    public Task MarkSeenAsync(Guid characterSessionId, IReadOnlyCollection<Guid> alertIds,
+        CancellationToken cancellationToken) =>
+        LostRaces.RetriedAsync(() => TryMarkSeenAsync(characterSessionId, alertIds, cancellationToken));
+
+    /// <returns>Whether there was anything to mark.</returns>
+    private async Task<bool> TryMarkSeenAsync(Guid characterSessionId, IReadOnlyCollection<Guid> alertIds,
         CancellationToken cancellationToken)
     {
         await using var query = store.QuerySession();
@@ -44,7 +49,7 @@ internal sealed class BreachAlertService(AttributedSessionFactory sessions, IDoc
             .ToArray();
         if (unseen.Length == 0)
         {
-            return;
+            return false;
         }
 
         await using var session = sessions.OpenSession(unseen[0].DefenderId.ToString("D"));
@@ -55,6 +60,7 @@ internal sealed class BreachAlertService(AttributedSessionFactory sessions, IDoc
         }
 
         await session.SaveChangesAsync(cancellationToken);
+        return true;
     }
 
     private static BreachAlert ForDefender(BreachAlertDocument alert, HackerDayFindingsDocument? found, TimeSpan? cooldownLeft) =>

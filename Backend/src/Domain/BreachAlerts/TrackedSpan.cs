@@ -9,12 +9,10 @@ namespace SciFiLarpNetwork.Backend.Domain.BreachAlerts;
 /// about.
 /// </summary>
 /// <param name="BreachIds">The breaches of the span.</param>
-/// <param name="OpeningChallengeIds">The won challenges that opened the network, which ran before their breach did.</param>
 /// <param name="HackerLevel">The hacker's highest hacking level in the span.</param>
 /// <param name="Acts">What the hacker did, oldest first.</param>
 public sealed record TrackedSpan(
     IReadOnlySet<Guid> BreachIds,
-    IReadOnlySet<Guid> OpeningChallengeIds,
     int HackerLevel,
     IReadOnlyList<HackedAct> Acts)
 {
@@ -35,7 +33,6 @@ public sealed record TrackedSpan(
         var breachIds = breaches.Select(started => started.BreachId).ToHashSet();
         return new TrackedSpan(
             breachIds,
-            breaches.Select(started => started.ChallengeId).OfType<Guid>().ToHashSet(),
             breaches.Select(started => started.Watch!.HackerLevel).DefaultIfEmpty(1).Max(),
             [
                 .. breachEvents.Select(ActOf).OfType<(Guid BreachId, HackedAct Act)>()

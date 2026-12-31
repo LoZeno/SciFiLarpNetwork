@@ -1,10 +1,14 @@
 using System.Net;
+using Marten;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Domain.Characters;
 using SciFiLarpNetwork.Backend.Domain.GameSettings;
 using SciFiLarpNetwork.Backend.Domain.Skills;
+using SciFiLarpNetwork.Backend.Infrastructure.Players.PlayerDocuments;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Breaches;
+using SciFiLarpNetwork.Backend.Tests.Integration.Devices;
 using SciFiLarpNetwork.Backend.Tests.Integration.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Tests.Integration.TestDoubles;
 
@@ -287,6 +291,35 @@ public sealed class BreachAlertRollTests(AdministratorAuthenticationFactory fact
     }
 
     [Fact]
+    public async Task RestartOfTheServerBetweenTwoBreachesForgetsNoTime()
+    {
+        await _data.StartAsync();
+        await _data.DefenderAsync();
+        await _data.SpendAsync(minutes: 2);
+        await _data.LeaveAsync();
+        await using var restarted = factory.WithWebHostBuilder(_ => { });
+        using var client = restarted.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        await _data.ComeBackAsync(client);
+        factory.Clock.Advance(TimeSpan.FromSeconds(70));
+        using var response = await DeviceApi.SendAsync(client, HttpMethod.Get, BreachTestData.BreachPath, null,
+            header: ("Cookie", _data.Hacker.Cookies));
+
+        Assert.Equal((HttpStatusCode.OK, 1), (response.StatusCode, Dice.Rolls));
+    }
+
+    [Fact]
+    public async Task MoreDefendersTakeNoMoreReadsOfCharacters()
+    {
+        await _data.StartAsync();
+        await _data.DefenderAsync();
+        var forOne = await CharacterReadsOfARollAsync();
+        await _data.DefenderAsync("Orin");
+        await _data.DefenderAsync("Vex");
+
+        Assert.Equal(forOne, await CharacterReadsOfARollAsync());
+    }
+
+    [Fact]
     public async Task RequestsAtTheSameMomentCountTheGapOnce()
     {
         await _data.StartAsync(HackingSettings.Default with { AlertIntervalMinutes = 1 });
@@ -297,6 +330,14 @@ public sealed class BreachAlertRollTests(AdministratorAuthenticationFactory fact
         await _data.ContactAsync();
 
         Assert.Single(await _data.InsideAsync(), inside => inside < TimeSpan.FromSeconds(115));
+    }
+
+    /// <returns>How often the server reads characters in the request that brings the next roll.</returns>
+    private async Task<int> CharacterReadsOfARollAsync()
+    {
+        await _data.SpendAsync(minutes: 2, seconds: 50);
+        return await factory.NextRead.CountOfAsync<CharacterDocument>(
+            factory.Services.GetRequiredService<IDocumentStore>(), () => _data.SpendAsync(minutes: 0, seconds: 10));
     }
 
     private async Task AssertNobodyIsAlertedAsync()

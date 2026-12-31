@@ -33,11 +33,12 @@ internal sealed class BreachAlertRolls(ICharacterGameFlagService gameFlags, IAle
         }
 
         var hacker = await session.LoadAsync<CharacterDocument>(breach.CharacterId, cancellationToken);
-        foreach (var defenderId in await FindUnalertedAsync(session, breach, watch.EventId, cancellationToken))
+        var levels = await gameFlags.GetLevelsWithAccessAsync(
+            await FindUnalertedAsync(session, breach, watch.EventId, cancellationToken),
+            GameFlag.ImprovesCybersecurity, cancellationToken);
+        foreach (var (defenderId, level) in levels)
         {
-            if (await gameFlags.GetLevelWithAccessAsync(defenderId, GameFlag.ImprovesCybersecurity, cancellationToken)
-                    is { } level
-                && IsNoticed(rolls, AlertChance.Percent(watch.AlertChancePerLevel, level)))
+            if (IsNoticed(rolls, AlertChance.Percent(watch.AlertChancePerLevel, level)))
             {
                 var alertId = BreachAlertIds.Alert(breach.BreachId, defenderId);
                 session.Events.StartStream<BreachAlertDocument>(alertId, new BreachAlertRaised(alertId, defenderId,

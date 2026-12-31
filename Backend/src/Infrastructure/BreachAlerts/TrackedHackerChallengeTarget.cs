@@ -96,8 +96,7 @@ internal sealed class TrackedHackerChallengeTarget(TimeProvider timeProvider) : 
             .Where(use => use.CharacterId == alert.HackerId)
             .ToListAsync(cancellationToken);
         return uses
-            .Where(use => (use.BreachId is { } breachId && span.BreachIds.Contains(breachId))
-                          || span.OpeningChallengeIds.Contains(use.ChallengeId))
+            .Where(use => use.BreachId is { } breachId && span.BreachIds.Contains(breachId))
             .Select(use => use.TrackingDifficulty)
             .Append(span.HackerLevel)
             .Max();
