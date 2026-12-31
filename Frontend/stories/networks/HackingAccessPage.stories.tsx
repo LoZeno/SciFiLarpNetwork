@@ -35,6 +35,52 @@ const openInbox: FakeBreachNode = {
   kind: 'inbox',
   label: 'kira@enemy',
   isOpen: true,
+  messages: [
+    {
+      placeId: 'supply',
+      title: 'Supply run',
+      body: '## Pier 9\n\nMeet at the dock at **dawn**.\n\n- Bring the coils\n- Tell nobody',
+      addresses: ['rook@enemy'],
+      sentAtUtc: '2027-05-01T20:14:00Z',
+      attachments: [
+        { attachmentId: 'map', title: 'Dock map', body: 'The *north* gate is open.' },
+        { attachmentId: 'crew', title: 'Crew list', body: 'Vex, Kael and Mira.' },
+      ],
+    },
+    {
+      placeId: 'orders',
+      title: 'New orders',
+      body: 'Hold the ring.',
+      addresses: ['command@enemy'],
+      sentAtUtc: '2027-05-01T18:02:00Z',
+      level: 4,
+    },
+    {
+      placeId: 'doubts',
+      title: 'Doubts',
+      body: 'I do not trust them.',
+      addresses: ['vex@enemy'],
+      sentAtUtc: '2027-04-30T09:41:00Z',
+      isHidden: true,
+    },
+    {
+      placeId: 'reply',
+      view: 'sent',
+      title: 'On my way',
+      body: 'I will be there.',
+      addresses: ['rook@enemy', 'vex@enemy', 'nobody@enemy'],
+      sentAtUtc: '2027-05-01T20:20:00Z',
+    },
+    {
+      placeId: 'plan',
+      view: 'sent',
+      title: 'The plan',
+      body: 'We leave at noon.',
+      addresses: ['vex@enemy'],
+      sentAtUtc: '2027-04-30T10:05:00Z',
+      isHidden: true,
+    },
+  ],
 };
 const openStorage: FakeBreachNode = {
   nodeId: 'storage-rook',
@@ -352,12 +398,134 @@ export const NodeRefused: Story = {
   },
 };
 
+function atInbox(search = '', breaches: FakeBreachesScenario = {}) {
+  return at({ session: breached, nodes, ...breaches }, {}, `?node=${openInbox.nodeId}${search}`);
+}
+
 export const OpenInbox: Story = {
-  parameters: at({ session: breached, nodes }, {}, `?node=${openInbox.nodeId}`),
+  parameters: atInbox(),
   play: async (context) => {
-    await expectText(context, 'mailbox.sent');
-    await expectText(context, 'breach.nothingToShow');
+    await expectText(context, 'breach.hidden');
+    await expect(await page(context).findByRole('link', { name: /Supply run/ })).toBeVisible();
   },
+};
+
+export const OpenInboxWithLevels: Story = {
+  parameters: atInbox('', { showsLevels: true }),
+  play: async (context) => {
+    const mark = storyText(context, 'encryption.lockLevel').replace('{0}', '4');
+    await expect(await page(context).findByText(mark)).toBeVisible();
+  },
+};
+
+export const SentMessages: Story = {
+  parameters: atInbox('&view=sent'),
+  play: async (context) => {
+    await expect(await page(context).findByRole('link', { name: /On my way/ })).toBeVisible();
+  },
+};
+
+export const EmptyInbox: Story = {
+  parameters: atInbox('', { nodes: [{ ...openInbox, messages: [] }] }),
+  play: (context) => expectText(context, 'mailbox.emptyInbox'),
+};
+
+export const NothingSent: Story = {
+  parameters: atInbox('&view=sent', { nodes: [{ ...openInbox, messages: [] }] }),
+  play: (context) => expectText(context, 'breach.noSentMessages'),
+};
+
+export const MessagesOnPages: Story = {
+  parameters: atInbox('', {
+    nodes: [
+      {
+        ...openInbox,
+        messages: Array.from({ length: 25 }, (_, index) => ({
+          placeId: `message-${index}`,
+          title: `Report ${25 - index}`,
+          body: 'All quiet.',
+          addresses: ['rook@enemy'],
+        })),
+      },
+    ],
+  }),
+  play: async (context) => {
+    await userEvent.click(
+      await page(context).findByRole('link', { name: storyText(context, 'mailbox.nextPage') }),
+    );
+    await expect(await page(context).findByText('Report 1')).toBeVisible();
+  },
+};
+
+export const LockedMessageChallenge: Story = {
+  parameters: atInbox(),
+  play: async (context) => {
+    await userEvent.click(await page(context).findByRole('button', { name: /command@enemy/ }));
+    await expectText(context, 'hacking.startNow');
+  },
+};
+
+export const OpenMessage: Story = {
+  parameters: atInbox('&message=supply', { datapadName }),
+  play: async (context) => {
+    await expect(await page(context).findByRole('heading', { name: 'Dock map' })).toBeVisible();
+  },
+};
+
+export const OpenSentMessage: Story = {
+  parameters: atInbox('&view=sent&message=reply', { datapadName }),
+  play: async (context) => {
+    await expect(await page(context).findByText(/nobody@enemy/)).toBeVisible();
+  },
+};
+
+export const LongMessage: Story = {
+  parameters: atInbox('&message=long', {
+    datapadName,
+    nodes: [
+      {
+        ...openInbox,
+        messages: [
+          {
+            placeId: 'long',
+            title: 'A report with a very long title that does not fit on one line of a small phone',
+            body: Array.from({ length: 40 }, (_, day) => `Day ${day + 1}: all is quiet.`).join(
+              '\n\n',
+            ),
+            addresses: ['a-watcher-with-quite-a-long-name-on-the-outer-ring@enemy'],
+          },
+        ],
+      },
+    ],
+  }),
+  play: async (context) => {
+    await expect(await page(context).findByText('Day 40: all is quiet.')).toBeInTheDocument();
+  },
+};
+
+export const MessageWithoutADatapad: Story = {
+  parameters: atInbox('&message=supply'),
+  play: (context) => expectText(context, 'breach.chooseDatapadForMessage'),
+};
+
+export const AttachmentCopied: Story = {
+  parameters: atInbox('&message=supply', { datapadName }),
+  play: async (context) => {
+    const name = `${storyText(context, 'breach.copyToDatapad')}: Dock map`;
+    await userEvent.click(await page(context).findByRole('button', { name }));
+    const text = storyText(context, 'breach.copied').replace('{0}', () => datapadName);
+    await expect(await page(context).findByText(text)).toBeVisible();
+  },
+};
+
+export const MessageLocked: Story = {
+  parameters: atInbox('&message=orders'),
+  play: (context) => expectText(context, 'errors.breachMessageLocked'),
+};
+
+export const MessageGone: Story = {
+  parameters: atInbox('&message=burnt'),
+  play: (context) => expectText(context, 'errors.breachMessageGone'),
 };
 
 export const OpenStorage: Story = {

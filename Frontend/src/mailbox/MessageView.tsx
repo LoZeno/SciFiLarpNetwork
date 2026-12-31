@@ -7,7 +7,7 @@ import { EncryptionMark } from '../encryption/EncryptionMark';
 import { LoadingLine, LoadingSign } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
 import { TitledPanel } from '../hud/TitledPanel';
-import { formatDateTime, useLocale } from '../i18n/LocaleProvider';
+import { useLocale } from '../i18n/LocaleProvider';
 import { LoadFailure } from '../networks/PlayerShell';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
 import { FrontLayer } from '../signedIn/FrontLayer';
@@ -15,6 +15,7 @@ import { LessProtectedCopyQuestion } from '../storage/LessProtectedCopyQuestion'
 import { StorageCopyNotice, useStorageCopies } from '../storage/storageCopies';
 import { loadMessage, markRead, type OpenMessage, type ReceivedMessage } from './mailbox';
 import { MessageHiding } from './MessageHiding';
+import { OpenMessageOrigin } from './MessageOrigin';
 
 /** The requests a message can make, each closed through its own area when an answer is lost. */
 export interface MessageRequests {
@@ -123,24 +124,16 @@ function MessageDetails({
   readonly onHidden: () => void;
   readonly onClose: () => void;
 }) {
-  const { t, locale } = useLocale();
+  const { t } = useLocale();
   const [hiding, setHiding] = useState(false);
   const copies = useStorageCopies(message.href, requests.copy, isLostAccess);
-  const [sentBefore, sentAfter = ''] = t('messages.sentAt').split('{0}');
   return (
     <TitledPanel title={message.title} className="mailbox-panel mailbox-message">
-      <p className="mailbox-address">
-        {message.view === 'inbox'
-          ? t('messages.from').replace('{0}', message.senderAddress)
-          : t('mailbox.to').replace('{0}', message.recipientAddresses.join(', '))}
-      </p>
-      <p>
-        {sentBefore}
-        <time dateTime={message.sentAtUtc}>
-          {formatDateTime(new Date(message.sentAtUtc), locale)}
-        </time>
-        {sentAfter}
-      </p>
+      <OpenMessageOrigin
+        view={message.view}
+        addresses={message.view === 'inbox' ? [message.senderAddress] : message.recipientAddresses}
+        sentAtUtc={message.sentAtUtc}
+      />
       <EncryptionMark level={message.encryptionLevel} />
       <section className="mailbox-body" aria-label={t('messages.body')}>
         <ContentDisplay blocks={message.bodyBlocks} mediaAddress={mediaAddress} />

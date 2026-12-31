@@ -5,10 +5,11 @@ import { LoadingLine } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
 import { ListPaging } from '../hud/ListPaging';
 import { TitledPanel } from '../hud/TitledPanel';
-import { formatDateTime, formatNumber, useLocale } from '../i18n/LocaleProvider';
-import type { Locale, MessageKey } from '../i18n/messages';
+import { formatNumber, useLocale } from '../i18n/LocaleProvider';
+import type { MessageKey } from '../i18n/messages';
 import { LoadFailure } from '../networks/PlayerShell';
 import type { MailboxView, MessagePage, MessageSummary } from './mailbox';
+import { MessageRowOrigin } from './MessageOrigin';
 
 /** Where the player is in the mailbox, as the page's address keeps it. */
 export interface MailboxPlace {
@@ -89,7 +90,7 @@ export function MailboxListPanel({
             <ul className="mailbox-list hud-arrivals" aria-label={t(`mailbox.${place.view}`)}>
               {shown.messages.map((message) => (
                 <li key={message.messageId}>
-                  <MessageRow place={place} message={message} locale={locale} />
+                  <MessageRow place={place} message={message} />
                 </li>
               ))}
             </ul>
@@ -135,11 +136,9 @@ function ViewLink({
 function MessageRow({
   place,
   message,
-  locale,
 }: {
   readonly place: MailboxPlace;
   readonly message: MessageSummary;
-  readonly locale: Locale;
 }) {
   const { t } = useLocale();
   const isUnread = message.view === 'inbox' && !message.isRead;
@@ -153,16 +152,11 @@ function MessageRow({
         <span className="mailbox-row-title">{message.title}</span>
         <EncryptionMark level={message.encryptionLevel} />
       </span>
-      <span className="mailbox-row-details">
-        <span className="mailbox-row-address">
-          {message.view === 'inbox'
-            ? t('messages.from').replace('{0}', message.senderAddress)
-            : t('mailbox.to').replace('{0}', message.recipientAddresses.join(', '))}
-        </span>
-        <time dateTime={message.sentAtUtc}>
-          {formatDateTime(new Date(message.sentAtUtc), locale)}
-        </time>
-      </span>
+      <MessageRowOrigin
+        view={message.view}
+        addresses={message.view === 'inbox' ? [message.senderAddress] : message.recipientAddresses}
+        sentAtUtc={message.sentAtUtc}
+      />
     </Link>
   );
 }

@@ -23,6 +23,7 @@ import {
   loadNodePage,
   nodeSearch,
   openNode,
+  placeAtNode,
   type BreachNode,
   type BreachNodePage,
   type GoToNodePlace,
@@ -176,7 +177,7 @@ export function BreachNodes({
 
   function goTo(nodeId: string) {
     const { place: current, onPlace: go } = latest.current;
-    go({ ...current, nodeId, view: 'received', fileId: null });
+    go(placeAtNode(current, nodeId));
   }
 
   function hack(target: HackedTarget, running: string | null) {

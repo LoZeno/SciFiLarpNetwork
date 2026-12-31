@@ -1,8 +1,15 @@
 import type { ApiClient } from '../api/client';
-import { breachFilesRelation, type SirenAction, type SirenEntity } from '../api/siren';
+import {
+  breachFilesRelation,
+  breachInboxRelation,
+  breachSentRelation,
+  type SirenAction,
+  type SirenEntity,
+} from '../api/siren';
 import { linkHref } from '../device/deviceApi';
 import type { ListPage } from '../hud/ListPaging';
 import { unreadable } from '../identification/cardIdentification';
+import type { MailboxView } from '../mailbox/mailbox';
 import { findAction } from '../networks/characterSession';
 
 /** What a node is, as the server names it, also as the target of a challenge (CROSSCUT-03). */
@@ -26,14 +33,13 @@ export interface BreachNode {
   readonly open: SirenAction | null;
   /** Where its folders and files are listed; only of an open Storage read by itself. */
   readonly filesHref: string | null;
+  /** Where the messages of each view are listed; only of an open inbox read by itself. */
+  readonly messageHrefs: Readonly<Record<MailboxView, string>> | null;
 }
 
 export interface BreachNodePage extends ListPage {
   readonly nodes: readonly BreachNode[];
 }
-
-/** Which messages of an open inbox are shown. */
-export type InboxView = 'received' | 'sent';
 
 /** Where the hacker is among the nodes. The page's address keeps it, so a reload opens the same place. */
 export interface NodePlace {
@@ -41,7 +47,11 @@ export interface NodePlace {
   readonly pageNumber: number;
   /** The open node; `null` for the list. */
   readonly nodeId: string | null;
-  readonly view: InboxView;
+  /** Which messages of an open inbox are shown. */
+  readonly view: MailboxView;
+  readonly messagePage: number;
+  /** The message that is read in the open inbox, by its place there; `null` for the list. */
+  readonly messageId: string | null;
   /** The file that is read in the open Storage; `null` for its tree. */
   readonly fileId: string | null;
 }
@@ -53,23 +63,44 @@ export function isBreachNodeKind(kind: unknown): kind is BreachNodeKind {
 }
 
 export function readNodePlace(search: URLSearchParams): NodePlace {
-  const page = Number(search.get('page'));
   return {
     search: search.get('search') ?? '',
-    pageNumber: Number.isInteger(page) && page > 0 ? page : 1,
+    pageNumber: pageIn(search, 'page'),
     nodeId: search.get('node'),
-    view: search.get('view') === 'sent' ? 'sent' : 'received',
+    view: search.get('view') === 'sent' ? 'sent' : 'inbox',
+    messagePage: pageIn(search, 'messages'),
+    messageId: search.get('message'),
     fileId: search.get('file'),
   };
 }
 
+/** The open node as the hacker first finds it, or the list for `null`, on the same page of the list. */
+export function placeAtNode({ search, pageNumber }: NodePlace, nodeId: string | null): NodePlace {
+  return {
+    search,
+    pageNumber,
+    nodeId,
+    view: 'inbox',
+    messagePage: 1,
+    messageId: null,
+    fileId: null,
+  };
+}
+
 /** The address, after the page's own path, of a place among the nodes. */
-export function nodeSearch({ search, pageNumber, nodeId, view, fileId }: NodePlace): string {
+export function nodeSearch(place: NodePlace): string {
+  const { search, pageNumber, nodeId, view, messagePage, messageId, fileId } = place;
   const parameters = new URLSearchParams(listParameters(search, pageNumber));
   if (nodeId !== null) {
     parameters.set('node', nodeId);
     if (view === 'sent') {
       parameters.set('view', view);
+    }
+    if (messagePage > 1) {
+      parameters.set('messages', String(messagePage));
+    }
+    if (messageId !== null) {
+      parameters.set('message', messageId);
     }
     if (fileId !== null) {
       parameters.set('file', fileId);
@@ -104,12 +135,21 @@ export async function loadOpenNode(
   nodesHref: string,
   nodeId: string,
 ): Promise<BreachNode> {
-  return readNode(await client.getResource(`${nodesHref}/${encodeURIComponent(nodeId)}`));
+  return readNode(await client.getResource(nodeHref(nodesHref, nodeId)));
+}
+
+export function nodeHref(nodesHref: string, nodeId: string): string {
+  return `${nodesHref}/${encodeURIComponent(nodeId)}`;
 }
 
 /** Opens a node without protection; opening it twice does no harm. */
 export async function openNode(client: ApiClient, action: SirenAction): Promise<void> {
   await client.submitAction(action, {}, { mayGiveUp: true });
+}
+
+function pageIn(search: URLSearchParams, parameter: string): number {
+  const page = Number(search.get(parameter));
+  return Number.isInteger(page) && page > 0 ? page : 1;
 }
 
 function listParameters(search: string, pageNumber: number): Record<string, string> {
@@ -122,6 +162,8 @@ function readNode(entity: SirenEntity): BreachNode {
   if (typeof nodeId !== 'string' || !isBreachNodeKind(kind) || typeof label !== 'string') {
     throw unreadable();
   }
+  const inbox = linkHref(entity, breachInboxRelation);
+  const sent = linkHref(entity, breachSentRelation);
   return {
     nodeId,
     kind,
@@ -132,5 +174,6 @@ function readNode(entity: SirenEntity): BreachNode {
     cooldownSeconds: typeof cooldownSeconds === 'number' ? cooldownSeconds : null,
     open: findAction(entity, 'open-node'),
     filesHref: linkHref(entity, breachFilesRelation),
+    messageHrefs: inbox === null || sent === null ? null : { inbox, sent },
   };
 }

@@ -1,30 +1,23 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { LoadingLine } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
-import { TitledPanel } from '../hud/TitledPanel';
 import { useLocale } from '../i18n/LocaleProvider';
-import type { MessageKey } from '../i18n/messages';
 import { LoadFailure } from '../networks/PlayerShell';
 import type { BreachedPlaceProps } from './BreachedNetworkPage';
+import { BreachInbox } from './BreachInbox';
 import {
   loadOpenNode,
-  nodeSearch,
+  nodeHref,
+  placeAtNode,
   type GoToNodePlace,
-  type InboxView,
   type NodePlace,
 } from './breachNode';
 import { BreachStorage } from './BreachStorage';
 import type { NodeHacking } from './NodeChallenge';
 import { useBreachLoad } from './useBreachLoad';
 
-const viewTexts: Readonly<Record<InboxView, MessageKey>> = {
-  received: 'mailbox.inbox',
-  sent: 'mailbox.sent',
-};
-
-/** An inbox or a Storage that the hacker has opened (WEBFORM-16). An inbox shows nothing of what it holds yet. */
+/** An inbox or a Storage that the hacker has opened (WEBFORM-16). */
 export function OpenBreachNode({
   nodesHref,
   nodeId,
@@ -49,7 +42,7 @@ export function OpenBreachNode({
   const load = useBreachLoad(() => loadOpenNode(client, nodesHref, nodeId), attempt, isLostAccess);
 
   const back = (
-    <HudButton onClick={() => onPlace({ ...place, nodeId: null, view: 'received', fileId: null })}>
+    <HudButton onClick={() => onPlace(placeAtNode(place, null))}>
       {t('breach.backToNodes')}
     </HudButton>
   );
@@ -63,39 +56,26 @@ export function OpenBreachNode({
       </LoadFailure>
     );
   }
-  const { kind, label, filesHref } = load.value;
-  const title = `${label} (${t(`breach.${kind}`)})`;
-  if (filesHref !== null) {
+  const { kind, label, filesHref, messageHrefs } = load.value;
+  const opened = {
+    title: `${label} (${t(`breach.${kind}`)})`,
+    place,
+    onPlace,
+    hacking,
+    datapadName,
+    challengesHref,
+    isLostAccess,
+  };
+  if (messageHrefs !== null) {
     return (
-      <BreachStorage
-        filesHref={filesHref}
-        title={title}
-        place={place}
-        onPlace={onPlace}
-        hacking={hacking}
-        datapadName={datapadName}
-        challengesHref={challengesHref}
-        isLostAccess={isLostAccess}
-      />
+      <BreachInbox inboxHref={nodeHref(nodesHref, nodeId)} viewHrefs={messageHrefs} {...opened} />
     );
   }
-  return (
-    <TitledPanel title={title} className="network-panel">
-      <nav className="mailbox-views" aria-label={t('mailbox.views')}>
-        {(['received', 'sent'] as const).map((view) => (
-          <span key={view} className="hud-glow">
-            <Link
-              className={`button ${place.view === view ? 'button-primary' : 'button-secondary'}`}
-              aria-current={place.view === view ? 'page' : undefined}
-              to={nodeSearch({ ...place, view })}
-            >
-              {t(viewTexts[view])}
-            </Link>
-          </span>
-        ))}
-      </nav>
-      <p role="status">{t('breach.nothingToShow')}</p>
-      <div className="list-panel-actions">{back}</div>
-    </TitledPanel>
+  return filesHref === null ? (
+    <LoadFailure code="errors.requestFailed" onRetry={() => setAttempt((count) => count + 1)}>
+      {back}
+    </LoadFailure>
+  ) : (
+    <BreachStorage filesHref={filesHref} {...opened} />
   );
 }

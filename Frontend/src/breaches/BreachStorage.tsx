@@ -21,7 +21,7 @@ import {
   type BreachFiles,
 } from './breachFiles';
 import { BreachFileView } from './BreachFileView';
-import type { GoToNodePlace, NodePlace } from './breachNode';
+import { placeAtNode, type GoToNodePlace, type NodePlace } from './breachNode';
 import type { NodeHacking } from './NodeChallenge';
 import { useBreachLoad } from './useBreachLoad';
 
@@ -60,7 +60,7 @@ export function BreachStorage(storage: StorageProps) {
   if (load.state === 'failed') {
     return (
       <LoadFailure code={load.code} onRetry={readAgain}>
-        <HudButton onClick={() => onPlace({ ...place, nodeId: null, fileId: null })}>
+        <HudButton onClick={() => onPlace(placeAtNode(place, null))}>
           {t('breach.backToNodes')}
         </HudButton>
       </LoadFailure>
@@ -171,7 +171,7 @@ function StorageTree({
         }}
       />
       <div className="list-panel-actions">
-        <HudButton onClick={() => onPlace({ ...place, nodeId: null, fileId: null })}>
+        <HudButton onClick={() => onPlace(placeAtNode(place, null))}>
           {t('breach.backToNodes')}
         </HudButton>
       </div>
