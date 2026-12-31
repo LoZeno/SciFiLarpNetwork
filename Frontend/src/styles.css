@@ -1315,6 +1315,10 @@ button.tree-item:hover {
   color: inherit;
 }
 
+.form-buttons > .lock-mark {
+  align-self: center;
+}
+
 .tree-folder-name {
   color: var(--hud-heading);
   font-weight: 700;

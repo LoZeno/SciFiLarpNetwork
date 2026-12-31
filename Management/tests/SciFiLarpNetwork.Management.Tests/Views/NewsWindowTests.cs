@@ -62,6 +62,29 @@ public sealed class NewsWindowTests
     });
 
     [Fact]
+    public Task StoryStaysOpenInTheWindowAfterItsTextIsPutBack() => AvaloniaUi.Run(async () =>
+    {
+        var api = new FakeNewsApi();
+        api.AddStory("Fleet lost", FakeNewsApi.CoreId, Now.AddHours(-1), Now.AddHours(1), "Nobody is left.");
+        api.Stories[0] = api.Stories[0] with { Hack = new FakeHack("Fleet arrives", "It docks tonight.", FakeNewsApi.OdoId, Now) };
+        var viewModel = CreateViewModel(api);
+        var window = new MainWindow(viewModel);
+        window.Show();
+        await viewModel.ConnectCommand.ExecuteAsync();
+        viewModel.SelectedNavigationItem = viewModel.NavigationItems[0];
+        viewModel.News!.SelectedStory = viewModel.News.Stories[0];
+        Dispatcher.UIThread.RunJobs();
+
+        await viewModel.News.PutTextBackCommand.ExecuteAsync();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(
+            ("Fleet arrives", "The text of “Fleet arrives” is back."),
+            (viewModel.News.DetailTitle, viewModel.News.StatusMessage));
+        window.Close();
+    });
+
+    [Fact]
     public Task EditorWindowShowsTheToolbarAndThePreview() => AvaloniaUi.Run(async () =>
     {
         var dialogs = new FakeNewsDialogs();

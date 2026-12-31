@@ -565,9 +565,10 @@ public sealed class NewsScreenViewModel : ScreenViewModel
             throw;
         }
 
+        // The list closes the story while it loads, so the story is shown after it.
+        await LoadStoriesAsync(_news?.FindLinkHref("self"));
         ++_detailLoadGeneration;
         await ShowDetailsAsync(restored);
-        await LoadStoriesAsync(_news?.FindLinkHref("self"));
         StatusMessage = string.Format(CultureInfo.CurrentCulture, Translate("news.textPutBack"), DetailTitle);
     }
 
