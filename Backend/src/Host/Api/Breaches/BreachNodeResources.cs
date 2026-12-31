@@ -51,7 +51,7 @@ internal sealed class BreachNodeResources(IApplicationText text, string pathBase
                 new SirenLink { Rel = [SirenRelations.BreachNodes], Href = NodesPath },
                 .. node.Kind == BreachNodeKind.Storage
                     ? [new SirenLink { Rel = [SirenRelations.BreachFiles], Href = $"{NodePath(node)}/files" }]
-                    : Array.Empty<SirenLink>(),
+                    : BreachMessageViews.Links(NodePath(node)),
                 BreachLink()
             ]
         };

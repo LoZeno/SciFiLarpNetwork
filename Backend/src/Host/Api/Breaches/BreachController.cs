@@ -54,7 +54,8 @@ public sealed class BreachController(
         CancellationToken cancellationToken)
     {
         var result = await copies.CopyAsync(Breach,
-            new BreachCopyRequest(request.RequestId, request.Source, request.SourceId), cancellationToken);
+            new BreachCopyRequest(request.RequestId, request.Source, request.SourceId, request.AttachmentId),
+            cancellationToken);
         return result.Value is { } datapad ? Ok(Resources.Copy(datapad)) : Refused(result.Outcome);
     }
 

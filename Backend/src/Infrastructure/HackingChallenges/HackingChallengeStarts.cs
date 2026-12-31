@@ -100,7 +100,7 @@ internal sealed class HackingChallengeStarts(
         var stream = await session.Events.FetchForWriting<HackingChallengeDocument>(
             HackingChallengeRules.StreamId(actor.CharacterId), cancellationToken);
         var now = timeProvider.GetUtcNow();
-        if (stream.Aggregate is { } latest && FindRefusal(latest, start, now) is { } refusal)
+        if (stream.Aggregate is { } latest && FindRefusal(latest, start, targetState, now) is { } refusal)
         {
             return await RefusedUnlessRepeatedAsync(session, request, refusal, cancellationToken);
         }
@@ -153,13 +153,15 @@ internal sealed class HackingChallengeStarts(
             difficulty, characterLevel, effectiveLevel, plug?.PlugId, plug?.Name, values, settings.Version, terms,
             ChallengeCharacters.Draw(values.PenaltyCharacterCount), now)
         {
-            BreachId = actor.BreachId
+            BreachId = actor.BreachId,
+            CooldownId = target.CooldownId
         };
     }
 
-    private static StartAttempt? FindRefusal(HackingChallengeDocument latest, ChallengeStart start, DateTimeOffset now) =>
+    private static StartAttempt? FindRefusal(HackingChallengeDocument latest, ChallengeStart start,
+        ChallengeTargetState target, DateTimeOffset now) =>
         latest.IsRunning ? StartAttempt.Refused(ChallengeRefusal.AlreadyRunning)
-        : latest.CooldownLeft(start.Target, start.TargetId, now) is { } cooldown
+        : latest.CooldownLeft(start.Target, target.CooldownId ?? start.TargetId, now) is { } cooldown
             ? StartAttempt.Refused(ChallengeRefusal.Cooldown, cooldown)
         : CharacterStartLimit.WaitBeforeStart(latest.RecentStarts, now) is { } wait
             ? StartAttempt.Refused(ChallengeRefusal.TooManyStarts, wait)

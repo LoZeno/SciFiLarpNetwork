@@ -11,6 +11,8 @@ public static class BreachErrors
     public const string NodeNotOpen = "errors.nodeNotOpen";
     public const string FileGone = "errors.breachFileGone";
     public const string FileLocked = "errors.breachFileLocked";
+    public const string MessageGone = "errors.breachMessageGone";
+    public const string MessageLocked = "errors.breachMessageLocked";
 
     /// <summary>There is no hacking session on the device, or no longer; the hacker must identify again.</summary>
     public static ApiException Ended() => Create(StatusCodes.Status401Unauthorized, BreachEnded);
@@ -26,6 +28,8 @@ public static class BreachErrors
             BreachNodeRefusal.BreachEnded => Ended(),
             BreachNodeRefusal.FileNotFound => Create(StatusCodes.Status404NotFound, FileGone),
             BreachNodeRefusal.FileLocked => Create(StatusCodes.Status403Forbidden, FileLocked),
+            BreachNodeRefusal.MessageNotFound => Create(StatusCodes.Status404NotFound, MessageGone),
+            BreachNodeRefusal.MessageLocked => Create(StatusCodes.Status403Forbidden, MessageLocked),
             _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, "There is no error for this refusal.")
         };
 

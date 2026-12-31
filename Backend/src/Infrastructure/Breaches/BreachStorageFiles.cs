@@ -9,11 +9,12 @@ internal sealed class BreachStorageFiles(BreachStorageReader storages) : IBreach
 {
     public HackingTarget Kind => HackingTarget.PersonalFile;
 
-    public async Task<BreachCopy?> FindAsync(IQuerySession session, OpenBreach breach, Guid sourceId,
+    public async Task<BreachCopy?> FindAsync(IQuerySession session, OpenBreach breach, BreachCopyRequest request,
         CancellationToken cancellationToken) =>
-        await storages.FindHolderAsync(session, breach, sourceId, cancellationToken) is { } access
-        && access.FindReadableFile(sourceId) is { } file
-        && access.Describe(Kind, sourceId) is { } item
+        request.AttachmentId is null
+        && await storages.FindHolderAsync(session, breach, request.SourceId, cancellationToken) is { } access
+        && access.FindReadableFile(request.SourceId) is { } file
+        && access.Describe(Kind, request.SourceId) is { } item
             ? new BreachCopy(file.Title, file.Body, item)
             : null;
 

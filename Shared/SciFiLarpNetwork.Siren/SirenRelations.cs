@@ -78,6 +78,8 @@ public static class SirenRelations
     public const string BreachFiles = "urn:scifilarnetwork:rels:breach-files";
     public const string BreachFolder = "urn:scifilarnetwork:rels:breach-folder";
     public const string BreachFile = "urn:scifilarnetwork:rels:breach-file";
+    public const string BreachInbox = "urn:scifilarnetwork:rels:breach-inbox";
+    public const string BreachSent = "urn:scifilarnetwork:rels:breach-sent";
     public const string MedicalChemistryLab = "urn:scifilarnetwork:rels:medical-chemistry-lab";
     public const string BiochemistryLab = "urn:scifilarnetwork:rels:biochemistry-lab";
     public const string TechnicalWorkbench = "urn:scifilarnetwork:rels:technical-workbench";

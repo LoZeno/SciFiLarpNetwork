@@ -9,14 +9,14 @@ using SciFiLarpNetwork.Backend.Infrastructure.Breaches;
 namespace SciFiLarpNetwork.Backend.Tests.Integration.TestDoubles;
 
 /// <summary>
-/// Made-up messages inside breached networks, as a feature would register them: they show their media and can be copied
+/// Made-up stories inside breached networks, as a feature would register them: they show their media and can be copied
 /// only while open.
 /// </summary>
 public sealed class StolenSources : IBreachMediaSource, IBreachCopySource
 {
     private readonly ConcurrentDictionary<Guid, Source> sources = [];
 
-    public HackingTarget Kind => HackingTarget.Message;
+    public HackingTarget Kind => HackingTarget.NewsStory;
 
     public void Register(IServiceCollection services)
     {
@@ -37,9 +37,9 @@ public sealed class StolenSources : IBreachMediaSource, IBreachCopySource
     public Task<bool> ShowsAsync(IQuerySession session, OpenBreach breach, Guid mediaId, CancellationToken cancellationToken) =>
         Task.FromResult(sources.Values.Any(source => source.IsOpen && source.MediaIds.Contains(mediaId)));
 
-    public Task<BreachCopy?> FindAsync(IQuerySession session, OpenBreach breach, Guid sourceId,
+    public Task<BreachCopy?> FindAsync(IQuerySession session, OpenBreach breach, BreachCopyRequest request,
         CancellationToken cancellationToken) =>
-        Task.FromResult(sources.GetValueOrDefault(sourceId) is { IsOpen: true } source ? source.Copy : null);
+        Task.FromResult(sources.GetValueOrDefault(request.SourceId) is { IsOpen: true } source ? source.Copy : null);
 
     private sealed record Source(BreachCopy Copy, bool IsOpen, Guid[] MediaIds);
 }

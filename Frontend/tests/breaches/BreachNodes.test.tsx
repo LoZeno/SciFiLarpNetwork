@@ -395,8 +395,8 @@ describe('Open node', () => {
   const inboxAddress = `${accessAddress}?node=inbox-1`;
 
   it.each([
-    ['en', 'kira@enemy (Inbox)', 'Nothing to show yet.'],
-    ['it', 'kira@enemy (Casella)', 'Ancora niente da mostrare.'],
+    ['en', 'kira@enemy (Inbox)', 'No messages have arrived yet.'],
+    ['it', 'kira@enemy (Casella)', 'Non è ancora arrivato nessun messaggio.'],
   ] as const)('is shown again after a reload in %s', async (locale, title, text) => {
     await openNodes([openInbox], { locale, path: inboxAddress });
 

@@ -42,4 +42,7 @@ public sealed record HackingChallengeStarted(
 {
     /// <summary>The network breach it was started in, when there was one.</summary>
     public Guid? BreachId { get; init; }
+
+    /// <summary>What a failure makes the character wait for, when that is not the target alone.</summary>
+    public Guid? CooldownId { get; init; }
 }

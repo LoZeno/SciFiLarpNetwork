@@ -25,6 +25,14 @@ TEXTS = {
             "The harbour master takes **200 credits** for each crate.\n\n"
             "- Paid: Monday, Thursday\n- Next: **tomorrow at dawn**\n\nHe asks no questions.",
         ),
+        "route": ("The usual route", "Same price as last time. The map is attached."),
+        "route_map": ("Route map", "Past the old beacon, then **north** along the ring."),
+        "agreed": ("Agreed", "Leave the crates at the lock."),
+        "warning": (
+            "Burn this letter",
+            "The patrol knows about **the third crate**.\n\n"
+            "- Move it tonight\n- Tell nobody at the dock\n\nI was never here.",
+        ),
         "new_file": ("Secret passage", "Behind the third locker."),
         "contact": ("Vex the smuggler", "Knows every dock."),
         "device": "Cantina terminal",
@@ -48,6 +56,7 @@ TEXTS = {
         "cargo": ("Hidden cargo", "Two crates under the floor of **hold 4**."),
         "crew": ("Crew list", "Jade, Tomas, Odo."),
         "empty_drive": "Sable's Datapad",
+        "second_drive": "Mako's Datapad",
         "pistol": ("Plasma Pistol", "A compact sidearm.", "Deals 2 damage per shot."),
         "coil": "Focusing Coil",
         "cell": "Power Cell",
@@ -96,6 +105,14 @@ TEXTS = {
             "Il capitano del porto prende **200 crediti** per ogni cassa.\n\n"
             "- Pagato: lunedì, giovedì\n- Prossimo: **domani all'alba**\n\nNon fa domande.",
         ),
+        "route": ("La solita rotta", "Stesso prezzo dell'altra volta. La mappa è in allegato."),
+        "route_map": ("Mappa della rotta", "Oltre il vecchio faro, poi a **nord** lungo l'anello."),
+        "agreed": ("D'accordo", "Lascia le casse davanti al portello."),
+        "warning": (
+            "Brucia questa lettera",
+            "La pattuglia sa della **terza cassa**.\n\n"
+            "- Spostala stanotte\n- Non dirlo a nessuno al molo\n\nIo non sono mai stato qui.",
+        ),
         "new_file": ("Passaggio segreto", "Dietro il terzo armadietto."),
         "contact": ("Vex il contrabbandiere", "Conosce ogni molo."),
         "device": "Terminale della cantina",
@@ -120,6 +137,7 @@ TEXTS = {
         "cargo": ("Carico nascosto", "Due casse sotto il pavimento della **stiva 4**."),
         "crew": ("Lista dell'equipaggio", "Jade, Tomas, Odo."),
         "empty_drive": "Datapad di Sable",
+        "second_drive": "Datapad di Mako",
         "pistol": ("Pistola al plasma", "Un'arma compatta da fianco.", "Infligge 2 danni per colpo."),
         "coil": "Bobina di focalizzazione",
         "cell": "Cella di energia",

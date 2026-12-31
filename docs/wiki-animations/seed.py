@@ -84,12 +84,13 @@ class Seed:
         self.add_conditions()
         self.add_messages()
         self.add_news()
-        self.teach_hacking("Odo Rell", "Sable Rin")
+        self.teach_hacking("Odo Rell", "Sable Rin", "Mako Dray")
         cards = self.add_items() | self.add_substances() | self.add_datapads()
         cards["blood"] = [self.character("Tomas Ferro")["qrIdentifier"]]
         self.add_personal_files(access_codes["Kira Nox"])
         self.shorten_minigames()
         self.add_protected_files(access_codes["Nia Sol"])
+        self.add_secret_messages(access_codes["Nia Sol"], access_codes["Bram Oke"])
         self.set_wait(0)
         self.make_products(access_codes["Odo Rell"], cards)
         self.set_wait(WORK_SECONDS)
@@ -140,7 +141,7 @@ class Seed:
 
     def add_characters(self):
         core_planets, free_traders, frontier = self.networks
-        for name in ("Kira Nox", "Vex Tarn", "Jade Moro", "Tomas Ferro", "Odo Rell", "Sable Rin"):
+        for name in ("Kira Nox", "Vex Tarn", "Jade Moro", "Tomas Ferro", "Odo Rell", "Sable Rin", "Mako Dray"):
             self.add_character(name, core_planets, networkIds=[free_traders])
             self.buy_every_skill(self.characters[name])
         # Only for a hacker to find: nobody meets them on the default network.
@@ -314,6 +315,7 @@ class Seed:
             "protected_datapad": self.add_datapad("protected_datapad", "deals", ("ambush", "prices"), difficulty=1),
             "open_drive": self.add_datapad("open_drive", "shipments", ("cargo", "crew"), is_read_write=True),
             "empty_drive": self.print_cards("datapad", self.add_empty_datapad("empty_drive", is_read_write=True)),
+            "second_drive": self.print_cards("datapad", self.add_empty_datapad("second_drive", is_read_write=True)),
         }
 
     def add_datapad(self, name, folder_name, files, difficulty=0, is_read_write=False):
@@ -374,6 +376,25 @@ class Seed:
         self.add_file(session, "supplies")
         self.encrypt_folder(session, accounts)
 
+    def add_secret_messages(self, owner_code, friend_code):
+        """The inbox of the same stranger, with a message that its owner hid."""
+        owner, friend = (self.signed_in(code, self.networks[2]) for code in (owner_code, friend_code))
+        self.send_message(friend, "#nia-sol@frontier", "route", [self.add_file(friend, "route_map")])
+        self.send_message(owner, "#bram-oke@frontier", "agreed")
+        hidden = self.send_message(friend, "#nia-sol@frontier", "warning")
+        self.api.call("POST", f"/device/mailbox/inbox/{hidden}/hidden", {"requestId": new_id()}, owner)
+
+    def send_message(self, session, address, key, attached_files=()):
+        title, body = self.texts[key]
+        message = {
+            "requestId": new_id(),
+            "addresses": [address],
+            "title": title,
+            "body": body,
+            "attachmentFileIds": list(attached_files),
+        }
+        return self.api.call("POST", "/device/mailbox/sent", message, session)["properties"]["messageId"]
+
     def add_folder(self, session, key):
         folder = {"requestId": new_id(), "name": self.texts[key]}
         return self.api.call("POST", "/device/storage/folders", folder, session)["properties"]["itemId"]
@@ -401,7 +422,7 @@ class Seed:
     def add_file(self, session, key, parent=None):
         title, body = self.texts[key]
         file = {"requestId": new_id(), "parentFolderId": parent, "title": title, "body": body}
-        self.api.call("POST", "/device/storage/files", file, session)
+        return self.api.call("POST", "/device/storage/files", file, session)["properties"]["itemId"]
 
     def set_wait(self, seconds):
         path = "/game-settings/wait-times"

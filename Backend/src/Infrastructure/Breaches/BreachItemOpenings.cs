@@ -7,7 +7,7 @@ using SciFiLarpNetwork.Backend.Infrastructure.Breaches.BreachDocuments;
 namespace SciFiLarpNetwork.Backend.Infrastructure.Breaches;
 
 /// <summary>
-/// Records which folders and files a hacker opened. As with <see cref="BreachNodeOpenings"/>, a record cannot be saved at
+/// Records which folders, files and messages a hacker opened. As with <see cref="BreachNodeOpenings"/>, a record cannot be saved at
 /// the same moment as the end of its breach. The caller saves the session.
 /// </summary>
 internal sealed class BreachItemOpenings(TimeProvider timeProvider)
@@ -20,7 +20,7 @@ internal sealed class BreachItemOpenings(TimeProvider timeProvider)
         TryAppendAsync(session, breach, open => Opened(open, item, nodeVersion, challengeId), cancellationToken);
 
     /// <summary>
-    /// Appends the first reading of an open file. Nothing is appended for a file already read or hacked in the breach.
+    /// Appends the first reading of an open file or message. Nothing is appended for one already read or hacked in the breach.
     /// </summary>
     /// <returns><see langword="false"/> when the breach has ended.</returns>
     public Task<bool> TryAppendReadAsync(IDocumentSession session, OpenBreach breach, BreachedItem item, long nodeVersion,
@@ -31,14 +31,14 @@ internal sealed class BreachItemOpenings(TimeProvider timeProvider)
                 : Opened(open, item, nodeVersion, challengeId: null),
             cancellationToken);
 
-    /// <summary>Appends that the file was shown decoding, once.</summary>
+    /// <summary>Appends that the file or message was shown decoding, once.</summary>
     /// <returns><see langword="false"/> when the breach has ended.</returns>
-    public Task<bool> TryAppendDecodedAsync(IDocumentSession session, OpenBreach breach, Guid fileId,
+    public Task<bool> TryAppendDecodedAsync(IDocumentSession session, OpenBreach breach, Guid itemId,
         CancellationToken cancellationToken) =>
         TryAppendAsync(session, breach,
-            open => open.DecodedFileIds.Contains(fileId)
+            open => open.DecodedItemIds.Contains(itemId)
                 ? null
-                : new BreachFileDecoded(open.BreachId, fileId, timeProvider.GetUtcNow()),
+                : new BreachFileDecoded(open.BreachId, itemId, timeProvider.GetUtcNow()),
             cancellationToken);
 
     private BreachItemOpened Opened(BreachDocument open, BreachedItem item, long nodeVersion, Guid? challengeId) =>

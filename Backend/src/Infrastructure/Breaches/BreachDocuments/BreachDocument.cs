@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using SciFiLarpNetwork.Backend.Infrastructure.Datapads;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Breaches.BreachDocuments;
@@ -21,9 +22,11 @@ public sealed record BreachDocument(
     /// <summary>The nodes opened in this breach. A node closed by a raised level and opened again is there twice.</summary>
     public OpenedBreachNode[] OpenedNodes { get; init; } = [];
 
-    /// <summary>The folders and files opened in this breach. An item locked again and hacked again is there twice.</summary>
+    /// <summary>The folders, files and messages opened in this breach. An item locked again and hacked again is there twice.</summary>
     public OpenedBreachItem[] OpenedItems { get; init; } = [];
 
-    /// <summary>The files whose text has already been shown decoding.</summary>
-    public Guid[] DecodedFileIds { get; init; } = [];
+    /// <summary>The files and messages whose text has already been shown decoding.</summary>
+    /// <remarks>Stored under its name from before messages decoded, so that a breach open during that update keeps it.</remarks>
+    [JsonPropertyName("DecodedFileIds")]
+    public Guid[] DecodedItemIds { get; init; } = [];
 }

@@ -248,7 +248,7 @@ public sealed class BreachCopyApiTests(AdministratorAuthenticationFactory factor
 
     private Task<HttpResponseMessage> SendCopyAsync(Guid sourceId, Guid? requestId) =>
         _data.SendAsync(_hacker, HttpMethod.Post, $"{BreachTestData.BreachPath}/copies",
-            new { requestId = requestId ?? Guid.NewGuid(), source = "message", sourceId });
+            new { requestId = requestId ?? Guid.NewGuid(), source = "newsStory", sourceId });
 
     private async Task<DatapadDetails> StoredAsync(DatapadDetails datapad) =>
         (await _datapads.Datapads.Datapads.GetDatapadAsync(datapad.DatapadId, DatapadTestData.Token))!;

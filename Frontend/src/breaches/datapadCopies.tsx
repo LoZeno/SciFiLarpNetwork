@@ -26,6 +26,8 @@ export interface DatapadCopies {
 export interface CopySource {
   readonly kind: string;
   readonly id: string;
+  /** The attachment to copy instead of the message itself. */
+  readonly attachmentId?: string;
 }
 
 /**
@@ -42,8 +44,10 @@ export function useDatapadCopies(
   onGone: () => void,
 ): DatapadCopies {
   const client = useDeviceApiClient();
+  const { attachmentId } = source;
+  const subject = attachmentId === undefined ? source.id : `${source.id} ${attachmentId}`;
   const [requests] = useSessionState(
-    `breach.copies ${source.kind} ${source.id} ${datapadName ?? ''}`,
+    `breach.copies ${source.kind} ${subject} ${datapadName ?? ''}`,
     () =>
       new ClientRequests(
         (sent, values) => client.submitAction(sent, values, { mayGiveUp: true }),
@@ -63,9 +67,13 @@ export function useDatapadCopies(
     try {
       const { properties } = await requests.send({
         kind: 'copy',
-        subject: `${source.id} ${datapadName ?? ''}`,
+        subject: `${subject} ${datapadName ?? ''}`,
         action,
-        values: { source: source.kind, sourceId: source.id },
+        values: {
+          source: source.kind,
+          sourceId: source.id,
+          ...(attachmentId === undefined ? {} : { attachmentId }),
+        },
       });
       setResult({
         id,

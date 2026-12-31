@@ -80,7 +80,7 @@ internal sealed class BreachCopyService(
         }
 
         var source = sources.SingleOrDefault(source => source.Kind == request.Source);
-        if (source is null || await source.FindAsync(session, breach, request.SourceId, cancellationToken) is not { } copy)
+        if (source is null || await source.FindAsync(session, breach, request, cancellationToken) is not { } copy)
         {
             return Failure(DatapadReaderOutcome.FileNotFound);
         }
@@ -99,7 +99,7 @@ internal sealed class BreachCopyService(
         }
 
         breachStream.AppendOne(new BreachItemCopied(breach.BreachId, breach.CharacterId, breach.NetworkId, open.DeviceId,
-            copy.Source, datapad.Id, timeProvider.GetUtcNow()));
+            copy.Source, datapad.Id, timeProvider.GetUtcNow(), copy.AttachmentTitle));
         stream.AppendOne(await FileOfAsync(session, datapad, copy, cancellationToken));
         requests.SaveResult(session, clientRequest, new SavedClientRequest(datapad.Id, datapad.Version + 1));
         return await session.TrySaveFirstAsync(cancellationToken) ? Success(datapad) : null;

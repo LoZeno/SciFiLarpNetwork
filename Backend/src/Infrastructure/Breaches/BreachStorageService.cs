@@ -11,15 +11,15 @@ internal sealed class BreachStorageService(
     BreachItemOpenings openings,
     IContentBlockService contentBlocks) : IBreachStorageService
 {
-    public async Task<BreachStorageResult<BreachStorage>> GetAsync(OpenBreach breach, Guid nodeId,
+    public async Task<BreachContentResult<BreachStorage>> GetAsync(OpenBreach breach, Guid nodeId,
         CancellationToken cancellationToken = default)
     {
         await using var session = sessions.QuerySession();
         var (refusal, access) = await storages.FindAsync(session, breach, nodeId, cancellationToken);
-        return new BreachStorageResult<BreachStorage>(refusal, access is null ? null : Read(access));
+        return new BreachContentResult<BreachStorage>(refusal, access is null ? null : Read(access));
     }
 
-    public Task<BreachStorageResult<BreachFileDetails>> OpenFileAsync(OpenBreach breach, Guid nodeId, Guid fileId,
+    public Task<BreachContentResult<BreachFileDetails>> OpenFileAsync(OpenBreach breach, Guid nodeId, Guid fileId,
         CancellationToken cancellationToken = default) =>
         LostRaces.RetriedAsync(() => TryOpenFileAsync(breach, nodeId, fileId, cancellationToken));
 
@@ -27,33 +27,33 @@ internal sealed class BreachStorageService(
         CancellationToken cancellationToken = default) =>
         LostRaces.RetriedAsync(() => TryMarkDecodedAsync(breach, nodeId, fileId, cancellationToken));
 
-    private async Task<BreachStorageResult<BreachFileDetails>> TryOpenFileAsync(OpenBreach breach, Guid nodeId, Guid fileId,
+    private async Task<BreachContentResult<BreachFileDetails>> TryOpenFileAsync(OpenBreach breach, Guid nodeId, Guid fileId,
         CancellationToken cancellationToken)
     {
         await using var session = sessions.OpenSession(breach.CharacterId.ToString("D"));
         var (refusal, access) = await storages.FindAsync(session, breach, nodeId, cancellationToken);
         if (access is null)
         {
-            return new BreachStorageResult<BreachFileDetails>(refusal);
+            return new BreachContentResult<BreachFileDetails>(refusal);
         }
 
         if (access.Describe(HackingTarget.PersonalFile, fileId) is not { } item)
         {
-            return new BreachStorageResult<BreachFileDetails>(BreachNodeRefusal.FileNotFound);
+            return new BreachContentResult<BreachFileDetails>(BreachNodeRefusal.FileNotFound);
         }
 
         if (access.FindReadableFile(fileId) is not { } file)
         {
-            return new BreachStorageResult<BreachFileDetails>(BreachNodeRefusal.FileLocked);
+            return new BreachContentResult<BreachFileDetails>(BreachNodeRefusal.FileLocked);
         }
 
         if (!await openings.TryAppendReadAsync(session, breach, item, access.Storage.Version, cancellationToken))
         {
-            return new BreachStorageResult<BreachFileDetails>(BreachNodeRefusal.BreachEnded);
+            return new BreachContentResult<BreachFileDetails>(BreachNodeRefusal.BreachEnded);
         }
 
         await session.SaveChangesAsync(cancellationToken);
-        return new BreachStorageResult<BreachFileDetails>(null, new BreachFileDetails(nodeId, file.Id, file.Title,
+        return new BreachContentResult<BreachFileDetails>(null, new BreachFileDetails(nodeId, file.Id, file.Title,
             file.CreatedAtUtc, file.ChangedAtUtc, await contentBlocks.BuildAsync(file.Body, cancellationToken),
             access.IsDecodingDue(file.Id)));
     }

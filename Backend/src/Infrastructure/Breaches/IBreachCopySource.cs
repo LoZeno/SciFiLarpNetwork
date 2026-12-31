@@ -11,5 +11,6 @@ public interface IBreachCopySource
 
     /// <returns>The title and text to copy; <see langword="null"/> when the source is not open in the breach.</returns>
     /// <remarks>The text must follow the datapad file body rules, with only media still in the library.</remarks>
-    Task<BreachCopy?> FindAsync(IQuerySession session, OpenBreach breach, Guid sourceId, CancellationToken cancellationToken);
+    Task<BreachCopy?> FindAsync(IQuerySession session, OpenBreach breach, BreachCopyRequest request,
+        CancellationToken cancellationToken);
 }

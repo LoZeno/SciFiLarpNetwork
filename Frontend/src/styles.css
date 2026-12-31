@@ -1461,6 +1461,14 @@ a.workbench-link {
   text-decoration: none;
 }
 
+button.mailbox-row {
+  width: 100%;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
 .mailbox-row:hover {
   --frame-fill: var(--hud-hover);
 }
