@@ -84,7 +84,7 @@ class Seed:
         self.add_conditions()
         self.add_messages()
         self.add_news()
-        self.teach_hacking("Odo Rell", "Sable Rin", "Mako Dray")
+        self.teach_hacking("Odo Rell", "Sable Rin", "Mako Dray", "Lio Venn")
         cards = self.add_items() | self.add_substances() | self.add_datapads()
         cards["blood"] = [self.character("Tomas Ferro")["qrIdentifier"]]
         self.add_personal_files(access_codes["Kira Nox"])
@@ -141,7 +141,8 @@ class Seed:
 
     def add_characters(self):
         core_planets, free_traders, frontier = self.networks
-        for name in ("Kira Nox", "Vex Tarn", "Jade Moro", "Tomas Ferro", "Odo Rell", "Sable Rin", "Mako Dray"):
+        guests = ("Kira Nox", "Vex Tarn", "Jade Moro", "Tomas Ferro", "Odo Rell", "Sable Rin", "Mako Dray", "Lio Venn")
+        for name in guests:
             self.add_character(name, core_planets, networkIds=[free_traders])
             self.buy_every_skill(self.characters[name])
         # Only for a hacker to find: nobody meets them on the default network.
@@ -231,12 +232,18 @@ class Seed:
 
     def add_news(self):
         now = datetime.datetime.now(datetime.UTC)
-        for key, hours_ago in (("storm", 5), ("strike", 1)):
+        core_planets, _, frontier = self.networks
+        for network, author, key, hours_ago in (
+            (core_planets, "Jade Moro", "storm", 5),
+            (core_planets, "Jade Moro", "strike", 1),
+            (frontier, "Bram Oke", "beacon", 5),
+            (frontier, "Bram Oke", "convoy", 1),
+        ):
             title, body = self.texts[key]
             story = {
                 "storyId": new_id(),
-                "networkId": self.networks[0],
-                "authorId": self.characters["Jade Moro"],
+                "networkId": network,
+                "authorId": self.characters[author],
                 "title": title,
                 "body": body,
                 "hackingDifficulty": 1,

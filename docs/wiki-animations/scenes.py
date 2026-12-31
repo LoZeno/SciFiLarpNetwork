@@ -291,10 +291,17 @@ def hacking_access(stage):
     stage.pause(1.5)
 
 
-def break_in_with_a_datapad(hacker, datapad):
+def already_inside(hacker):
     def prepare(stage):
         stage.open("/networks/frontier/sign-in")
         break_in(stage, hacker)
+
+    return prepare
+
+
+def break_in_with_a_datapad(hacker, datapad):
+    def prepare(stage):
+        already_inside(hacker)(stage)
         stage.scan("datapadReader.scan", stage.cards[datapad][0])
         stage.see(stage.page.get_by_text(stage.texts[datapad], exact=True))
 
@@ -332,6 +339,23 @@ def breached_inbox(stage):
     copy_to(stage, "second_drive")
 
 
+def breached_news(stage):
+    title, body = stage.texts["false_convoy"]
+    stage.pause(0.8)
+    stage.click(stage.row(stage.texts["convoy"][0]))
+    stage.see(stage.button("breach.changeStory"))
+    stage.pause(2)
+    stage.click(stage.button("breach.changeStory"))
+    win_hacking_challenge(stage)
+    stage.write_over(stage.field("news.title"), title)
+    # A label search would also read the text that the field already holds.
+    stage.write_over(stage.page.get_by_role("textbox", name=stage.text("news.body"), exact=True), body)
+    stage.pause(1)
+    stage.click(stage.button("common.save"))
+    stage.see(stage.page.get_by_text(stage.text("breach.storyChanged")).first)
+    stage.pause(3)
+
+
 def my_products(stage):
     stage.pause(1.5)
     stage.click(stage.page.get_by_text(stage.text("workbenches.showAll"), exact=True))
@@ -366,6 +390,7 @@ SCENES = {
         "/networks/frontier/hacking-access",
         prepare=break_in_with_a_datapad("Mako Dray", "second_drive"),
     ),
+    "breached-news": Scene(breached_news, "/networks/frontier/hacking-access", prepare=already_inside("Lio Venn")),
     "sign-in-credentials": Scene(sign_in_credentials, page_of("create-credentials")),
     "character-home": Scene(character_home, HOME, "Kira Nox"),
     "messages": Scene(messages, page_of("mailbox"), "Kira Nox"),
