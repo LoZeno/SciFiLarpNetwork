@@ -15,6 +15,7 @@ import type {
 import { fakeHitKey } from '../fakeApi/fakeHackingChallenges';
 import type { FakeBreachNode } from '../fakeApi/fakeBreaches';
 import type { FakeBreachStory } from '../fakeApi/fakeBreachNews';
+import { isAccessWaiting } from '../fakeApi/fakePendingAccess';
 import { BreachTestPlace } from '../support/BreachTestPlace';
 import { expectText, press } from '../support/identifyCardStory';
 import { playerStory, storyText } from '../support/playerStory';
@@ -231,6 +232,7 @@ export const Connecting: Story = {
   parameters: at({ accessPending: true }),
   play: async (context) => {
     await identify(context);
+    await waitFor(() => expect(isAccessWaiting()).toBe(true));
     await expect(
       page(context).getByRole('button', { name: storyText(context, 'breach.connect') }),
     ).toBeDisabled();
