@@ -264,6 +264,13 @@ public static class DependencyInjection
         services.AddSingleton<BreachStorageFiles>();
         services.AddSingleton<IBreachCopySource>(provider => provider.GetRequiredService<BreachStorageFiles>());
         services.AddSingleton<IBreachMediaSource>(provider => provider.GetRequiredService<BreachStorageFiles>());
+        services.AddSingleton<BreachMessageReader>();
+        services.AddSingleton<BreachMessageParties>();
+        services.AddSingleton<IBreachInboxService, BreachInboxService>();
+        services.AddSingleton<IChallengeTarget, MessageChallengeTarget>();
+        services.AddSingleton<BreachInboxMessages>();
+        services.AddSingleton<IBreachCopySource>(provider => provider.GetRequiredService<BreachInboxMessages>());
+        services.AddSingleton<IBreachMediaSource>(provider => provider.GetRequiredService<BreachInboxMessages>());
         services.AddSingleton<IBreachMediaService, BreachMediaService>();
         services.AddSingleton<IBreachDatapadService, BreachDatapadService>();
         services.AddSingleton<IBreachCopyService, BreachCopyService>();

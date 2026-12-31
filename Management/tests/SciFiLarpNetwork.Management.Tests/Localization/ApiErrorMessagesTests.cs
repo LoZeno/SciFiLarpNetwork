@@ -194,6 +194,8 @@ public sealed class ApiErrorMessagesTests
         "errors.nodeNotOpen",
         "errors.breachFileGone",
         "errors.breachFileLocked",
+        "errors.breachMessageGone",
+        "errors.breachMessageLocked",
         "errors.tooManyAnalysisAttempts",
         "errors.analysisStopped",
         "errors.identificationStopped",

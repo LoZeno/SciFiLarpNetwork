@@ -43,7 +43,7 @@ internal static class HackingChallengeReads
                 challenge.Progress.NextKey,
                 challenge.Terms.MaxKeystrokesPerSecond,
                 challenge.Outcome,
-                challenge.CooldownLeft(challenge.Target, challenge.TargetId, now));
+                challenge.CooldownLeft(challenge.Target, challenge.CooldownId ?? challenge.TargetId, now));
     }
 
     private static int SecondsUntil(DateTimeOffset end, DateTimeOffset now) =>

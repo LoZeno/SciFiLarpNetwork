@@ -1,6 +1,6 @@
 namespace SciFiLarpNetwork.Backend.Application.Breaches;
 
-/// <summary>Why a node did not open.</summary>
+/// <summary>Why a node, or something in it, did not open.</summary>
 public enum BreachNodeRefusal
 {
     /// <summary>The node is not listed, whether or not it exists.</summary>
@@ -18,5 +18,11 @@ public enum BreachNodeRefusal
     FileNotFound,
 
     /// <summary>The file's title shows, but its text opens only with a won challenge.</summary>
-    FileLocked
+    FileLocked,
+
+    /// <summary>The message is not in the inbox.</summary>
+    MessageNotFound,
+
+    /// <summary>The message is listed, but it opens only with a won challenge.</summary>
+    MessageLocked
 }

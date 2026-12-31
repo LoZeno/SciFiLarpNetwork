@@ -6,11 +6,11 @@ namespace SciFiLarpNetwork.Backend.Application.Breaches;
 /// </summary>
 public interface IBreachStorageService
 {
-    Task<BreachStorageResult<BreachStorage>> GetAsync(OpenBreach breach, Guid nodeId,
+    Task<BreachContentResult<BreachStorage>> GetAsync(OpenBreach breach, Guid nodeId,
         CancellationToken cancellationToken = default);
 
     /// <summary>Reads an open file. The first time in the breach is recorded; again changes nothing.</summary>
-    Task<BreachStorageResult<BreachFileDetails>> OpenFileAsync(OpenBreach breach, Guid nodeId, Guid fileId,
+    Task<BreachContentResult<BreachFileDetails>> OpenFileAsync(OpenBreach breach, Guid nodeId, Guid fileId,
         CancellationToken cancellationToken = default);
 
     /// <summary>Records that the text of a hacked file was shown decoding, so it does not decode again in the breach.</summary>

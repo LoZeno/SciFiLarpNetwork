@@ -1,3 +1,4 @@
+using SciFiLarpNetwork.Backend.Domain.Breaches;
 using SciFiLarpNetwork.Backend.Application.Encryption;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Inboxes.InboxDocuments;
@@ -23,10 +24,23 @@ public sealed record InboxDocument(
     /// </summary>
     public long LevelRaisedVersion { get; init; }
 
+    /// <summary>
+    /// Every level the inbox had, oldest first, which decides what stays open to a hacker (WEBFORM-12). Empty in a document
+    /// stored before it was kept; read it with <see cref="AllLevels"/>.
+    /// </summary>
+    public InboxLevelStep[] LevelSteps { get; init; } = [];
+
     /// <summary>The inbox stream version, set by Marten for aggregate projection documents.</summary>
     public long Version { get; set; }
 
     public EncryptionComparison CompareEncryption(int level) => new(LevelVersion, ProtectionLevel, level);
+
+    /// <returns>
+    /// The levels, at least one. Nobody had read a message in a breach before they were kept, so the present level is then a
+    /// complete start.
+    /// </returns>
+    public InboxLevelStep[] AllLevels() =>
+        LevelSteps.Length > 0 ? LevelSteps : [new InboxLevelStep(0, ProtectionLevel, DateTimeOffset.MinValue)];
 
     public static string NetworkNameKey(Guid networkId, string name) => $"{networkId:N}/{name}";
 }

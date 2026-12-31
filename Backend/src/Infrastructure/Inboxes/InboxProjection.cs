@@ -1,5 +1,6 @@
 using JasperFx.Events;
 using Marten.Events.Aggregation;
+using SciFiLarpNetwork.Backend.Domain.Breaches;
 using SciFiLarpNetwork.Backend.Domain.Events.InboxEvents;
 using SciFiLarpNetwork.Backend.Infrastructure.Inboxes.InboxDocuments;
 
@@ -25,7 +26,10 @@ public partial class InboxProjection : SingleStreamProjection<InboxDocument, Gui
                 opened.NetworkId,
                 opened.Name,
                 InboxDocument.NetworkNameKey(opened.NetworkId, opened.Name),
-                IsOpen: true),
+                IsOpen: true)
+            {
+                LevelSteps = [new InboxLevelStep(e.Version, 0, opened.OccurredAtUtc)]
+            },
             InboxClosed when snapshot is not null => snapshot with { IsOpen = false },
             InboxReopened when snapshot is not null => snapshot with { IsOpen = true },
             InboxRenamed renamed when snapshot is not null => snapshot with
@@ -37,7 +41,8 @@ public partial class InboxProjection : SingleStreamProjection<InboxDocument, Gui
             {
                 ProtectionLevel = changed.Level,
                 LevelVersion = e.Version,
-                LevelRaisedVersion = changed.Level > snapshot.ProtectionLevel ? e.Version : snapshot.LevelRaisedVersion
+                LevelRaisedVersion = changed.Level > snapshot.ProtectionLevel ? e.Version : snapshot.LevelRaisedVersion,
+                LevelSteps = [.. snapshot.AllLevels(), new InboxLevelStep(e.Version, changed.Level, changed.OccurredAtUtc)]
             },
             _ => snapshot
         };

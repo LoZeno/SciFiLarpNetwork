@@ -72,6 +72,32 @@ internal sealed class BreachNodeReader(IGameDayClock gameDayClock)
         CancellationToken cancellationToken) =>
         (await ListAsync(session, breach, cancellationToken)).FirstOrDefault(node => node.NodeId == nodeId);
 
+    /// <returns>The node of the kind when it is open, or else why it is not.</returns>
+    public async Task<(BreachNodeRefusal? Refusal, OpenNode? Found)> FindOpenAsync(IQuerySession session, OpenBreach breach,
+        Guid nodeId, BreachNodeKind kind, CancellationToken cancellationToken)
+    {
+        if (await session.FindOpenBreachAsync(breach, cancellationToken) is not { } open)
+        {
+            return (BreachNodeRefusal.BreachEnded, null);
+        }
+
+        return await FindAsync(session, breach, nodeId, cancellationToken) is not { } node || node.Kind != kind
+            ? (BreachNodeRefusal.NotFound, null)
+            : node.IsOpenIn(open) ? (null, new OpenNode(node, open)) : (BreachNodeRefusal.NotOpen, null);
+    }
+
+    /// <returns>The nodes of the kind that are open right now; none when the breach has ended.</returns>
+    public async Task<IReadOnlyList<OpenNode>> ListOpenAsync(IQuerySession session, OpenBreach breach, BreachNodeKind kind,
+        CancellationToken cancellationToken) =>
+        await session.FindOpenBreachAsync(breach, cancellationToken) is { } open
+            ?
+            [
+                .. (await ListAsync(session, breach, cancellationToken))
+                    .Where(node => node.Kind == kind && node.IsOpenIn(open))
+                    .Select(node => new OpenNode(node, open))
+            ]
+            : [];
+
     /// <returns>Those of the characters that are Active and registered for the current game day.</returns>
     private async Task<IReadOnlyDictionary<Guid, CharacterDocument>> LoadPresentAsync(IQuerySession session,
         Guid[] characterIds, CancellationToken cancellationToken)

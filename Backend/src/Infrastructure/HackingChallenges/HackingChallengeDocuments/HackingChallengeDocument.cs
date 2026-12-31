@@ -7,6 +7,7 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.HackingChallenges.HackingChall
 /// <summary>A character's latest challenge, with the character's cooldowns; starting another challenge replaces it.</summary>
 /// <param name="Cooldowns">The cooldowns that were not over when the latest one began.</param>
 /// <param name="RecentStarts">When the character's latest challenges started, oldest first, for the limit of starts.</param>
+/// <param name="CooldownId">What a failure makes the character wait for, when that is not the target alone.</param>
 public sealed record HackingChallengeDocument(
     Guid Id,
     Guid ChallengeId,
@@ -22,4 +23,5 @@ public sealed record HackingChallengeDocument(
     ChallengeProgress Progress,
     ChallengeOutcome Outcome,
     IReadOnlyList<TargetCooldown> Cooldowns,
-    IReadOnlyList<DateTimeOffset> RecentStarts);
+    IReadOnlyList<DateTimeOffset> RecentStarts,
+    Guid? CooldownId = null);

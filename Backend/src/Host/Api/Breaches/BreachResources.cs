@@ -10,7 +10,7 @@ namespace SciFiLarpNetwork.Backend.Api.Breaches;
 /// <summary>Builds the Siren representations of a hacking session and of a breached network (SPEC-68).</summary>
 internal sealed class BreachResources(IApplicationText text, string pathBase)
 {
-    private const string JsonType = "application/json";
+    private readonly BreachActions actions = new(text);
 
     private readonly DeviceResources device = new(text, pathBase);
 
@@ -55,12 +55,13 @@ internal sealed class BreachResources(IApplicationText text, string pathBase)
             ],
             Actions =
             [
-                Post("choose-datapad", $"{BreachPath}/datapad", "breach.chooseDatapad",
+                actions.Post("choose-datapad", $"{BreachPath}/datapad", "breach.chooseDatapad",
                     new SirenField { Name = "accessCode", Type = "text", Title = text.GetLocalizedText("breach.datapadCode") }),
-                Post("copy-to-datapad", $"{BreachPath}/copies", "breach.copyToDatapad",
+                actions.Post("copy-to-datapad", $"{BreachPath}/copies", "breach.copyToDatapad",
                     new SirenField { Name = "requestId", Type = "hidden" },
                     new SirenField { Name = "source", Type = "hidden" },
-                    new SirenField { Name = "sourceId", Type = "hidden" }),
+                    new SirenField { Name = "sourceId", Type = "hidden" },
+                    new SirenField { Name = "attachmentId", Type = "hidden" }),
                 Leave()
             ]
         };
@@ -79,18 +80,7 @@ internal sealed class BreachResources(IApplicationText text, string pathBase)
             Name = "leave",
             Href = SessionPath,
             Method = "DELETE",
-            Type = JsonType,
+            Type = "application/json",
             Title = text.GetLocalizedText("breach.leave")
-        };
-
-    private SirenAction Post(string name, string href, string titleKey, params IReadOnlyList<SirenField> fields) =>
-        new()
-        {
-            Name = name,
-            Href = href,
-            Method = "POST",
-            Type = JsonType,
-            Title = text.GetLocalizedText(titleKey),
-            Fields = fields
         };
 }

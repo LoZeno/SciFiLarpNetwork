@@ -34,20 +34,21 @@ public partial class HackingChallengeProjection : SingleStreamProjection<Hacking
                 ChallengeProgress.Start(started.Characters, started.OccurredAtUtc),
                 ChallengeOutcome.Running,
                 snapshot?.Cooldowns ?? [],
-                CharacterStartLimit.Append(snapshot?.RecentStarts ?? [], started.OccurredAtUtc)),
+                CharacterStartLimit.Append(snapshot?.RecentStarts ?? [], started.OccurredAtUtc),
+                started.CooldownId),
             HackingChallengeKeysPlayed played when snapshot is not null => snapshot with { Progress = played.Progress },
             HackingChallengeEnded ended when snapshot is not null =>
-                snapshot with { Outcome = ended.Outcome, Cooldowns = CooldownsAfter(snapshot.Cooldowns, ended) },
+                snapshot with { Outcome = ended.Outcome, Cooldowns = CooldownsAfter(snapshot, ended) },
             _ => snapshot
         };
 
-    private static IReadOnlyList<TargetCooldown> CooldownsAfter(IReadOnlyList<TargetCooldown> cooldowns,
+    private static IReadOnlyList<TargetCooldown> CooldownsAfter(HackingChallengeDocument challenge,
         HackingChallengeEnded ended) =>
         ended.CooldownUntilUtc is { } until
             ?
             [
-                .. cooldowns.Where(cooldown => cooldown.UntilUtc > ended.OccurredAtUtc),
-                new TargetCooldown(ended.Target, ended.TargetId, until)
+                .. challenge.Cooldowns.Where(cooldown => cooldown.UntilUtc > ended.OccurredAtUtc),
+                new TargetCooldown(ended.Target, challenge.CooldownId ?? ended.TargetId, until)
             ]
-            : cooldowns;
+            : challenge.Cooldowns;
 }

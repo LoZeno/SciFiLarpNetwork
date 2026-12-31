@@ -35,7 +35,7 @@ internal sealed class BreachStorageAccess(ReachableNode node, StorageDocument st
 
     /// <summary>Whether the hacker reads the open file for the first time after a challenge on the way to it.</summary>
     public bool IsDecodingDue(Guid fileId) =>
-        Find(fileId) is { IsOpen: true, EffectiveLevel: > 0 } && !breach.DecodedFileIds.Contains(fileId);
+        Find(fileId) is { IsOpen: true, EffectiveLevel: > 0 } && !breach.DecodedItemIds.Contains(fileId);
 
     /// <returns><see langword="null"/> when the item is of another kind, or the hacker cannot see it.</returns>
     public BreachedItem? Describe(HackingTarget target, Guid itemId)

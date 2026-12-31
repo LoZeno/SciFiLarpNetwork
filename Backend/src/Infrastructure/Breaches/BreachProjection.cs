@@ -41,12 +41,13 @@ public partial class BreachProjection : SingleStreamProjection<BreachDocument, G
                 OpenedItems =
                 [
                     .. snapshot.OpenedItems,
-                    new OpenedBreachItem(opened.Item.ItemId, opened.NodeVersion, IsHacked: opened.ChallengeId is not null)
+                    new OpenedBreachItem(opened.Item.ItemId, opened.NodeVersion,
+                        IsHacked: opened.ChallengeId is not null, opened.Item.Level)
                 ]
             },
             BreachFileDecoded decoded when snapshot is not null => snapshot with
             {
-                DecodedFileIds = [.. snapshot.DecodedFileIds, decoded.FileId]
+                DecodedItemIds = [.. snapshot.DecodedItemIds, decoded.FileId]
             },
             _ => snapshot
         };
