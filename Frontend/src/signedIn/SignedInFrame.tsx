@@ -278,13 +278,14 @@ function SignedInNetwork({
       offersAbout={!isAbout}
       controls={{ areas, onSignOut: startSignOut }}
       notice={
-        <NewArrivalsNotice
-          key={character.sessionId}
-          alertsHref={characterLink(character, breachAlertsRelation)}
-          newsHref={characterLink(character, newsFeedRelation)}
-          mailboxHref={characterLink(character, mailboxRelation)}
-          checkSession={checkSession}
-        />
+        <SessionMemory key={character.sessionId} memory={memory}>
+          <NewArrivalsNotice
+            alertsHref={characterLink(character, breachAlertsRelation)}
+            newsHref={characterLink(character, newsFeedRelation)}
+            mailboxHref={characterLink(character, mailboxRelation)}
+            checkSession={checkSession}
+          />
+        </SessionMemory>
       }
     >
       <SessionMemory key={character.sessionId} memory={memory}>

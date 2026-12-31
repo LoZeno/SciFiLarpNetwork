@@ -9,6 +9,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Contacts;
 using SciFiLarpNetwork.Backend.Tests.Integration.Datapads;
 using SciFiLarpNetwork.Backend.Tests.Integration.Devices;
 using SciFiLarpNetwork.Backend.Tests.Integration.HackingPlugs;
+using SciFiLarpNetwork.Backend.Tests.Integration.Networks;
 using SciFiLarpNetwork.Common.Siren;
 using static SciFiLarpNetwork.Backend.Tests.Integration.Devices.DeviceApi;
 
@@ -19,6 +20,7 @@ namespace SciFiLarpNetwork.Backend.Tests.Integration.Breaches;
 public sealed class RemoteHackingTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const string ComputerPath = $"{DevicePath}/computer";
+    private const string BackgroundImagePath = $"{BreachTestData.BreachPath}/background-image";
     private const string CharacterSessionPath = $"{DevicePath}/character-session";
 
     private static readonly ErrorSnapshot Closed = new(HttpStatusCode.Unauthorized, "errors.breachEnded");
@@ -532,6 +534,77 @@ public sealed class RemoteHackingTests(AdministratorAuthenticationFactory factor
     }
 
     [Fact]
+    public async Task RemoteBreachServesTheBackgroundImageItLinks()
+    {
+        var content = NetworkTestImages.Png(size: 1024);
+        await _data.UploadBackgroundImageAsync(await BreachedAsync(), content);
+
+        using var response = await _data.Breaches.SendAsync(_hacker, HttpMethod.Get, (await BackgroundImageHrefAsync())!);
+
+        Assert.Equal(content, await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task EachNetworkHasABackgroundImageAddressOfItsOwn()
+    {
+        await _data.UploadBackgroundImageAsync(await BreachedAsync(), NetworkTestImages.Png(size: 1024));
+        var first = await BackgroundImageHrefAsync();
+        var other = await BridgedNetworkAsync(level: 0, code: "third");
+        await _data.UploadBackgroundImageAsync(other, NetworkTestImages.Png(size: 2048));
+        await _data.OpenAtOnceAsync(_hacker, other);
+
+        Assert.NotEqual(first, await BackgroundImageHrefAsync());
+    }
+
+    [Fact]
+    public async Task BackgroundImageIsThatOfTheNetworkOpenedLast()
+    {
+        await _data.UploadBackgroundImageAsync(await BreachedAsync(), NetworkTestImages.Png(size: 1024));
+        var other = await BridgedNetworkAsync(level: 0, code: "third");
+        var content = NetworkTestImages.Png(size: 2048);
+        await _data.UploadBackgroundImageAsync(other, content);
+        await _data.OpenAtOnceAsync(_hacker, other);
+
+        using var response = await _data.Breaches.SendAsync(_hacker, HttpMethod.Get, BackgroundImagePath);
+
+        Assert.Equal(content, await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task NetworkWithoutABackgroundImageHasNoLinkToOne()
+    {
+        await BreachedAsync();
+
+        Assert.Null(await BackgroundImageHrefAsync());
+    }
+
+    [Fact]
+    public async Task NetworkWithoutABackgroundImageServesNone()
+    {
+        await BreachedAsync();
+
+        Assert.Equal(HttpStatusCode.NotFound, await _data.Breaches.StatusAsync(_hacker, BackgroundImagePath));
+    }
+
+    [Fact]
+    public async Task BackgroundImageIsClosedBeforeTheBreach()
+    {
+        _hacker = await _data.SignedInAsync();
+        await _data.UploadBackgroundImageAsync(await BridgedNetworkAsync(), NetworkTestImages.Png(size: 1024));
+
+        Assert.Equal(Closed, await _data.Breaches.RefusalAsync(_hacker, HttpMethod.Get, BackgroundImagePath));
+    }
+
+    [Fact]
+    public async Task BackgroundImageIsClosedAfterLeave()
+    {
+        await _data.UploadBackgroundImageAsync(await BreachedAsync(), NetworkTestImages.Png(size: 1024));
+        await _data.LeaveAsync(_hacker);
+
+        Assert.Equal(Closed, await _data.Breaches.RefusalAsync(_hacker, HttpMethod.Get, BackgroundImagePath));
+    }
+
+    [Fact]
     public async Task BreachStartedThroughABridgeIsMarkedRemote()
     {
         var network = await BreachedAsync();
@@ -541,6 +614,13 @@ public sealed class RemoteHackingTests(AdministratorAuthenticationFactory factor
 
         Assert.Equal((true, RemoteHackingTestData.OwnTerminal), (started.Watch!.IsRemote, started.Watch.DeviceName));
     }
+
+    /// <returns>The address of the picture in the look that the session brings; <see langword="null"/> for none.</returns>
+    private async Task<string?> BackgroundImageHrefAsync() =>
+        new SirenDocument(Assert.Single((await SessionAsync()).Entities())) is var network
+        && network.Root.TryGetProperty("links", out _)
+            ? network.LinkHref(SirenRelations.BackgroundImage)
+            : null;
 
     /// <summary>A network without protection, open through a bridge to a hacker whose own device never had it.</summary>
     private async Task<NetworkSummary> BreachedAsync()

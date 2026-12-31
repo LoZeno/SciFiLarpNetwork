@@ -18,7 +18,12 @@ internal sealed class BreachResources(IApplicationText text, string pathBase)
 
     private string BreachPath => $"{device.DevicePath}/breach";
 
-    private string BackgroundImagePath => $"{BreachPath}/background-image";
+    /// <summary>
+    /// Every remote breach has the same address, so the image's id in the query makes the browser load the image of another
+    /// network. The endpoint does not read it.
+    /// </summary>
+    private string BackgroundImagePath(NetworkSummary network) =>
+        $"{BreachPath}/background-image?image={network.BackgroundImage?.ImageId:N}";
 
     /// <returns>The session. The device of a remote breach may not open the network, so its look comes with it instead of a
     /// link.</returns>
@@ -29,7 +34,7 @@ internal sealed class BreachResources(IApplicationText text, string pathBase)
             Properties = new HackingSessionProperties(session.SessionId, network.NetworkId, network.Code,
                 session.BreachId is not null, session.IsRemote, session.ExpiresAtUtc,
                 showsLevel ? network.ProtectionLevel : null),
-            Entities = session.IsRemote ? [DeviceResources.RemoteNetwork(network, BackgroundImagePath)] : null,
+            Entities = session.IsRemote ? [DeviceResources.RemoteNetwork(network, BackgroundImagePath(network))] : null,
             Links =
             [
                 new SirenLink { Rel = ["self"], Href = SessionPath },

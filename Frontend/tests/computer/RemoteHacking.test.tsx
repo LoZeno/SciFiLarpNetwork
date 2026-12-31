@@ -11,6 +11,7 @@ import {
   FakeHackingChallenges,
   type FakeHackingChallengesOptions,
 } from '../../stories/fakeApi/fakeHackingChallenges';
+import { FakeMailbox, mailboxFeature, receivedMessage } from '../../stories/fakeApi/fakeMailbox';
 import { FakeStorage } from '../../stories/fakeApi/fakeStorage';
 import { facts, openPlayerPage, press, type TestLocale } from '../identification/cardPage';
 import { removeAnimations, settle } from '../signedIn/openSignedIn';
@@ -64,18 +65,20 @@ function openPage({
   const challenges = new FakeHackingChallenges(challengeOptions);
   challenges.whenOpened((targetId) => breaches.breach(targetId));
   prepare(breaches, challenges);
+  const mailbox = new FakeMailbox([]);
   const requests = openPlayerPage({
     locale,
     page,
-    features: [computerFeature],
+    features: [computerFeature, mailboxFeature],
     server: {
       breaches,
       hackingChallenges: challenges,
+      mailbox,
       datapads: new FakeDatapads([sampleDatapad()], new FakeStorage()),
       encryption: new FakeEncryption({ skills }),
     },
   });
-  return { breaches, requests };
+  return { breaches, mailbox, requests };
 }
 
 /** Opens the page of a remote breach that is there already. */
@@ -91,6 +94,11 @@ async function hackEnemy(locale: TestLocale = 'en') {
   await press(words[locale].hack);
   await press(words[locale].start);
   await press(words[locale].close);
+}
+
+/** Opens Home behind the panel, as the browser's Back does. */
+function goHome() {
+  fireEvent.click(document.querySelector('a[href="/networks/public/home"]')!);
 }
 
 function section(locale: TestLocale = 'en') {
@@ -201,6 +209,39 @@ describe('Remote hacking (SPEC-50)', () => {
       await hackEnemy(locale);
 
       expect(await screen.findByRole('button', { name: words[locale].leave })).toBeTruthy();
+    });
+
+    it('does not pull back a player who left the page after a win', async () => {
+      openPage();
+      await press(words.en.hack);
+      await press(words.en.start);
+      await screen.findByRole('heading', { name: 'ACCESS GRANTED' });
+      goHome();
+      await screen.findByRole('heading', { name: 'Kira' });
+      await settle();
+
+      expect(screen.queryByRole('button', { name: words.en.leave })).toBeNull();
+    });
+
+    it('keeps count of the messages that come in meanwhile', async () => {
+      const { mailbox } = openPage();
+      await section();
+      await settle();
+      await hackEnemy();
+      await screen.findByRole('button', { name: words.en.leave });
+      mailbox.deliver(receivedMessage());
+      await press(words.en.leave);
+
+      expect(await screen.findAllByText('1 new unread message')).not.toEqual([]);
+    });
+
+    it('shows the background image of the breached network', async () => {
+      openBreach({
+        breaches: { remoteNetworks: [{ ...enemy, backgroundImageHref: '/api/v1/enemy.png' }] },
+      });
+      await screen.findByRole('button', { name: words.en.leave });
+
+      expect(document.body.innerHTML).toContain('/api/v1/enemy.png');
     });
 
     it('starts the challenge of the network', async () => {

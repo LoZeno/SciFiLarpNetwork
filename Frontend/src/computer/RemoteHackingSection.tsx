@@ -62,6 +62,15 @@ export function RemoteHackingSection({
     }
   }, [failedCode]);
 
+  // The panel also ends when the player leaves the page, who must then stay where they went.
+  const isShown = useRef(true);
+  useEffect(() => {
+    isShown.current = true;
+    return () => {
+      isShown.current = false;
+    };
+  }, []);
+
   const enter = () => navigate(remoteHackingPath(networkCode));
   const { networks, open } = load.state === 'loaded' ? load.value : { networks: [], open: null };
   const closed = networks.filter(({ networkId }) => networkId !== open?.networkId);
@@ -85,6 +94,9 @@ export function RemoteHackingSection({
   }
 
   function onGone(outcome: TargetOutcome) {
+    if (!isShown.current) {
+      return;
+    }
     if (outcome === 'opened') {
       enter();
       return;

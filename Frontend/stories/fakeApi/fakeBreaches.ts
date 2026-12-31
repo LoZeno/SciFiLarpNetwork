@@ -1,4 +1,5 @@
 import {
+  backgroundImageRelation,
   breachNewsRelation,
   breachFilesRelation,
   breachNodesRelation,
@@ -55,6 +56,8 @@ export interface FakeRemoteNetwork {
   readonly name: string;
   readonly theme?: string;
   readonly level?: number;
+  /** The address of its uploaded background image; absent when it uses the image of its theme. */
+  readonly backgroundImageHref?: string;
 }
 
 export interface FakeBreachesOptions {
@@ -509,6 +512,11 @@ export class FakeBreaches {
                   name: remote.name,
                   theme: remote.theme ?? 'red',
                 },
+                ...(remote.backgroundImageHref === undefined
+                  ? {}
+                  : {
+                      links: [{ rel: [backgroundImageRelation], href: remote.backgroundImageHref }],
+                    }),
               },
             ],
           }),

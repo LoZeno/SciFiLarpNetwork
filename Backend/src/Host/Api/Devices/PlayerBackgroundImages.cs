@@ -17,7 +17,7 @@ internal static class PlayerBackgroundImages
             var (request, response) = (controller.Request, controller.Response);
             var reference = network.BackgroundImage ?? throw NetworkErrors.ToApiException(NetworkOutcome.NotFound);
 
-            // The address names the network, not the image, so the browser revalidates each use; the image id is the
+            // Neither address decides which image is served, so the browser revalidates each use; the image id is the
             // validator, so an unchanged image costs a 304 and no file read.
             var entityTag = new EntityTagHeaderValue($"\"{reference.ImageId:N}\"");
             response.Headers.CacheControl = "private, no-cache";

@@ -88,6 +88,14 @@ internal sealed class RemoteHackingTestData(AdministratorAuthenticationFactory f
             .Select(entity => entity.GetProperty("properties").GetProperty("name").GetString())
     ];
 
+    public async Task UploadBackgroundImageAsync(NetworkSummary network, byte[] content)
+    {
+        var current = (await factory.Services.GetRequiredService<INetworkService>().GetNetworkAsync(network.NetworkId, Token))!;
+        var changed = await factory.Services.GetRequiredService<INetworkBackgroundImageService>()
+            .SetBackgroundImageAsync(network.NetworkId, current.Version, content, Token);
+        Assert.Equal(NetworkOutcome.Succeeded, changed.Outcome);
+    }
+
     /// <summary>Ends the remote breach as <b>Leave</b> does.</summary>
     public async Task LeaveAsync(SignedInCharacter hacker)
     {
