@@ -51,6 +51,19 @@ Two pages list the target's incoming and outgoing messages, including entries de
 - Opening and copying are each recorded with the hacker, the message and the time, for the Hacking log and for tracking ([SPEC-70](../../SPEC-70-breach-alerts-and-tracking.md)). A level 0 message counts as opened when the hacker reads it, not when the list shows it.
 - Copying an attachment is recorded as its own action on the message. The Hacking log shows the attachment's title, as for any file; a tracking finding never does.
 
+## Decided when it was built
+
+- A locked row shows the lock where the title would be. Its level is shown only while **Show levels to hackers** is on, and it then includes the extra level of a hidden message.
+- A hacker never gets a message's own identifier. Each view of each inbox has an identifier of its own for it, so nothing tells that two copies are the same message. Only the shared wait after a failure can show it.
+- A message of a protected inbox decodes the first time too, as a file of a protected Storage does. A message with no level anywhere on its way shows at once. Each copy decodes once in a breach, with its attachments.
+- Lowering the inbox during the breach closes nothing that was open. A message hidden during the breach locks at once, also one that was hacked before it was hidden.
+- When an inbox is raised, its messages close with it. After it is hacked again, a hidden message whose level went up needs its own challenge again. One that is not hidden and was hacked before does not.
+- The recipients of a sent message are shown as the sender gave them. Nothing says which of them it did not reach.
+- A hacked message is recorded as opened when its challenge is won. One that opened with its inbox is recorded when it is first read. Reading it again in the same breach is not recorded again; each copy is.
+- The open message, the view and its page are in the page's address, so a browser reload and the Back button keep the place.
+- **Copy to datapad** can be pressed only after a datapad was chosen; a line on the message says so. The message and each attachment have a button of their own.
+- An inbox saved before its levels were kept counts its present level as its first one. No message could be read in a breach before then, so nothing is lost.
+
 ## Acceptance criteria
 
 - Both views hold the messages of the breached inbox only, hidden ones included and marked.

@@ -51,6 +51,7 @@ This row builds the screen with the entries of the challenge itself ([CROSSCUT-0
 - A live update keeps the open entry open, even when newer entries push it off the first page. Later pages are not reloaded.
 - Breaches have entries since [SPEC-68](SPEC-68-network-breach.md). The first entries of an administrator are the levels given to inboxes and Storages ([SPEC-69](SPEC-69-inbox-and-storage-protection.md)).
 - A copy taken in a breach has a kind of its own, **Copied** (Italian: **Copia**), since [WEBFORM-11](legacy-features/webforms/WEBFORM-11-hacked-files.md). It is listed for the datapad it went to as well.
+- A message read or copied in a breach is named by its inbox, the other side and its time, never by its title: `#raven@enemy (Mira Sol) ← #kael@home · 2026-12-31 14:05`, with `→` for a sent one, since [WEBFORM-12](legacy-features/webforms/WEBFORM-12-hacked-inbox.md). At most three recipients are named, then how many more there are. The time is that of the server. A copied attachment has its own title before that.
 
 ## Acceptance criteria
 
