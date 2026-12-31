@@ -174,6 +174,16 @@ describe('Messages of an open inbox', () => {
     ).toMatchObject({ target: 'message', targetId: 'supply' });
   });
 
+  it('names only the first three recipients of a sent message in its challenge', async () => {
+    const addresses = ['#ada@enemy', '#bo@enemy', '#cy@enemy', '#di@enemy', '#ed@enemy'];
+    await openInbox([{ ...encrypted, view: 'sent', addresses }]);
+
+    await follow('Sent');
+    await press(/Locked/);
+
+    expect(screen.queryByText(/^To: #ada@enemy, #bo@enemy, #cy@enemy \+2 · /)).not.toBeNull();
+  });
+
   it('can go on with a challenge after a reload', async () => {
     await openInbox([encrypted], {
       challenges: { requiredHits: 3, running: { target: 'message', targetId: 'supply' } },

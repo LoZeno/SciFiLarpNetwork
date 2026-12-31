@@ -29,6 +29,9 @@ const emptyTexts: Readonly<Record<MailboxView, MessageKey>> = {
   sent: 'breach.noSentMessages',
 };
 
+/** A longer name would push the timed game down the page. The hacking log names as many. */
+const namedRecipients = 3;
+
 interface InboxProps extends BreachedPlaceProps {
   readonly inboxHref: string;
   readonly viewHrefs: Readonly<Record<MailboxView, string>>;
@@ -121,10 +124,12 @@ function MessageList({
     sentAtUtc,
     encryptionLevel,
   }: BreachMessage): HackedTarget {
+    const more =
+      addresses.length > namedRecipients ? ` +${addresses.length - namedRecipients}` : '';
     return {
       kind: 'message',
       id: placeId,
-      name: `${addressText(view, addresses)} · ${formatDateTime(new Date(sentAtUtc), locale)}`,
+      name: `${addressText(view, addresses.slice(0, namedRecipients))}${more} · ${formatDateTime(new Date(sentAtUtc), locale)}`,
       level: encryptionLevel,
       takesPlug: true,
     };
