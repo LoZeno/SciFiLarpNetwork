@@ -18,6 +18,7 @@ class Scene:
     character: str | None = None
     prepare: Callable | None = None
     is_registered: bool = True
+    network: int = 0
 
 
 def page_of(name):
@@ -253,11 +254,44 @@ def computer_hacking(stage):
     stage.pause(4)
 
 
-def win_hacking_challenge(stage):
+def be_hacked(stage):
+    """A hacker reads a file on another device, and stays inside until the character gets the alert."""
+    stage.open("/networks/free-traders/home")
+    name = stage.texts["breached_device"].replace("{0}", str(secrets.randbelow(900) + 100))
+    hacker = stage.other_device(None, "/networks/free-traders/sign-in", name)
+    break_in(hacker, "Rook Ansel")
+    nodes = hacker.page.locator(".node-row").filter(has_text="teo-varr")
+    hacker.click(nodes.filter(has_text=hacker.text("breach.storage")))
+    hacker.click(hacker.tree_item(hacker.texts["supplies"][0]))
+    stage.alert = stage.text("breachAlerts.breached").replace("{0}", name)
+    # The alert comes by itself, a minute after the network opened.
+    notice_of(stage).wait_for(timeout=120000)
+
+
+def notice_of(stage):
+    return stage.page.locator(".bar-notice-text").filter(has_text=stage.alert)
+
+
+def computer_breach_alerts(stage):
+    stage.pause(0.8)
+    stage.point_at(notice_of(stage))
+    stage.pause(1)
+    stage.click(stage.button("navigation.heading"))
+    stage.pause(0.6)
+    stage.click(stage.navigation_link("computer.title"))
+    stage.see(stage.heading_named(stage.alert))
+    stage.pause(1.2)
+    stage.click(stage.button("breachAlerts.track"))
+    win_hacking_challenge(stage, "breachAlerts.trackSucceeded", "breachAlerts.trackFailed")
+    stage.point_at(stage.page.get_by_text(stage.texts["supplies"][0], exact=True))
+    stage.pause(3)
+
+
+def win_hacking_challenge(stage, won_text="hacking.complete", lost_text="hacking.denied"):
     stage.click(stage.button("hacking.startNow"))
     stage.see(stage.page.locator(".hacking-terminal"))
-    won = stage.heading("hacking.complete")
-    lost = stage.heading("hacking.denied")
+    won = stage.heading(won_text)
+    lost = stage.heading(lost_text)
     # Every key the terminal takes, so that the hidden hits come soon.
     for key in itertools.cycle(string.ascii_lowercase + string.digits):
         if won.is_visible():
@@ -408,6 +442,10 @@ SCENES = {
     "web-computer": Scene(computer, page_of("computer"), "Vex Tarn", prepare=ask_for_encryption),
     "web-computer-datapad-encryption": Scene(computer_datapad_encryption, page_of("computer"), "Jade Moro"),
     "web-computer-hacking": Scene(computer_hacking, page_of("computer"), "Odo Rell"),
+    # A network that the hacker does not have, and that no other scene breaks into.
+    "web-computer-breach-alerts": Scene(
+        computer_breach_alerts, "/networks/free-traders/home", "Tomas Ferro", prepare=be_hacked, network=1
+    ),
     "web-my-products": Scene(my_products, page_of("my-products"), "Odo Rell"),
     "about": Scene(about, HOME, "Kira Nox"),
 }

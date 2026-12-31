@@ -42,6 +42,7 @@ TEXTS = {
         "new_file": ("Secret passage", "Behind the third locker."),
         "contact": ("Vex the smuggler", "Knows every dock."),
         "device": "Cantina terminal",
+        "breached_device": "Dock {0}",
         "datapad": "Overseer's Datapad",
         "security": "Security",
         "station_map": (
@@ -129,6 +130,7 @@ TEXTS = {
         "new_file": ("Passaggio segreto", "Dietro il terzo armadietto."),
         "contact": ("Vex il contrabbandiere", "Conosce ogni molo."),
         "device": "Terminale della cantina",
+        "breached_device": "Molo {0}",
         "datapad": "Datapad del sovrintendente",
         "security": "Sicurezza",
         "station_map": (
