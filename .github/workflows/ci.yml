@@ -40,9 +40,19 @@ jobs:
             Management/tests/**/TestResults/coverage/*.json
           if-no-files-found: error
 
-  dotnet-integration-tests:
-    name: .NET integration tests
+  # Each part has a machine and a PostgreSQL of its own. DatabaseCollections.cs gives collections a part; the last part
+  # runs every collection that has none, so a new one is never left out.
+  dotnet-integration-test-parts:
+    name: .NET integration tests, part ${{ matrix.part }}
     runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: 1, filter: --filter-trait Part=1 }
+          - { part: 2, filter: --filter-trait Part=2 }
+          - { part: 3, filter: --filter-not-trait Part=1 --filter-not-trait Part=2 }
     env:
       ConnectionStrings__EventStore: Host=localhost;Port=5432;Database=scifilarnetwork_tests;Username=postgres;Password=postgres
     services:
@@ -64,22 +74,73 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
-      - name: Test the integration project
-        run: dotnet test --project Backend/tests/SciFiLarpNetwork.Backend.Integration.Tests --configuration Release
+      - name: Test this part of the integration project
+        run: >-
+          dotnet test --project Backend/tests/SciFiLarpNetwork.Backend.Integration.Tests --configuration Release
+          ${{ matrix.filter }}
+          --report-xunit-ctrf --report-xunit-ctrf-filename part-${{ matrix.part }}.json
+      - name: List every test in the project
+        if: always() && matrix.part == 1
+        run: >-
+          dotnet Backend/tests/SciFiLarpNetwork.Backend.Integration.Tests/bin/Release/net10.0/SciFiLarpNetwork.Backend.Integration.Tests.dll
+          -list full/json -preEnumerateTheories
+          > Backend/tests/SciFiLarpNetwork.Backend.Integration.Tests/TestResults/coverage/project-tests.json
+      - name: Upload the test report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dotnet-integration-report-${{ matrix.part }}
+          path: |
+            Backend/tests/SciFiLarpNetwork.Backend.Integration.Tests/TestResults/coverage/part-*.json
+            Backend/tests/SciFiLarpNetwork.Backend.Integration.Tests/TestResults/coverage/project-tests.json
+          if-no-files-found: error
       - name: Upload integration test coverage
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: dotnet-integration-coverage
+          name: dotnet-integration-coverage-${{ matrix.part }}
           path: |
             Backend/tests/SciFiLarpNetwork.Backend.Integration.Tests/TestResults/coverage/*.cobertura.*.xml
-            Backend/tests/SciFiLarpNetwork.Backend.Integration.Tests/TestResults/coverage/*.json
+            Backend/tests/SciFiLarpNetwork.Backend.Integration.Tests/TestResults/coverage/*.coverage.*.json
           if-no-files-found: error
 
-  # The 80% gate applies to the combined coverage of both test jobs, so it runs once both have uploaded theirs.
+  dotnet-integration-test-comparison:
+    name: .NET integration test comparison
+    needs: dotnet-integration-test-parts
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test the comparison itself
+        run: node --test "Backend/tests/integration-parts/*.test.mjs"
+      - name: Download the test reports
+        uses: actions/download-artifact@v8
+        with:
+          pattern: dotnet-integration-report-*
+          path: integration-reports
+          merge-multiple: true
+      - name: Check that the parts ran every test once
+        run: node Backend/tests/integration-parts/compare-parts.mjs integration-reports >> "$GITHUB_STEP_SUMMARY"
+
+  # The required check of master. GitHub skips a job when one it needs failed, and counts a skipped required check as
+  # passed, so this job always runs and accepts nothing but success.
+  dotnet-integration-tests:
+    name: .NET integration tests
+    needs: [dotnet-integration-test-parts, dotnet-integration-test-comparison]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every part and the comparison to have passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Parts and comparison: $RESULTS"
+          [ "$RESULTS" = "success success" ]
+
+  # The 80% gate applies to the combined coverage of the unit tests and every integration part, so it runs after them all.
   dotnet-coverage:
     name: .NET coverage
-    needs: [dotnet-unit-tests, dotnet-integration-tests]
+    needs: [dotnet-unit-tests, dotnet-integration-test-parts]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -97,7 +158,7 @@ jobs:
       - name: Download integration test coverage
         uses: actions/download-artifact@v8
         with:
-          name: dotnet-integration-coverage
+          pattern: dotnet-integration-coverage-*
           path: coverage-input/integration
       - name: Merge .NET coverage reports and enforce 80% line coverage
         run: |

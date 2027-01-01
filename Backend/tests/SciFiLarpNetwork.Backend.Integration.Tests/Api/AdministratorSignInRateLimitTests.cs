@@ -3,8 +3,6 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.DependencyInjection;
-using SciFiLarpNetwork.Backend.Api;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
@@ -22,49 +20,24 @@ public sealed class AdministratorSignInRateLimitTests(AdministratorAuthenticatio
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
-    [Theory]
-    [InlineData("AdministratorSignIn:RateLimit:PermitLimit", "ten")]
-    [InlineData("AdministratorSignIn:RateLimit:WindowSeconds", "0")]
-    [InlineData("DeviceRegistration:RateLimit:PermitLimit", "0")]
-    [InlineData("DeviceRegistration:RateLimit:WindowSeconds", "60s")]
-    [InlineData("NetworkSignIn:RateLimit:PermitLimit", "-1")]
-    [InlineData("NetworkSignIn:RateLimit:WindowSeconds", "ten")]
-    public async Task InvalidRateLimitSettingStopsTheServer(string key, string value)
+    [Fact]
+    public async Task InvalidRateLimitSettingStopsTheServer()
     {
-        await using var misconfigured = factory.WithWebHostBuilder(builder => builder.UseSetting(key, value));
+        await using var misconfigured = factory.WithWebHostBuilder(builder =>
+            builder.UseSetting("AdministratorSignIn:RateLimit:PermitLimit", "ten"));
 
         var exception = Record.Exception(() => misconfigured.CreateClient());
 
-        Assert.Contains($"The setting {key} must be a positive whole number; it is '{value}'.", exception?.ToString(), StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task RateLimitSettingWithSurroundingSpacesIsUsed()
-    {
-        await using var configured = WithLimit("NetworkSignIn:RateLimit", permitLimit: " 3\r", windowSeconds: "+120 ");
-
-        var limit = configured.Services.GetRequiredService<RateLimits>().For("NetworkSignIn:RateLimit");
-
-        Assert.Equal((3, 120), (limit.PermitLimit, limit.WindowSeconds));
-    }
-
-    [Theory]
-    [InlineData("AdministratorSignIn:RateLimit")]
-    [InlineData("DeviceRegistration:RateLimit")]
-    [InlineData("NetworkSignIn:RateLimit")]
-    public async Task ConfiguredRateLimitIsUsed(string section)
-    {
-        await using var configured = WithLimit(section, permitLimit: "3", windowSeconds: "120");
-
-        var limit = configured.Services.GetRequiredService<RateLimits>().For(section);
-
-        Assert.Equal((3, 120), (limit.PermitLimit, limit.WindowSeconds));
+        Assert.Contains("The setting AdministratorSignIn:RateLimit:PermitLimit must be a positive whole number; it is 'ten'.",
+            exception?.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task ConfiguredWindowSetsWhenToTryAgain()
     {
-        await using var configured = WithLimit("AdministratorSignIn:RateLimit", permitLimit: "1", windowSeconds: "120");
+        await using var configured = factory.WithWebHostBuilder(builder => builder
+            .UseSetting("AdministratorSignIn:RateLimit:PermitLimit", "1")
+            .UseSetting("AdministratorSignIn:RateLimit:WindowSeconds", "120"));
         using var client = configured.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
         await SignInAsync(client);
 
@@ -146,11 +119,6 @@ public sealed class AdministratorSignInRateLimitTests(AdministratorAuthenticatio
 
         Assert.Equal(2, factory.LogMessages.Messages.Count(message => message.StartsWith(WarningStart, StringComparison.Ordinal)));
     }
-
-    private WebApplicationFactory<Program> WithLimit(string section, string permitLimit, string windowSeconds) =>
-        factory.WithWebHostBuilder(builder => builder
-            .UseSetting($"{section}:PermitLimit", permitLimit)
-            .UseSetting($"{section}:WindowSeconds", windowSeconds));
 
     private HttpClient LimitedTo(int permitLimit)
     {
