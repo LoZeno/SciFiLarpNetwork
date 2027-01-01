@@ -19,7 +19,7 @@ Requested by the user on 2027-01-01.
 Steps that do not apply are skipped.
 
 1. **Welcome**: language, version and licence.
-2. **What to do**: install, or, when the product is there, update, repair, add applications, change address, renew the certificate, set up or change certificates, show the connection page or uninstall. The end date of the certificate is shown here too, with a warning by the rules of [SPEC-23](SPEC-23-venue-https-certificates.md).
+2. **What to do**: install, or, when the product is there, update, back up, restore, repair, add applications, change address, renew the certificate, set up or change certificates, show the connection page or uninstall. The end date of the certificate is shown here too, with a warning by the rules of [SPEC-23](SPEC-23-venue-https-certificates.md).
 3. **Applications**: one checkbox each for the backend, the web client and the Management application, all ticked for a first installation. Installed ones are shown with their version. Older ones are marked "will be updated" and cannot be unticked.
 4. **Database**: set up PostgreSQL, or use a server that is there.
 5. **Network**: the address players will use, or the address of another computer, named by what runs on it. A computer with only the Management application is asked for the web client's address, never the backend's. One with the web client but not the backend is asked for the backend's, and the backend's computer for the players' address and the IP address of a separate web client. The ports are shown with the address and can be changed. A taken port is named, with a free one suggested.

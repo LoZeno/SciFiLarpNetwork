@@ -12,6 +12,7 @@ Requested by the user on 2027-01-01.
 - The `version` in `Frontend/package.json` stays `0.0.0`: the package is private and nothing reads it.
 - A CI check fails when a project file sets a version of its own, and when the built programs do not all report the version of `Directory.Build.props`.
 - A release always contains all three applications, even when only one changed.
+- The Management application warns when it connects to a backend of another version, as the web client already does on its About page. Every release can then tell when a computer was forgotten in an update.
 
 ## Version labels
 
@@ -64,6 +65,7 @@ Versions follow semantic versioning. A release candidate is written `1.0.0-rc.1`
 - Merging a labelled one makes exactly one tag and one release, with all files attached.
 - A failed build of any platform stops the whole release.
 - The About page and the three programs show the released version.
+- A Management application and a backend of different versions give a warning that names both versions, in English and Italian.
 
 ## Verification
 

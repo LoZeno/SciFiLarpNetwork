@@ -119,13 +119,21 @@ At the end of the first step the engine names the step still to do on the other 
 - Settings and data are kept.
 - With several computers, the backend's is updated first, then the web client's, then the Game Master computers. When the backend's update ends, the engine reminds the user of the others.
 - Before it updates a computer without the backend, the engine reads the backend's version from its public `/api/v1/about`. When the backend is older than the installer, it stops and asks to update the backend first. When the backend cannot be reached, it warns and lets the user decide.
-- Until all are updated, a computer with another version says so: the web client already warns on its About page, and this row makes the Management application warn when it connects.
+- Until all are updated, a computer with another version says so: the web client warns on its About page, and the Management application when it connects ([SPEC-83](SPEC-83-versions-and-release-workflow.md)).
+
+## Backing up and restoring
+
+- **Back up** saves the database and the media folder in a folder the user chooses, such as one on another disk. It uses the same steps as the backup of an update, and the product's own PostgreSQL tools, port and passwords. The user needs to know none of them. Such backups are never removed by the engine.
+- The engine reminds the user to keep a copy away from this computer, and says that a backup holds secret game content. It limits the rights of the files where the disk allows it, and says so when it does not.
+- **Restore** puts such a backup, or one of an update, in place of the present data, after a second confirmation. It first backs up the present data. It also works on a new computer after a fresh installation, which keeps its own passwords, settings and certificates.
+- A backup names the version that made it. One of a newer version is refused. For one of an older version, the data steps of Updating follow.
+- The venue's root key and its password are not in the backup. The engine says so, and points to the steps of SPEC-23 for keeping them.
 
 ## Repairing
 
 - **Repair** puts back what the installation record lists and is missing or changed: programs, services, scheduled tasks, firewall rules and file rights. On the product's own PostgreSQL server it also gives the two users the rights of [SPEC-80](SPEC-80-production-schema-changes.md) again.
 - It works with the installer of the installed version. With a newer installer the action is an update, and with an older one it is refused.
-- It never changes the database's content, media, settings or certificates. When one of these is missing, it says which, and points to the restore steps of SPEC-18.
+- It never changes the database's content, media, settings or certificates. When one of these is missing, it says which. For the database and the media it points to **Restore**, and for the others to the steps of SPEC-18 and SPEC-23.
 
 ## Uninstalling
 
@@ -151,6 +159,7 @@ At the end of the first step the engine names the step still to do on the other 
 - Uninstalling with the default choices keeps all data, and a later installation finds and uses it.
 - An operator without the root's key can replace the root from the installer, and devices that trust the new root then connect.
 - An ordinary user of the computer cannot read a backup or the private key of a certificate, and the services still serve HTTPS after a renewal.
+- A backup of an installed system can be restored on the same computer and on a new one, with every picture and video in its place.
 - Repair brings back a deleted service, program file and firewall rule, and leaves the data unchanged.
 - An installation that left certificates for later can set them up afterwards, and other computers can then connect.
 - Renewing with the web client on its own computer renews both certificates, and the root's key stays off the web client's computer.
@@ -173,5 +182,6 @@ At the end of the first step the engine names the step still to do on the other 
 - Renewing with Let's Encrypt is tried against its staging service.
 - A test uninstalls with the default choices, installs again and runs `db-apply` on the kept database, with the product's own PostgreSQL server and with one that was already there.
 - Changing from a venue certificate to Let's Encrypt and back is tried, also against the staging service.
-- CI runs install, update, repair and uninstall with the command line on a runner of each platform, and on each Linux distribution version of SPEC-07 (a virtual machine, or a container with systemd), and a forced failure at each step on at least one.
+- A test backs up an installed system, restores it into a fresh installation, and compares the data. It is repeated with a backup of an older version and with one of a newer version.
+- CI runs install, update, back up, restore, repair and uninstall with the command line on a runner of each platform, and on each Linux distribution version of SPEC-07 (a virtual machine, or a container with systemd), and a forced failure at each step on at least one.
 - Firewall, service and file rights, those of the backups and private keys among them, are checked on the real system, not only in the plan.

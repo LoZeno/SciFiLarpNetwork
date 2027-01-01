@@ -37,7 +37,8 @@ The options are alternatives, not prerequisites for each other. The operator cho
 
 ## Warning before the end
 
-- The services have no window, so a warning in the log alone would be missed. The web client host tells the backend the end date of its certificate, and the reason of a failed renewal, in headers of the calls it forwards. The host first removes these headers from every request it receives, also when it has nothing to report itself, so a player cannot send them through it. The backend accepts them only from the proxies of [SPEC-81](SPEC-81-web-client-host.md), drops them from anyone else, adds its own certificate's date, and gives both to administrators only.
+- The services have no window, so a warning in the log alone would be missed. The web client host reports the end date of its certificate, and the reason of a failed renewal, to the backend by itself: when it starts, every hour, after each renewal and when the backend can be reached again. It needs no player traffic for this.
+- The report goes to an address of the backend outside `/api`. The host forwards only `/api`, so no player can send one through it. The backend accepts reports only from the proxies of [SPEC-81](SPEC-81-web-client-host.md), adds its own certificate's date, and gives both to administrators only. Until it has a report, it shows the state as unknown.
 - The renewal script records its last result, with a reason free of secrets. A failed renewal appears in the same warning at once.
 - When the warning starts depends on the certificate. A **venue certificate**, which a person must renew, warns from 30 days before its end. A **Let's Encrypt certificate** warns only when a renewal failed, or when its planned renewal date passed without success, a missing internet connection included. Healthy certificates therefore never warn.
 - Let's Encrypt certificates get shorter over the years. The chosen tool must plan the renewal from the certificate's lifetime or from Let's Encrypt's own renewal information (ARI), never from a fixed number of days.
@@ -55,7 +56,7 @@ The options are alternatives, not prerequisites for each other. The operator cho
 
 ## Verification
 
-- Tests cover the warning with a certificate close to its end, on one computer and on two, with a renewal that fails, and with headers from a proxy that is not listed. Forged headers sent by a client through a listed host never reach the backend, with and without a failed renewal.
+- Tests cover the warning with a certificate close to its end, on one computer and on two, with a renewal that fails, and with a report from a computer that is not listed. A client cannot send a report through a listed host. An administrator connected directly to a backend that has just restarted sees the warning with no player call made.
 - Tests cover the start of the warning for a venue certificate and for Let's Encrypt certificates of 90, 64 and 45 days.
 - Tests or scripted checks cover the generated settings, the names and dates in the certificate, renewal, a changed address, a name added later, a second computer, a name outside the root's limit, a missing or wrong root key, a rerun, the rights on the private keys after each issue, import and renewal, the arguments of the programs started, trust by a client and work without internet, on each platform.
 - Let's Encrypt is tried against its staging service. What could not be tried is named in the handoff.

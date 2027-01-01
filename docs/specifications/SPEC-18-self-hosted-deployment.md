@@ -39,16 +39,18 @@ An operator can run the web client, the backend and the database on a normal com
 
 ## Updating from the archives
 
-The steps are the same for `Manual` and `Automatic` schema changes:
+The steps are the same for `Manual` and `Automatic` schema changes. With several computers, the backend's is updated first, then the web client's, then every computer with the Management application.
 
-1. stop the web client host and the backend;
+1. close the Management applications, and stop the web client host and the backend, on every computer;
 2. back up the database and the media folder, and check that the backup files are there;
 3. put the new program folders in place, and keep the old ones;
 4. run `db-apply`;
 5. rebuild the read models the release names (see below);
-6. start the backend and the web client host.
+6. start the backend;
+7. put the new web client host and Management application in place on each computer, and start them;
+8. check that the About pages and the Management applications all show the new version.
 
-When a step fails, the operator puts back the database, the media folder and the old program folders, and starts the old version. The documentation gives the commands for both ways.
+When a step fails, the operator puts back the database, the media folder and the old program folders on every computer already updated, and starts the old version. The documentation gives the commands for both ways.
 
 ## Updating stored read models
 
