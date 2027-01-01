@@ -1,0 +1,71 @@
+-- Prepares PostgreSQL 18 for Sci-Fi LARP Network: two users, and the database they share.
+--
+--   * the maintenance user owns the database and everything in it. Only an operator uses it, for 'db-apply';
+--   * the runtime user is the one the backend runs with. It can read and write data, and change nothing else.
+--
+-- Run it with psql, as a superuser, from any folder:
+--
+--   psql -h localhost -U postgres -d postgres -f prepare-database.sql
+--
+-- It asks for a password for each user it creates. To pass them in instead, for example from an installer, set the
+-- environment variables SCIFILARP_MAINTENANCE_PASSWORD and SCIFILARP_RUNTIME_PASSWORD; they also replace the passwords
+-- of users that exist. To use other names, add -v database=... -v maintenance_user=... -v runtime_user=...
+--
+-- It can run again at any time. On a database the backend used with one user, it gives every table, sequence and function
+-- to the maintenance user: stop the backend first.
+
+\set ON_ERROR_STOP on
+\set QUIET on
+
+\if :{?database} \else \set database scifilarpnetwork \endif
+\if :{?maintenance_user} \else \set maintenance_user scifilarp_maintenance \endif
+\if :{?runtime_user} \else \set runtime_user scifilarp_runtime \endif
+\getenv maintenance_password SCIFILARP_MAINTENANCE_PASSWORD
+\getenv runtime_password SCIFILARP_RUNTIME_PASSWORD
+
+SELECT :'maintenance_user' = :'runtime_user' AS same_user \gset
+\if :same_user
+    DO $$ BEGIN RAISE EXCEPTION 'The maintenance user and the runtime user must be two different users.'; END $$;
+\endif
+SELECT EXISTS (
+    SELECT FROM pg_roles WHERE rolname IN (:'maintenance_user', :'runtime_user') AND rolsuper) AS has_superuser \gset
+\if :has_superuser
+    DO $$ BEGIN RAISE EXCEPTION 'The maintenance user and the runtime user must not be superusers.'; END $$;
+\endif
+
+-- Keeps the passwords below out of the server's log, whatever it is set to record.
+SET log_statement = 'none';
+SET log_min_duration_statement = -1;
+SET log_min_error_statement = 'panic';
+
+SELECT NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'maintenance_user') AS is_new \gset
+\if :is_new
+    CREATE ROLE :"maintenance_user" LOGIN;
+\endif
+\if :{?maintenance_password}
+    ALTER ROLE :"maintenance_user" PASSWORD :'maintenance_password';
+\elif :is_new
+    \echo Password of the maintenance user, :maintenance_user
+    \password :"maintenance_user"
+\endif
+
+SELECT NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'runtime_user') AS is_new \gset
+\if :is_new
+    CREATE ROLE :"runtime_user" LOGIN;
+\endif
+\if :{?runtime_password}
+    ALTER ROLE :"runtime_user" PASSWORD :'runtime_password';
+\elif :is_new
+    \echo Password of the runtime user, :runtime_user
+    \password :"runtime_user"
+\endif
+
+SELECT NOT EXISTS (SELECT FROM pg_database WHERE datname = :'database') AS is_new \gset
+\if :is_new
+    CREATE DATABASE :"database" OWNER :"maintenance_user";
+\endif
+
+\connect :"database"
+\ir database-rights.sql
+
+\echo The database :database is ready. Next, run the command db-apply with the maintenance user.

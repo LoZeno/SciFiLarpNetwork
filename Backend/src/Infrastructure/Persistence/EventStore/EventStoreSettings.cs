@@ -1,0 +1,54 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
+
+namespace SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
+
+/// <summary>How the event store connects, and who changes its schema.</summary>
+/// <param name="WaitsForServer">Whether a start waits for a database server that does not answer yet.</param>
+/// <param name="HasUnusedMaintenanceConnection">Whether the running backend was given the maintenance connection, which
+/// belongs to the operator alone.</param>
+internal sealed record EventStoreSettings(
+    string ConnectionString,
+    SchemaChanges SchemaChanges,
+    bool WaitsForServer,
+    bool HasUnusedMaintenanceConnection)
+{
+    public const string SchemaChangesSetting = "EventStore:SchemaChanges";
+    private const string RuntimeConnection = "EventStore";
+    private const string MaintenanceConnection = "EventStoreMaintenance";
+
+    public static EventStoreSettings Read(IConfiguration configuration, IHostEnvironment environment,
+        EventStoreConnection connection)
+    {
+        var runtime = configuration.GetConnectionString(RuntimeConnection);
+        var maintenance = configuration.GetConnectionString(MaintenanceConnection);
+        var hasMaintenance = !string.IsNullOrWhiteSpace(maintenance);
+        var connectionString = connection == EventStoreConnection.Maintenance && hasMaintenance ? maintenance : runtime;
+        ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+
+        var schemaChanges = ReadSchemaChanges(configuration, environment);
+        return new EventStoreSettings(connectionString, schemaChanges, !environment.IsDevelopment(),
+            hasMaintenance && connection == EventStoreConnection.Runtime && schemaChanges == SchemaChanges.Manual);
+    }
+
+    private static SchemaChanges ReadSchemaChanges(IConfiguration configuration, IHostEnvironment environment)
+    {
+        var value = configuration[SchemaChangesSetting];
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return environment.IsDevelopment() ? SchemaChanges.Automatic : SchemaChanges.Manual;
+        }
+
+        // Enum.TryParse would also take numbers such as "1".
+        foreach (var mode in Enum.GetValues<SchemaChanges>())
+        {
+            if (string.Equals(value, mode.ToString(), StringComparison.OrdinalIgnoreCase))
+            {
+                return mode;
+            }
+        }
+
+        throw new InvalidOperationException(
+            $"The setting {SchemaChangesSetting} must be {SchemaChanges.Automatic} or {SchemaChanges.Manual}; it is '{value}'.");
+    }
+}

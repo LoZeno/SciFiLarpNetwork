@@ -3,7 +3,6 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using JasperFx;
-using Marten;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -39,6 +38,7 @@ using SciFiLarpNetwork.Backend.Application.Mailbox;
 using SciFiLarpNetwork.Backend.Application.Messages;
 using SciFiLarpNetwork.Backend.Infrastructure;
 using SciFiLarpNetwork.Backend.Infrastructure.CharacterCards;
+using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 using SciFiLarpNetwork.Backend.Localization.Text;
 using SciFiLarpNetwork.Common.Siren;
 using SciFiLarpNetwork.Backend.Api.EventPrints;
@@ -50,6 +50,12 @@ var hostArguments = operatorCommand is null
     : args.Where(argument => !string.Equals(argument, operatorCommand, StringComparison.Ordinal)).ToArray();
 // Only a command word such as "projections" reaches Marten's command line, so a normal start never depends on it.
 var isMartenCommand = operatorCommand is null && args.Length > 0 && !args[0].StartsWith('-');
+if (isMartenCommand && string.Equals(args[0], "describe", StringComparison.OrdinalIgnoreCase))
+{
+    await Console.Error.WriteLineAsync("The command 'describe' is switched off, because it prints every setting, passwords included.");
+    return 1;
+}
+
 var builder = WebApplication.CreateBuilder(hostArguments);
 if (isMartenCommand)
 {
@@ -113,7 +119,10 @@ builder.Services.AddSingleton(CharacterProductResources.Feature);
 builder.Services.AddSingleton<IApiErrorResponseFactory, ApiErrorResponseFactory>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<IEventActorContext, HttpEventActorContext>();
-builder.Services.AddEventStore(builder.Configuration);
+builder.Services.AddEventStore(
+    builder.Configuration,
+    builder.Environment,
+    isMartenCommand ? SchemaCommands.ConnectionOf(args[0]) : EventStoreConnection.Runtime);
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<IMessageNotifications, SignalRMessageNotifications>();
 builder.Services.AddSingleton<IWorkbenchProductNotifications, SignalRWorkbenchProductNotifications>();
@@ -219,6 +228,8 @@ if (operatorCommand is not null)
     string credential = string.Empty;
     try
     {
+        // First of all, so nobody types a password for a database that is not ready.
+        await app.Services.GetRequiredService<IEventStoreSchema>().PrepareAsync(CancellationToken.None);
         if (Console.IsInputRedirected)
         {
             throw new InvalidOperationException("Administrator setup requires an interactive local console.");
@@ -243,8 +254,6 @@ if (operatorCommand is not null)
             throw new InvalidOperationException("Password must be at least 12 characters long.");
         }
 
-        await app.Services.GetRequiredService<IDocumentStore>()
-            .Storage.ApplyAllConfiguredChangesToDatabaseAsync();
         var provisioningService = app.Services.GetRequiredService<IAdministratorProvisioningService>();
         credential = operatorCommand == "--bootstrap-admin"
             ? await provisioningService.IssueBootstrapCredentialAsync()
@@ -260,6 +269,11 @@ if (operatorCommand is not null)
         Console.WriteLine(operatorCommand == "--bootstrap-admin"
             ? "The first administrator account was created."
             : "The administrator credentials were reset and existing sessions revoked.");
+    }
+    catch (EventStoreStartException exception)
+    {
+        await Console.Error.WriteLineAsync(exception.Message);
+        return 1;
     }
     finally
     {
@@ -278,7 +292,15 @@ if (isMartenCommand)
     return await app.RunJasperFxCommands(args);
 }
 
-await app.RunAsync();
+try
+{
+    await app.RunAsync();
+}
+catch (OperationCanceledException) when (app.Lifetime.ApplicationStopping.IsCancellationRequested)
+{
+    // Stopped while it waited for the database server, which is not a failure.
+}
+
 return 0;
 
 static string ReadOperatorPassword(string prompt)
