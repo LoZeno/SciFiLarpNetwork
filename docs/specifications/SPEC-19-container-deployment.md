@@ -4,8 +4,11 @@
 
 Docker-compatible redistributable images and/or Kubernetes deployment artifacts are an acceptable additional hosting and installation option. Container support supplements the self-hosted deployment in SPEC-18; it does not replace the required no-dedicated-web-server host-computer option.
 
+This row comes after version 1.0.0 (user decision of 2027-01-01) and does not hold it up.
+
 ## Acceptance criteria
 
+- The images use the web client host of [SPEC-81](SPEC-81-web-client-host.md) and the schema modes and database users of [SPEC-80](SPEC-80-production-schema-changes.md), rather than rules of their own. They carry the same version as the other release files ([SPEC-83](SPEC-83-versions-and-release-workflow.md)).
 - Publish versioned images for the frontend, backend, and database/event store where technically and legally supported, or document a combined deployment image/package where that is the supported approach.
 - Provide reproducible image build instructions and a deployment example with persistent database storage, configuration, health checks, and startup dependencies.
 - Provide Kubernetes manifests/Helm packaging only if Kubernetes is supported as a deployment target; document any operational requirements.

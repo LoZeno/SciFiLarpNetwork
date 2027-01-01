@@ -2,7 +2,9 @@
 
 ## Decision
 
-Use PostgreSQL 18 with Marten 10 for the durable event store and projections. PostgreSQL event streams are the source of truth; read models are rebuildable. Run PostgreSQL in a Linux container with Docker Compose/operator-provided container runtime. The decision, license review, ARM64 host smoke test, projection strategy, and remaining release gates are recorded in [datastore decision](../architecture/datastore-assessment.md). Do not add RavenDB or a second datastore.
+Use PostgreSQL 18 with Marten 10 for the durable event store and projections. PostgreSQL event streams are the source of truth; read models are rebuildable. The decision, license review, ARM64 host smoke test, projection strategy, and remaining release gates are recorded in [datastore decision](../architecture/datastore-assessment.md). Do not add RavenDB or a second datastore.
+
+> **Changed on 2027-01-01** (backlog grooming before Phase H): a release uses PostgreSQL 18 as a normal program on the computer, set up by the installer ([SPEC-84](SPEC-84-bundled-postgresql.md)) or supplied by the operator ([SPEC-18](SPEC-18-self-hosted-deployment.md)). The Linux container of the first decision stays for development and for [SPEC-19](SPEC-19-container-deployment.md).
 
 ## Step 14 acceptance criteria — provider selection
 
@@ -20,5 +22,5 @@ These are product implementation and release gates, not evidence that the durabl
 - Store immutable, replayable events with stream identity/version, explicit event and schema types, timestamps, actor/correlation metadata, and payload; atomically append with expected-version concurrency.
 - Build rebuildable, idempotent projections. Specify inline/async/live consistency per use case, surface async checkpoints and errors, and support clean rebuild and failure recovery.
 - Test ordering, replay, concurrency conflicts, and schema evolution with xUnit and the selected PostgreSQL/Marten integration. Rebuild, duplicate delivery and failure recovery of projections are guaranteed by Marten's async daemon ([async daemon](https://martendb.io/events/projections/async-daemon.html), [rebuilding](https://martendb.io/events/projections/rebuilding.html)), so this project does not test Marten itself. Our part is to keep every projection a pure function of its events: no clock, no other documents, no services, so a rebuild gives the same state.
-- Document pinned image setup, offline import/start, secure configuration, persistence, backup/restore, and upgrade procedures. Later release work must test all five approved RIDs and outbound-blocked startup with locally available images.
+- Document secure configuration, persistence, backup/restore, and upgrade procedures. Later release work must test all five approved RIDs and outbound-blocked startup. A pinned image, its offline import and its start are documented and tested in SPEC-19 only.
 - Uploaded pictures and videos are kept in the media folder (`Media:RootPath`), not in the database ([SPEC-30](SPEC-30-uploaded-file-storage-review.md)). Backup and restore cover the database and the media folder together, as one set. The restore test checks that every media item recorded in the database has its file.

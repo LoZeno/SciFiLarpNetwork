@@ -2,11 +2,15 @@
 
 ## Decision
 
-Use **PostgreSQL 18 in the official multi-architecture Linux container image, with Marten 10 as the .NET event store and projection framework**. PostgreSQL event streams are the durable source of truth; Marten projections provide rebuildable read models. Do not add RavenDB or a second datastore.
+Use **PostgreSQL 18, with Marten 10 as the .NET event store and projection framework**. PostgreSQL event streams are the durable source of truth; Marten projections provide rebuildable read models. Do not add RavenDB or a second datastore.
 
-The database runs in a container on the host. On Linux, use a compatible container engine; on Windows and macOS, use Docker Desktop or another compatible runtime. The product packages Compose configuration and setup guidance, not Docker Desktop itself. A venue can prepare/pull the image before going offline, or install it from a supplied offline image archive.
+In a release, PostgreSQL runs as a normal program on the computer: the installer sets it up ([SPEC-84](../specifications/SPEC-84-bundled-postgresql.md)), or the operator supplies a server ([SPEC-18](../specifications/SPEC-18-self-hosted-deployment.md)). This replaced the container as the way to run a release on 2027-01-01. The trial in SPEC-84 gives the evidence for each platform.
+
+The official multi-architecture Linux container image is used for development and for the container option of [SPEC-19](../specifications/SPEC-19-container-deployment.md). There, use a compatible container engine on Linux, and Docker Desktop or another compatible runtime on Windows and macOS. The product packages Compose configuration and setup guidance, not Docker Desktop itself.
 
 ## Evidence reviewed 2026-10-31
+
+The container evidence below is about development and SPEC-19.
 
 - The PostgreSQL 18.6 official image publishes both `linux/amd64` and `linux/arm64` variants. Its image index was inspected directly; the selected ARM64 image digest was `sha256:9a74990a5c776ff210361b67616b347750c66c36ea0dfbb4f575d19fcc3d8437`.
 - On the developer's Snapdragon X2 Elite/Windows ARM64 host, Docker Desktop reports a `linux/aarch64` engine. PostgreSQL 18.6 was started in that engine, reported `linux/arm64`, passed `pg_isready`, and answered a SQL query reporting version `18.6`.
@@ -28,18 +32,21 @@ The database runs in a container on the host. On Linux, use a compatible contain
 
 PostgreSQL and Marten have redistributable open-source licenses; preserve the required upstream notices in release artifacts. Docker Desktop is installed separately by the operator and is not included in redistributables. No runtime license activation is needed for PostgreSQL or Marten.
 
-Offline deployment must have the exact database image available locally before startup. A prepared bundle must include or reference a locally imported image and must not silently pull from a public registry at venue runtime. Keep application-to-database traffic on a private container network, persist database files in a named volume or explicitly selected durable host path, and provide database credentials through operator-managed configuration rather than committed defaults.
+Provide database credentials through operator-managed configuration rather than committed defaults.
 
-Back up with PostgreSQL-supported logical or physical backup procedures and verify restoration; do not copy a live data directory as a backup. Pin a supported PostgreSQL major and image digest for each release, document upgrades, and test the upgrade/restore path before changing the pinned image.
+For containers (SPEC-19), offline deployment must have the exact database image available locally before startup. A prepared bundle must include or reference a locally imported image and must not silently pull from a public registry at venue runtime. Keep application-to-database traffic on a private container network, and persist database files in a named volume or explicitly selected durable host path.
+
+Back up with PostgreSQL-supported logical or physical backup procedures and verify restoration; do not copy a live data directory as a backup. Pin a supported PostgreSQL major for each release, and for containers the image digest too. Document upgrades, and test the upgrade/restore path before changing the pinned version or image.
 
 ## Remaining product gates
 
 The datastore decision is complete, but these are not claimed as completed product verification:
 
 - Exercise application persistence, concurrency, backup/restore, and restart durability in automated tests. Rebuild, duplicate delivery and failure recovery of projections are guaranteed by Marten's async daemon ([async daemon](https://martendb.io/events/projections/async-daemon.html), [rebuilding](https://martendb.io/events/projections/rebuilding.html)), so this project does not test Marten itself. Our part is to keep every projection a pure function of its events: no clock, no other documents, no services, so a rebuild gives the same state.
-- Build and smoke-test the full application/deployment on all five SPEC-07 RIDs. Validate each host's container runtime and the database image architecture; Windows ARM must account for Docker Desktop's Early Access status.
-- Perform SPEC-21's outbound-blocked deployment test with the database image already available locally.
-- Before release, pin the actual PostgreSQL image by digest, include its notices, provide backup/restore and upgrade instructions, and review the applicable Docker Desktop terms for the intended operator.
+- Build and smoke-test the full application/deployment on all five SPEC-07 RIDs, with PostgreSQL as SPEC-84 sets it up.
+- Perform SPEC-21's outbound-blocked deployment test.
+- Before release, include PostgreSQL's notices and provide backup/restore and upgrade instructions.
+- For SPEC-19 only: pin the actual PostgreSQL image by digest, test it offline with the image already available locally, validate each host's container runtime and the image architecture, account for Docker Desktop's Early Access status on Windows ARM, and review the applicable Docker Desktop terms for the intended operator.
 
 ## Sources
 
