@@ -8,6 +8,8 @@ import { useRemoteBreachEnded } from '../computer/remoteNetworks';
 import { deviceNotRegisteredCode } from '../device/deviceApi';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { Crt, LoadingLine } from '../hud/Crt';
+import { HudButton } from '../hud/HudButton';
+import { useLocale } from '../i18n/LocaleProvider';
 import { characterFeaturePath } from '../networks/characterFeatures';
 import { characterLink } from '../networks/characterSession';
 import { useLastNetwork } from '../networks/lastNetworks';
@@ -48,6 +50,7 @@ async function findRemoteBreach(
  * and never to a sign-in screen, which would sign the character out. The Computer screen checks their session.
  */
 export function RemoteHackingPage() {
+  const { t } = useLocale();
   const client = useDeviceApiClient();
   const navigate = useNavigate();
   const character = useSignedInCharacter();
@@ -93,7 +96,11 @@ export function RemoteHackingPage() {
       {failedCode === null ? (
         <LoadingLine />
       ) : (
-        <LoadFailure code={failedCode} onRetry={() => setAttempt((count) => count + 1)} />
+        <LoadFailure code={failedCode} onRetry={() => setAttempt((count) => count + 1)}>
+          <HudButton onClick={() => navigate(computerPath, { replace: true })}>
+            {t('common.back')}
+          </HudButton>
+        </LoadFailure>
       )}
     </SignedInNetworkScreen>
   );

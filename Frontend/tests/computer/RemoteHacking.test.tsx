@@ -25,6 +25,7 @@ const words = {
     start: 'Start',
     close: 'Close',
     leave: 'Leave',
+    back: 'Back',
     ended: 'The connection was closed.',
     gone: 'This network can no longer be reached from here.',
   },
@@ -36,6 +37,7 @@ const words = {
     start: 'Avvia',
     close: 'Chiudi',
     leave: 'Esci',
+    back: 'Indietro',
     ended: 'La connessione è stata chiusa.',
     gone: 'Questa rete non è più raggiungibile da qui.',
   },
@@ -327,6 +329,23 @@ describe('Remote hacking (SPEC-50)', () => {
 
       expect(await screen.findByRole('button', { name: words.en.leave })).toBeTruthy();
     });
+
+    it.each(['en', 'it'] as const)(
+      'lets the player back to the Computer after a failure, in %s',
+      async (locale) => {
+        openBreach({
+          locale,
+          prepare: (breaches) =>
+            breaches.interrupt('GET /hacking-session', {
+              status: 500,
+              code: 'errors.requestFailed',
+            }),
+        });
+        await press(words[locale].back);
+
+        expect(await section(locale)).toBeTruthy();
+      },
+    );
 
     it('is entered again from the Computer while it is open', async () => {
       openPage({ breaches: { remoteSession: 'enemy' } });

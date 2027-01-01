@@ -43,9 +43,14 @@ export const Leave: Story = {
   },
 };
 
+/** **Back** goes to the Computer screen, because this screen has no Navigation pane. */
 export const NotLoaded: Story = {
   parameters: at({
     interruptions: { 'GET /hacking-session': failure(500, 'errors.requestFailed') },
   }),
-  play: (context) => expectText(context, 'errors.requestFailed'),
+  play: async (context) => {
+    await expectText(context, 'errors.requestFailed');
+    await press(context, 'common.back');
+    await expect(await within(context.canvasElement).findByText(computerPath)).toBeVisible();
+  },
 };

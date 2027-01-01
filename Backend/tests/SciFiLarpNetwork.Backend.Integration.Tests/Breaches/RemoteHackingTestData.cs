@@ -40,6 +40,15 @@ internal sealed class RemoteHackingTestData(AdministratorAuthenticationFactory f
     public Task BridgeAsync(NetworkSummary network, string name = Bridge) =>
         breaches.Characters.DeviceAsync(name, breaches.Characters.NetworkId, network.NetworkId);
 
+    /// <returns>A hacker who opened the network through a new bridge.</returns>
+    public async Task<SignedInCharacter> BreachedAsync(NetworkSummary network)
+    {
+        var hacker = await SignedInAsync();
+        await BridgeAsync(network);
+        await OpenAtOnceAsync(hacker, network);
+        return hacker;
+    }
+
     public Task RemoveBridgeAsync() => ChangeDeviceAsync(Bridge, breaches.Characters.NetworkId);
 
     /// <summary>Changes the networks of the device of that name.</summary>
