@@ -34,7 +34,7 @@ The options are alternatives, not prerequisites for each other. The operator cho
 - Windows uses PowerShell scripts that run on the PowerShell included in Windows. Linux and macOS use shell scripts. The documentation gives the exact command that runs a PowerShell script for that one process, because Windows does not run script files by default. Both have the same names and options, and can run without questions, because the installer calls them ([SPEC-85](SPEC-85-installer-engine.md)).
 - The scripts never take a password or other secret as an argument, because other users of the computer can see the arguments of running programs. They take it from a hidden question, from standard input, or from a file only administrators can read. They pass it to `step` and the Let's Encrypt tool in the same way.
 - `step` ships with the release, so nothing is downloaded at the venue. Its licence is in the notices file ([SPEC-59](SPEC-59-licences-of-shipped-packages.md)).
-- The tool for Let's Encrypt with DNS-01 is chosen in this row, with its licence, platforms and DNS providers recorded. It ships with the release like `step`, and its licence is in the notices file too.
+- The tool for Let's Encrypt with DNS-01 is chosen in this row, runs on the oldest systems of [SPEC-07](SPEC-07-cross-platform-support.md), with its licence, platforms and DNS providers recorded. It ships with the release like `step`, and its licence is in the notices file too.
 
 ## Warning before the end
 
