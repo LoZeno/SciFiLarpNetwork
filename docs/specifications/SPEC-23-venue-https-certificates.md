@@ -20,9 +20,10 @@ The options are alternatives, not prerequisites for each other. The operator cho
 - The server certificate names every address clients use: the host's LAN address, its host name and any name the operator adds.
 - The root certificate lasts for years, so devices trust it once. The server certificate is shorter-lived, within the limits browsers and Apple systems accept; the limit used is recorded in this file.
 - A new LAN address needs a new server certificate, not a new root. Devices keep their trust.
-- The root's private key is encrypted with a password the operator chooses, is readable only by administrators, and is not needed while the product runs. The documentation advises moving it to offline storage after the set-up. It is never copied to a client, and is never in a log.
+- Renewing and changing the address sign with the root's private key. The scripts ask for its location and password, and check that it belongs to the venue's root before they change anything. Without the key they stop and say so; they never make a new root instead.
+- The root's private key is encrypted with a password the operator chooses, is readable only by administrators, and is not needed while the product runs, only to sign certificates. The documentation advises moving it to offline storage after the set-up, and bringing it, or issuing the certificate beforehand, when the next venue has another address or the certificate runs out. It is never copied to a client, and is never in a log.
 - Whoever holds that key could imitate any website to the devices that trust the root. The root is therefore limited to the venue's names and private addresses (name constraints), when a trial shows that the supported browsers respect the limit. The documentation states the remaining risk.
-- The same root can sign a certificate for a second computer, such as a backend on its own computer. The scripts export it as a file to carry over.
+- The same root can sign a certificate for a second computer, such as a backend on its own computer. The scripts export it, with its private key and the public root certificate, as one file protected by a password, to carry over.
 
 ## Scripts
 
@@ -44,7 +45,7 @@ The options are alternatives, not prerequisites for each other. The operator cho
 
 ## Verification
 
-- Tests or scripted checks cover the generated settings, the names and dates in the certificate, renewal, a changed address, a rerun, trust by a client and work without internet, on each platform.
+- Tests or scripted checks cover the generated settings, the names and dates in the certificate, renewal, a changed address, a missing or wrong root key, a rerun, trust by a client and work without internet, on each platform.
 - Let's Encrypt is tried against its staging service. What could not be tried is named in the handoff.
 - The README and wiki instructions ([SPEC-17](SPEC-17-configuration-readme.md)) cover both options, their prerequisites, set-up, renewal, problems and offline limits.
 

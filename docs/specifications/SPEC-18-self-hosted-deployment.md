@@ -14,6 +14,8 @@ An operator can run the web client, the backend and the database on a normal com
 
 - An update replaces program folders only. Nothing the operator or the applications write is kept in them.
 - The backend and the web client host have a **data folder**, a setting whose default outside `Development` is a folder of the current user's local application data. An installer sets its own. The media folder and the log files are in it by default; `Media:RootPath` still overrides the media folder.
+- Another data folder is named outside both the program folder and the data folder itself: with the environment variable `SCIFILARP_DATA_FOLDER`, or with the option `--data-folder`, which wins. A packaged settings file cannot name it, because an update replaces that file.
+- The default depends on the user who runs the program. Commands such as `db-apply` and `--bootstrap-admin` must therefore use the running backend's data folder, and accept the same variable and option. The option is not passed on to Marten's command line. Every program and command says at its start which data folder it uses.
 - A settings file in the data folder is read after the packaged settings and before environment variables, so an operator's settings survive an update. The archives include a commented example with the connection string, `EventStore:SchemaChanges`, addresses, ports and certificate files.
 - The Management application saves its settings in the user's own application data folder. The file beside the program only gives the first values.
 - `Development` keeps its present places.
@@ -42,7 +44,8 @@ An operator can run the web client, the backend and the database on a normal com
 ## Acceptance criteria
 
 - On a computer with only PostgreSQL, the steps above give a working system, with nothing else to install.
-- Replacing the program folders with a newer version keeps settings, media and logs.
+- Replacing the program folders with a newer version keeps settings, media and logs, with the default data folder and with another one.
+- A command run by another user finds the backend's settings when it is given the data folder.
 - Addresses, ports, data folder, media folder and credentials change without rebuilding.
 - The Management application saves its settings when its program folder is read-only.
 - Everything starts and runs without internet access ([SPEC-21](SPEC-21-offline-intranet-operation.md)) and without public DNS or public certificate services.
@@ -50,5 +53,5 @@ An operator can run the web client, the backend and the database on a normal com
 
 ## Verification
 
-- Tests cover the order of the settings, the data folder on each system, the media override, and the Management application's first start, with and without old settings beside the program.
+- Tests cover the order of the settings, the data folder on each system and from the variable and the option, an update with another data folder, the media override, and the Management application's first start, with and without old settings beside the program.
 - A test backs up and restores the database and the media folder together.

@@ -19,15 +19,15 @@ Requested by the user on 2027-01-01.
 Steps that do not apply are skipped.
 
 1. **Welcome**: language, version and licence.
-2. **What to do**: install, or, when the product is there, update, add applications, change address or uninstall.
+2. **What to do**: install, or, when the product is there, update, add applications, change address, renew the certificate or uninstall.
 3. **Applications**: one checkbox each for the backend, the web client and the Management application, all ticked for a first installation. Installed ones are shown with their version. Older ones are marked "will be updated" and cannot be unticked.
 4. **Database**: set up PostgreSQL, or use a server that is there.
-5. **Network**: the address players will use, or the main server's address.
-6. **Certificates**: a venue certificate (the default), Let's Encrypt, or later. "Later" says that only this computer can then open the web client.
+5. **Network**: the address players will use, the main server's address, or the address of the web client's computer when it is a separate one.
+6. **Certificates**: a venue certificate (the default), a certificate file from the other computer, Let's Encrypt, or later. A computer with only the Management application confirms the main server's fingerprint here instead. "Later" says that only this computer can then open the web client.
 7. **Administrator**: name and password of the first administrator account.
 8. **Summary**: everything that will change, including services, ports and folders.
 9. **Progress**: the current step, and a log that can be opened and saved.
-10. **Done**: the web client's address with its QR code, the certificate page's address, the certificate's fingerprint, and buttons to open the applications.
+10. **Done**: the web client's address with its QR code, the certificate page's address, the certificate's fingerprint, the file for the web client's computer when it is a separate one, and buttons to open the applications.
 
 - **Back** keeps what was typed. **Cancel** during the work undoes this run, after a question.
 - An error says what happened and what to do next, and offers **Retry** when that makes sense.

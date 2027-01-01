@@ -20,6 +20,7 @@ Requested by the user on 2027-01-01. The separate program was approved the same 
 - The backend's address is a setting, `Backend:BaseUrl`, `http://localhost:5000` by default. A backend on another computer must use `https`, with a certificate the host trusts; certificate checks are never turned off.
 - When the backend cannot be reached, API calls answer with an error the web client already shows as "server not reachable".
 - The Management application may use the web client host's address as its API address, so a venue server needs only one open port.
+- The host sets no request size limit of its own on forwarded calls: the backend's limits decide. ASP.NET Core's default of about 28.6 MB would otherwise refuse videos the backend accepts (100 MB).
 
 ## Forwarded addresses
 
@@ -39,6 +40,7 @@ Requested by the user on 2027-01-01. The separate program was approved the same 
 - On a computer without Node.js or a web server, the published host and backend give a working web client, including live updates.
 - Registering a device, signing in and receiving live updates work through the host from another computer over HTTPS.
 - Two clients behind the host have separate rate limits.
+- A video close to the backend's 100 MB limit uploads through the host, and one above the limit gets the backend's own error.
 - A remote administrator over plain HTTP is refused, also through a host on the backend's computer.
 - Forwarded headers sent by a client, or by a proxy that is not listed, have no effect.
 - The host works on all five platforms of [SPEC-07](SPEC-07-cross-platform-support.md) and needs no internet access.
@@ -47,6 +49,6 @@ Requested by the user on 2027-01-01. The separate program was approved the same 
 
 ## Verification
 
-- Tests start the host with a stand-in backend and cover files, page addresses, missing files, forwarding, WebSockets, a backend that is down and the allowed paths.
+- Tests start the host with a stand-in backend and cover files, page addresses, missing files, forwarding, large uploads, WebSockets, a backend that is down and the allowed paths.
 - Integration tests cover the trusted and untrusted proxy cases in the backend.
 - `docs/architecture` describes the host, and [administrator authentication](../architecture/administrator-authentication.md) no longer says that forwarded headers are unsupported.

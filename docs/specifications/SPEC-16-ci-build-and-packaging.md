@@ -12,7 +12,7 @@ GitHub Actions builds, tests and packs the three applications for Windows and Li
 - Windows archives are `.zip`; Linux and macOS archives are `.tar.gz`, which keeps files runnable (approved by the user on 2027-01-01).
 - Names give the application, version, platform and format, such as `scifi-larp-network-backend-1.0.0-rc.1-linux-x64.tar.gz`.
 - Each archive has one top folder with the program, everything it needs to run (.NET included), the example settings of [SPEC-18](SPEC-18-self-hosted-deployment.md), a short start guide in English and Italian, the licence and the notices file of [SPEC-59](SPEC-59-licences-of-shipped-packages.md).
-- The backend's archive also holds the database user script of [SPEC-80](SPEC-80-production-schema-changes.md), and the web client's the certificate scripts and tool of [SPEC-23](SPEC-23-venue-https-certificates.md).
+- The backend's archive also holds the database user script of [SPEC-80](SPEC-80-production-schema-changes.md). The backend's and the web client's archives both hold the certificate scripts and tool of [SPEC-23](SPEC-23-venue-https-certificates.md).
 - The files are not signed in the first release candidate. The start guides say what Windows and macOS will show, and how to allow the programs (**System Settings → Privacy & Security → Open Anyway** on macOS).
 - macOS on Apple silicon runs no program without at least a local (ad-hoc) signature, so the workflow checks that each macOS program has one.
 

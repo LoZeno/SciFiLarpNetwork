@@ -14,7 +14,7 @@ The five platforms of [SPEC-07](SPEC-07-cross-platform-support.md). On Linux: Ub
 
 - **One computer with everything**: the default.
 - **Game Master computers**: only the Management application, pointing to the main server.
-- **Web client and backend on separate computers**: supported.
+- **Web client and backend on separate computers**: supported, with the backend installed first (see below).
 
 ## Installing
 
@@ -37,13 +37,30 @@ The five platforms of [SPEC-07](SPEC-07-cross-platform-support.md). On Linux: Ub
 
 - When it installs the backend or the web client host, the engine lists the computer's LAN addresses and suggests one. The user confirms or types another, because VPNs, Docker and second network cards add addresses of their own.
 - On one computer the web client host reaches the backend through `localhost`. The LAN address is used for the certificate and for the address shown to players.
-- Without the backend on the same computer, the engine asks for the main server's address, checks that it answers and that its version matches, and writes it in the settings.
+- Without the backend on the same computer, the engine asks for the main server's address, checks that it answers and that its version matches, and writes it in the settings. With a venue certificate, the trust step under Certificates comes before this check.
 - **Change address** is a separate action, for a venue with other addresses. It issues a new server certificate and updates the settings. The root certificate stays, so devices keep their trust.
+- **Renew certificate** is a separate action too. Both actions ask for the location and password of the root's private key, which may be in offline storage, and check them before the first change. Without the key they stop, and never make a new root.
 
 ## Certificates
 
 - The engine runs the scripts of [SPEC-23](SPEC-23-venue-https-certificates.md) with the user's answers.
-- A computer that only connects to the main server must trust its root certificate. The engine fetches it from the page of [SPEC-82](SPEC-82-certificate-page.md), shows its fingerprint, and adds it only after the user confirms that it matches the one on the main server.
+- A computer with only the Management application must trust the main server's root certificate, in this order:
+  1. the engine fetches the root certificate from the page of [SPEC-82](SPEC-82-certificate-page.md) and shows its fingerprint;
+  2. the user confirms that it matches the one on the main server. The command line takes the expected fingerprint as an option, and stops when it differs or is missing;
+  3. the engine uses that root, in memory only, to check the main server and its version over HTTPS;
+  4. the root is added to the computer's trusted list when the accepted plan runs.
+- With Let's Encrypt, or a root that is already trusted, these steps are skipped. Certificate checks are never turned off.
+
+## Web client and backend on separate computers
+
+The certificate page is part of the web client, so it cannot help the computer where the web client is being installed. A file carries the trust instead:
+
+1. The backend is installed first. The engine asks for the address of the web client's computer.
+2. There it makes the venue's root, the backend's certificate and the web client's certificate. It adds the web client's address to the backend's `ForwardedHeaders:TrustedProxies`, and opens the backend's port for it.
+3. It exports the file of SPEC-23, protected with a password the user chooses, and shows the backend's address to use.
+4. On the web client's computer, the engine imports the file, trusts the root, checks the backend and its version, and sets up the web client host.
+
+**Change address** on either computer updates the trusted proxy and the certificates, and makes a new file when the other computer needs one. With Let's Encrypt the file is not needed, but the trusted proxy still is.
 
 ## Firewall
 
@@ -70,6 +87,8 @@ The five platforms of [SPEC-07](SPEC-07-cross-platform-support.md). On Linux: Ub
 
 - Each set-up above installs, updates and uninstalls on every supported platform with no internet access.
 - After installing everything on one computer, the web client opens from another computer after the steps of SPEC-82, with nothing else to configure.
+- With the web client on its own computer, players behind it have separate rate limits, and API calls work without any setting made by hand.
+- Changing the address without the root's key changes nothing and says what is missing.
 - A failure at any step leaves the computer as it was before the run.
 - Installing twice changes nothing the second time.
 - The command line can do everything the window can, and reports success or failure with its exit code.
@@ -78,5 +97,7 @@ The five platforms of [SPEC-07](SPEC-07-cross-platform-support.md). On Linux: Ub
 ## Verification
 
 - Unit tests cover the plan for every set-up, update and removal.
+- Tests cover a wrong and a missing fingerprint, a missing root key, and importing a file with a wrong password.
+- The set-up with separate computers is tried with two machines or containers on one network.
 - CI runs install, update and uninstall with the command line on a runner of each platform, and a forced failure at each step on at least one.
 - Firewall, service and file rights are checked on the real system, not only in the plan.
