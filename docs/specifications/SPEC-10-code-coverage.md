@@ -35,7 +35,7 @@ The gates are separate so that well-covered code in one part cannot hide poorly 
 ### CI
 
 - The `.NET unit tests` job runs every .NET test project except the integration tests and uploads their per-project reports as the `dotnet-unit-coverage` artifact.
-- The `.NET integration tests` job runs the integration tests against PostgreSQL and uploads their per-project reports as the `dotnet-integration-coverage` artifact.
-- The `.NET coverage` job runs after both, even when one fails. It downloads both artifacts, runs the ReportGenerator merge and gate, adds the combined summary to the job summary, and uploads the combined reports as the `dotnet-coverage` artifact.
+- The three `.NET integration tests, part N` jobs run the integration tests against PostgreSQL ([SPEC-88](SPEC-88-faster-integration-tests.md)). Each uploads its reports as the `dotnet-integration-coverage-N` artifact.
+- The `.NET coverage` job runs after the unit tests and all three parts, even when one fails. It downloads all their artifacts, runs the ReportGenerator merge and gate, adds the combined summary to the job summary, and uploads the combined reports as the `dotnet-coverage` artifact.
 - The `Frontend checks` job runs `npm run check`, which includes the TypeScript gate, and uploads `Frontend/coverage/` as the `frontend-coverage` artifact.
 The local commands for every gate are in [testing strategy](../architecture/testing-strategy.md#coverage-gates).

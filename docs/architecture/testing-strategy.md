@@ -52,6 +52,14 @@ This browser test is separate from `npm run check`, which needs no browser. Run 
 
 The GitHub Actions workflow runs the .NET tests, `npm run check`, the production build (`npm run build`), the browser test, and the Storybook build (`npm run build-storybook`) on pull requests and pushes to `master`. Add tests alongside domain, event persistence/projections, MVC endpoints, UI workflows, and shared API contracts as those features are implemented.
 
+### Integration tests in CI
+
+CI runs the integration tests in three parts at the same time, each on a machine and a PostgreSQL of its own ([SPEC-88](../specifications/SPEC-88-faster-integration-tests.md)). A collection's trait in `DatabaseCollections.cs` names its part: `[Trait("Part", "1")]` or `[Trait("Part", "2")]`. Part 3 runs every other collection, so a new one is never left out. Move a collection to another part when the parts take clearly different times. On your computer, the normal command still runs everything; one part runs with its filter, for example `--filter-trait Part=1`.
+
+- A part that runs longer than 12 minutes is stopped and fails.
+- `.NET integration test comparison` compares the tests that ran in the parts with the tests in the project (`Backend/tests/integration-parts`), and fails when a test is missing or ran in two parts. Its summary page shows the time of each part, the ten slowest test classes and the number of tests.
+- `.NET integration tests` is the required check. It passes only when every part and the comparison passed.
+
 ## Coverage gates
 
 CI enforces two separate gates, specified in [SPEC-10](../specifications/SPEC-10-code-coverage.md):
@@ -80,13 +88,28 @@ The command fails when combined line coverage is below 80%. It writes the combin
 
 `npm run check` in `Frontend` runs the tests with coverage and fails when statement or line coverage is below 80%. Reports are written to `Frontend/coverage/`; CI uploads them as the `frontend-coverage` artifact.
 
+## Unit test or integration test
+
+A new rule gets unit tests, and only its wiring gets an integration test: one allowed and one refused case for each feature that uses the rule. Put the rule in the `Domain` or `Application` project, as a small class or function that gets its values as parameters, so that it can be tested without a database.
+
+| Group | What it checks | Where it is tested | Example |
+| --- | --- | --- | --- |
+| Rule | A calculation, a limit, a validation or a decision that needs no stored data | Unit test | `PlantingRulesTests`: how hard planting a story is |
+| Repeated | Something another test already proves | Nowhere else; do not add it | The same difficulty, checked again through the API |
+| Wiring | That a feature uses the rule | Integration test, one allowed and one refused case | `AdministratorSignInRateLimitTests.InvalidRateLimitSettingStopsTheServer`; `RateLimitSettingsTests` covers the other settings and values |
+| Database | Saving, reading back, queries, projections, locks and races | Integration test | `StorageRecordsTests.OnlyTheLatestRemovedIdsAreKept` |
+| Contract | Routes, rights, sign-in, error codes, cookies, rate limits and live updates | Integration test | `AdministratorSignInRateLimitTests.SignInOverTheLimitIsRefused` |
+
+Never replace Marten with a test double to make a unit test of something that needs it.
+
 ## Test design
 
 - Keep domain tests deterministic and fast; test observable behavior and game-rule boundaries, not implementation details.
 - Use xUnit.net v3 on Microsoft Testing Platform for .NET unit, integration, and backend contract tests. Keep frontend tests in the frontend's TypeScript-compatible Vitest suite.
 - Integration tests own their data and service lifetime. Use the dedicated `scifilarnetwork_tests` database from the local Compose service (or an isolated test container), keep test data isolated from development and production, and never depend on credentials, DNS, or machine-specific paths beyond the documented prerequisites.
 - Do not share mutable test state across concurrently executing tests. Avoid timing assumptions, public network calls, real external services, and order-dependent fixtures.
-- Database-backed tests share one test host. Do not start a second host with `WithWebHostBuilder` to change a setting: it takes seconds and starts a second projection daemon on the same database. Production reads its settings once at start-up and never reloads them; do not make it reload a setting only to suit a test. Instead the test changes the options object the production code holds, through a factory method such as `factory.LimitTo` or `factory.UseMissingTypst`, and the factory restores it before the next test. A rate limiter keeps each client's limit from that client's first request, so `factory.LimitTo` moves the test to new client addresses; a network sign-in limit set after a device has signed in does not apply to that device. Only tests of start-up itself, such as an invalid setting stopping the server, and tests that must register a health check or projection at start-up (the readiness masking probe, the failing probe projection) build their own host. The latter use `factory.HostOnItsOwnDatabaseAsync`, which gives the host its own emptied database so its projection daemon never shares the fixture's. `CommandLineTests` instead runs the built host as a process, because a test server never reaches the command line; it uses the fixture's database, because only a fixture empties what an earlier run left in one.
+- Database-backed tests share one test host. Do not start a second host with `WithWebHostBuilder` to change a setting: it takes seconds and starts a second projection daemon on the same database. Production reads its settings once at start-up and never reloads them; do not make it reload a setting only to suit a test. Instead the test changes the options object the production code holds, through a factory method such as `factory.LimitTo` or `factory.UseMissingTypst`, and the factory restores it before the next test. A rate limiter keeps each client's limit from that client's first request, so `factory.LimitTo` moves the test to new client addresses; a network sign-in limit set after a device has signed in does not apply to that device. Only tests of start-up itself, such as an invalid setting stopping the server, and tests that must register a health check or projection at start-up (the readiness masking probe, the failing probe projection) build their own host. The latter give the host its own emptied database, so its projection daemon never shares the fixture's: one test uses `factory.HostOnItsOwnDatabaseAsync`, and several tests with the same probes share a class fixture, such as `FailingProbesFactory`, that is reset before each test. `CommandLineTests` instead runs the built host as a process, because a test server never reaches the command line; it uses the fixture's database, because only a fixture empties what an earlier run left in one.
+- A test that only needs a state, such as a Storage with many removed files, gets it from the application services or from appended events, not from many requests. Append the events the product itself writes; never store documents by hand.
 - Each test sends its requests from its own loopback address (`factory.ClientAddress`), so rate limits filled by one test never refuse the next.
 - Tests that need only printed access codes get them with `AccessCardTestData.PrintCodeAsync`, which skips Typst; only tests of the printed PDF render it.
 - Exercise the persisted event source, optimistic concurrency, MVC behavior, and contracts at appropriate integration boundaries when those implementations exist. Projection rebuilds are Marten's guarantee and are not tested here (see [event-sourced domain](event-sourced-domain.md)).
