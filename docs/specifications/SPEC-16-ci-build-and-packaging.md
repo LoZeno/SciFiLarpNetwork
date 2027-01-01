@@ -4,7 +4,7 @@
 
 GitHub Actions builds, tests and packs the three applications for Windows and Linux on x64 and ARM64 and for macOS on ARM64. The approved runtime identifiers are `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`, and `osx-arm64`; 32-bit x86 and `osx-x64` are excluded by [SPEC-07](SPEC-07-cross-platform-support.md).
 
-> **Narrowed on 2027-01-01** (backlog grooming before Phase H). This row makes the archives of the first release candidate. The release itself is [SPEC-83](SPEC-83-versions-and-release-workflow.md), and the installers are [SPEC-84](SPEC-84-bundled-postgresql.md)–[SPEC-87](SPEC-87-installers-release.md). PostgreSQL is not in the archives.
+> **Narrowed on 2027-01-01** (backlog grooming before Phase H). This row makes the archives of the first release candidate and of every later release, also when there are installers. The release itself is [SPEC-83](SPEC-83-versions-and-release-workflow.md), and the installers are [SPEC-84](SPEC-84-bundled-postgresql.md)–[SPEC-87](SPEC-87-installers-release.md). PostgreSQL is not in the archives.
 
 ## Archives
 
