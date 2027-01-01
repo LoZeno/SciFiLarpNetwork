@@ -57,7 +57,7 @@ The GitHub Actions workflow runs the .NET tests, `npm run check`, the production
 CI runs the integration tests in three parts at the same time, each on a machine and a PostgreSQL of its own ([SPEC-88](../specifications/SPEC-88-faster-integration-tests.md)). A collection's trait in `DatabaseCollections.cs` names its part: `[Trait("Part", "1")]` or `[Trait("Part", "2")]`. Part 3 runs every other collection, so a new one is never left out. Move a collection to another part when the parts take clearly different times. On your computer, the normal command still runs everything; one part runs with its filter, for example `--filter-trait Part=1`.
 
 - A part that runs longer than 12 minutes is stopped and fails.
-- `.NET integration test comparison` compares the tests that ran in the parts with the tests in the project (`Backend/tests/integration-parts`), and fails when a test is missing or ran in two parts. Its summary page shows the time of each part, the ten slowest test classes and the number of tests.
+- `.NET integration test comparison` compares the tests that ran in the parts with the tests in the project (`Backend/tests/integration-parts`), and fails when a test is missing, was skipped or ran in two parts. An integration test can therefore not be skipped in CI. Its summary page shows the time of each part, the ten slowest test classes and the number of tests.
 - `.NET integration tests` is the required check. It passes only when every part and the comparison passed.
 
 ## Coverage gates
