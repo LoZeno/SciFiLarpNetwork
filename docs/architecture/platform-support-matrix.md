@@ -16,11 +16,28 @@ Here, **x86 means 32-bit Intel**, distinct from **x64**, which includes Intel/AM
 | Linux | ARM64 | Available | Tier 1 for Ubuntu 25.x and Debian 13; Tier 2 on older listed Ubuntu/Debian versions | Approved target; distro, display-library, product build, and smoke-test evidence remain pending |
 | macOS | x86 (32-bit) | No official .NET 10 macOS x86 distribution; the published Intel target is x64 | Not listed | Explicitly out of scope by user approval |
 | macOS | x64 | Available for Intel Macs | Tier 1 on macOS 26; Tier 2 on macOS 14/15 | Dropped by user approval on 2026-12-12 |
-| macOS | ARM64 | Available for Apple silicon | Tier 1 on macOS 26; Tier 2 on macOS 14/15 | Approved target; product release build and smoke test remain pending |
+| macOS | ARM64 | Available for Apple silicon | Tier 1 on macOS 26; Tier 2 on macOS 14/15; Tier 3 on macOS 13 and earlier | Approved target; product release build and smoke test remain pending |
 
 Approval resolves the 32-bit scope conflict and establishes the framework-level target matrix; it does not mean all targets have already been built, published, or smoke-tested. Product-level verification for all five RIDs, including native dependencies, packaging, database setup, and runtime behavior, is a release gate in the later Avalonia, deployment, and CI steps. Do not claim a target as shipped support before that evidence exists.
 
 The CI job `card-printing-platforms` runs the character card API tests on a GitHub-hosted runner for each of the five RIDs (`ubuntu-latest`, `ubuntu-24.04-arm`, `windows-latest`, `windows-11-arm`, `macos-latest`). It checks that the bundled Typst downloads, runs, and renders cards on each target with PostgreSQL. It is backend evidence for one feature, not the full release smoke test.
+
+## Lowest accepted versions
+
+Decided on 2027-01-01 in [SPEC-07](../specifications/SPEC-07-cross-platform-support.md). Both upstream lists were read that day. "Warning" means that the installer and the release page warn about the version.
+
+| System | Architectures | .NET 10 list | Avalonia list | Accepted |
+|---|---|---|---|---|
+| Windows 11 24H2 | x64, ARM64 | Listed | Tier 1 | Yes; warning on Home and Pro, which get no more security updates |
+| Windows 10 22H2 | x64 | Enterprise and IoT editions only | Tier 2 | Warning |
+| macOS 15 | ARM64 | Listed | Tier 2 | Yes |
+| macOS 14 | ARM64 | Not listed | Tier 2 | Warning |
+| macOS 13 | ARM64 | Not listed | Tier 3: faults are fixed only for paying customers | Warning |
+| Ubuntu 24.04 LTS | x64, ARM64 | Listed | Tier 2 | Yes |
+| Ubuntu 26.04 LTS | x64, ARM64 | Listed | Not named; the list ends at 25.x, and it counts what it does not name as Tier 3 | Yes, on this project's own tests |
+| Debian 13 | x64, ARM64 | Listed | Tier 1 | Yes |
+
+These are decisions, not evidence: no release has been tried on any of them yet.
 
 ## Upstream evidence reviewed
 

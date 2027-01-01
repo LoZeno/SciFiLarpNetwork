@@ -30,8 +30,9 @@ The options are alternatives, not prerequisites for each other. The operator cho
 
 ## Scripts
 
-- Scripts for both options cover set-up, issuing, renewing, showing status and expiry, and making the host use the new certificate. They print the root certificate's fingerprints in every form that the devices of [SPEC-82](SPEC-82-certificate-page.md) show, SHA-256 always among them.
+- Scripts for both options cover set-up, issuing, renewing, showing status and expiry, and making the host use the new certificate. They print the root certificate's fingerprints in every form that the devices of [SPEC-82](SPEC-82-certificate-page.md) show, SHA-256 always among them. SPEC-82 comes later and adds any form it finds missing.
 - Windows uses PowerShell scripts that run on the PowerShell included in Windows. Linux and macOS use shell scripts. The documentation gives the exact command that runs a PowerShell script for that one process, because Windows does not run script files by default. Both have the same names and options, and can run without questions, because the installer calls them ([SPEC-85](SPEC-85-installer-engine.md)).
+- The scripts usually run with administrator rights, while the backend and the web client host run as another user with another default data folder ([SPEC-18](SPEC-18-self-hosted-deployment.md)). They therefore accept `SCIFILARP_DATA_FOLDER` and the same data folder option as the programs, and the name of the user who runs the program. They ask for what is missing, or stop and name it when they run without questions. They show the folder and the user before they change anything. The program's user can still read and change the settings file afterwards, and can read the key.
 - The scripts never take a password or other secret as an argument, because other users of the computer can see the arguments of running programs. They take it from a hidden question, from standard input, or from a file only administrators can read. They pass it to `step` and the Let's Encrypt tool in the same way.
 - `step` ships with the release, so nothing is downloaded at the venue. Its licence is in the notices file ([SPEC-59](SPEC-59-licences-of-shipped-packages.md)).
 - The tool for Let's Encrypt with DNS-01 is chosen in this row, runs on the oldest systems of [SPEC-07](SPEC-07-cross-platform-support.md), with its licence, platforms and DNS providers recorded. It ships with the release like `step`, and its licence is in the notices file too.
@@ -48,6 +49,7 @@ The options are alternatives, not prerequisites for each other. The operator cho
 
 - On every supported platform, either option gives an HTTPS address that the web client, device registration and camera scanning work on.
 - Scripts are safe to rerun, report errors a person can act on, and never print or commit private keys, DNS API tokens or passwords. Rerunning never replaces an existing root without a clear confirmation.
+- Run with administrator rights, the scripts make a program that runs as an ordinary user from an unpacked archive use the new certificate, also after a renewal.
 - The venue option works from start to finish without internet access.
 - The Let's Encrypt option supports DNS-01 for a private venue host, explains the requirement for an association-controlled public domain and internet/DNS-provider access while issuing or renewing, and documents HTTP-01's public reachability constraints if offered. It does not depend on internet access during the event itself.
 - Certificate names match the URL used by clients. Certificate validation is never turned off, and users are never asked to click through browser warnings.
@@ -57,6 +59,7 @@ The options are alternatives, not prerequisites for each other. The operator cho
 
 ## Verification
 
+- A test runs the scripts with administrator rights for a host of an ordinary user, with the data folder and the user given and with each left out.
 - Tests cover the warning with a certificate close to its end, on one computer and on two, with a renewal that fails, and with a report from a computer that is not listed. A client cannot send a report through a listed host. An administrator connected directly to a backend that has just restarted sees the warning with no player call made.
 - Tests cover the start of the warning for a venue certificate and for Let's Encrypt certificates of 90, 64 and 45 days.
 - Tests or scripted checks cover the generated settings, the names and dates in the certificate, renewal, a changed address, a name added later, a second computer, a root brought to a new computer, a name outside the root's limit, a missing or wrong root key, a rerun, the rights on the private keys after each issue, import and renewal, the arguments of the programs started, trust by a client and work without internet, on each platform.

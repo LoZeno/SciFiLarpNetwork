@@ -19,7 +19,7 @@ Requested by the user on 2027-01-01. The separate program was approved the same 
 - It forwards `/api` and everything below it, including WebSocket connections. It forwards nothing else: the backend's `/openapi` and `/health` stay private to the backend.
 - The backend's address is a setting, `Backend:BaseUrl`, `http://localhost:5080` by default. A backend on another computer must use `https`, with a certificate the host trusts; certificate checks are never turned off.
 - Port 5080 is also the default in the published backend's settings and in the published Management application's first values. Port 5000 is not used, because the AirPlay Receiver of macOS usually holds it. `Development` stays on 5000.
-- The backend can listen for HTTPS itself, with certificate files named in its settings and made by the scripts of [SPEC-23](SPEC-23-venue-https-certificates.md). Only a web client on another computer needs this.
+- The backend can listen for HTTPS itself, with certificate files named in its settings and made by the scripts of [SPEC-23](SPEC-23-venue-https-certificates.md). Only a web client on another computer needs this. It then answers over HTTPS only, on the same port, also for programs on its own computer, which must use an address its certificate names.
 - When the backend cannot be reached, API calls answer with an error the web client already shows as "server not reachable".
 - The Management application may use the web client host's address as its API address, so a venue server needs only one open port.
 - The host sets no request size limit of its own on forwarded calls: the backend's limits decide. ASP.NET Core's default of about 28.6 MB would otherwise refuse videos the backend accepts (100 MB).

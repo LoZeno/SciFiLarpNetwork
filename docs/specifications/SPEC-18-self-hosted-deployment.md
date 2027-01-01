@@ -15,7 +15,7 @@ An operator can run the web client, the backend and the database on a normal com
 - An update replaces program folders only. Nothing the operator or the applications write is kept in them.
 - The backend and the web client host have a **data folder**, a setting whose default outside `Development` is a folder of the current user's local application data. An installer sets its own. The media folder, the settings and the log files are in it by default; `Media:RootPath` still overrides the media folder.
 - Another data folder is named outside both the program folder and the data folder itself: with the environment variable `SCIFILARP_DATA_FOLDER`, or with the option `--data-folder`, which wins. A packaged settings file cannot name it, because an update replaces that file.
-- The default depends on the user who runs the program. Commands such as `db-apply` and `--bootstrap-admin` must therefore use the running backend's data folder, and accept the same variable and option. The option is not passed on to Marten's command line. Every program and command says at its start which data folder it uses.
+- The default depends on the user who runs the program. Commands such as `db-apply` and `--bootstrap-admin`, and the certificate scripts of [SPEC-23](SPEC-23-venue-https-certificates.md), must therefore use the running backend's data folder, and accept the same variable and option. The option is not passed on to Marten's command line. Every program and command says at its start which data folder it uses.
 - Each program has its own subfolder in the data folder, `backend` and `web-client`, with its own settings file (`settings.json`) and logs. The backend's media folder is in `backend`. Both programs can therefore use the same data folder.
 - The settings file is read after the packaged settings and before environment variables, so an operator's settings survive an update. Each archive includes a commented example for its own program: the connection string, `EventStore:SchemaChanges`, address and port for the backend, and, marked as needed only with the web client on another computer, its certificate files and `ForwardedHeaders:TrustedProxies`; the backend's address, its own addresses, ports and certificate files for the web client host.
 - The web client host never reads the backend's file, which holds the database password.
@@ -58,7 +58,7 @@ When a step fails, the operator puts back the database, the media folder and the
 - `db-apply` changes tables. It does not change read models that are already stored, so a release that changes what a projection stores must bring them up to date.
 - Such a release does one of two things: it carries a start-up step that fills in the old records, as `DeviceRegistrationBackfill` does, or it names the projections to rebuild. A file in the backend's archive lists those projections by version, so an update that skips versions rebuilds them all.
 - They are rebuilt after `db-apply` and before the backend starts, with the command and the database user recorded in [SPEC-80](SPEC-80-production-schema-changes.md). The update steps for the archives name the command.
-- From the second release on, CI updates a database made by the release before, and compares the stored read models with freshly rebuilt ones. A difference fails the run, so a forgotten rebuild is found before the release.
+- This row adds a check that compares the stored read models of an updated database with freshly rebuilt ones, and names every difference. A test proves it with a projection changed on purpose. No earlier release exists yet, so [SPEC-87](SPEC-87-installers-release.md) makes CI run it on a database of the release before. For a release made before that row is done, a maintainer runs the check by hand.
 
 ## Backup and restore
 
@@ -74,7 +74,7 @@ When a step fails, the operator puts back the database, the media folder and the
 - Addresses, ports, data folder, media folder and credentials change without rebuilding.
 - The Management application saves its settings when its program folder is read-only.
 - Everything starts and runs without internet access ([SPEC-21](SPEC-21-offline-intranet-operation.md)) and without public DNS or public certificate services.
-- The result is tested on each platform of [SPEC-07](SPEC-07-cross-platform-support.md) through SPEC-16.
+- CI starts the published programs from their folders on each platform of [SPEC-07](SPEC-07-cross-platform-support.md). [SPEC-16](SPEC-16-ci-build-and-packaging.md) repeats this with the archives, and on each Linux distribution version.
 
 ## Verification
 

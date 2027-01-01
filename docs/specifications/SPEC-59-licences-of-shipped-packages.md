@@ -20,7 +20,8 @@ The project's own licence, GPL-3.0-or-later, and the About page ([WEBFORM-37](le
 
 ## Acceptance criteria
 
-- Each archive of [SPEC-16](SPEC-16-ci-build-and-packaging.md), and later each installer of [SPEC-87](SPEC-87-installers-release.md) and image of [SPEC-19](SPEC-19-container-deployment.md), includes a notices file with the name, version, licence and full licence text of every package it ships.
+- The published output of each application includes a notices file with the name, version, licence and full licence text of every package it ships. This row is ticked on that output.
+- The same file is later in each archive of [SPEC-16](SPEC-16-ci-build-and-packaging.md), each installer of [SPEC-87](SPEC-87-installers-release.md) and each image of [SPEC-19](SPEC-19-container-deployment.md). Those rows check it.
 - The file is made from the packages that were really restored for that release, not kept by hand.
 - The build fails, naming the package, when a shipped package has no licence text or a licence nobody has approved for the project.
 - The file can be read with no internet access ([SPEC-21](SPEC-21-offline-intranet-operation.md)).
@@ -28,5 +29,5 @@ The project's own licence, GPL-3.0-or-later, and the About page ([WEBFORM-37](le
 
 ## Verification
 
-- A test or CI step compares the notices file with the packages in the release files: Jint and Acornima are in the Management application's, and React is in the web client's.
+- A test or CI step compares the notices file with the packages in the published output: Jint and Acornima are in the Management application's, and React is in the web client's.
 - The packaging rows (SPEC-16, SPEC-87 and SPEC-19) check that each of their files holds it.
