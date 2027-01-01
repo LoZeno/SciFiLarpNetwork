@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Marten;
 using SciFiLarpNetwork.Backend.Application.Storages;
+using SciFiLarpNetwork.Backend.Domain.Events.StorageEvents;
 using SciFiLarpNetwork.Backend.Domain.Storages;
 using SciFiLarpNetwork.Backend.Infrastructure.ClientRequests.ClientRequestDocuments;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
@@ -49,15 +50,12 @@ public sealed class StorageRecordsTests(AdministratorAuthenticationFactory facto
     public async Task OnlyTheLatestRemovedIdsAreKept()
     {
         var owner = await data.OwnerAsync();
-        var removed = new List<Guid>();
-        for (var index = 0; index < StorageRules.RemovedIdsKept + 1; index++)
-        {
-            var file = await data.FileAsync(owner);
-            await data.Commands.RemoveAsync(owner, StorageAction.RemoveFile, Guid.NewGuid(), file.ItemId, file.Version, Token);
-            removed.Add(file.ItemId);
-        }
+        var first = await data.FileAsync(owner);
+        await data.Commands.RemoveAsync(owner, StorageAction.RemoveFile, Guid.NewGuid(), first.ItemId, first.Version, Token);
 
-        Assert.Equal(removed[1..], (await data.StoredAsync(owner))!.RemovedFileIds);
+        var later = await AppendRemovedFilesAsync(owner, StorageRules.RemovedIdsKept);
+
+        Assert.Equal(later, (await data.StoredAsync(owner))!.RemovedFileIds);
     }
 
     [Fact]
@@ -85,5 +83,20 @@ public sealed class StorageRecordsTests(AdministratorAuthenticationFactory facto
         var saved = await query.Query<ClientRequestDocument>().ToListAsync(Token);
 
         Assert.Equal((3, false), (saved.Count, saved.Any(request => JsonSerializer.Serialize(request).Contains("Secret", StringComparison.OrdinalIgnoreCase))));
+    }
+
+    /// <summary>Appends what adding and removing each file records, in one save instead of two requests a file.</summary>
+    private async Task<Guid[]> AppendRemovedFilesAsync(StorageOwner owner, int count)
+    {
+        var streamId = StorageRules.StreamId(owner.CharacterId, owner.NetworkId);
+        Guid[] files = [.. Enumerable.Range(0, count).Select(_ => Guid.NewGuid())];
+        await using var session = data.Store.LightweightSession();
+        session.Events.Append(streamId, files.SelectMany(fileId => new object[]
+        {
+            new StorageFileAdded(streamId, fileId, null, "Memo", "MEMO", "Run.", [], null, DateTimeOffset.UtcNow),
+            new StorageFileRemoved(streamId, fileId, DateTimeOffset.UtcNow)
+        }));
+        await session.SaveChangesAsync(Token);
+        return files;
     }
 }
