@@ -8,7 +8,7 @@ Requested by the user on 2027-01-01. The user chose an own installer over the Wi
 
 ## Platforms
 
-The five platforms of [SPEC-07](SPEC-07-cross-platform-support.md). On Linux: the Ubuntu and Debian versions listed there. Fedora comes later. On another distribution, or an older version of Windows or macOS than listed there, the engine stops before changing anything and names the supported ones. On another Linux distribution it also points to the archives of [SPEC-16](SPEC-16-ci-build-and-packaging.md).
+The five platforms of [SPEC-07](SPEC-07-cross-platform-support.md). On Linux: the Ubuntu and Debian versions listed there. Fedora comes later. On another distribution, or an older version of Windows or macOS than listed there, the engine stops before changing anything and names the supported ones. On Windows 10 it goes on after a warning that the system gets no more security updates by default. On another Linux distribution it also points to the archives of [SPEC-16](SPEC-16-ci-build-and-packaging.md).
 
 ## Typical set-ups
 

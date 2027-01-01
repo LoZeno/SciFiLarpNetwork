@@ -12,7 +12,7 @@ Known on 2027-01-01: EDB offers PostgreSQL 18 files only for Windows x64 and mac
 
 | Platform | To find out |
 | --- | --- |
-| `win-x64` | The EDB files work without their installer. |
+| `win-x64` | The EDB files work without their installer, on Windows 11 and on Windows 10 22H2. |
 | `win-arm64` | The x64 files run reliably as a service under Windows' emulation. |
 | `osx-arm64` | The EDB files run natively on Apple silicon. |
 | `linux-x64`, `linux-arm64` | Which source works offline on Ubuntu and Debian: bundled distribution packages or a build of our own. |

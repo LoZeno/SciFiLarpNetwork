@@ -6,7 +6,12 @@ The backend, web client, and Avalonia application must support Windows and Linux
 
 On Linux, the supported distributions are Ubuntu and Debian (user decision of 2027-01-01): Ubuntu 24.04 LTS and 26.04 LTS, and Debian 13. .NET 10 lists them as supported (checked on 2027-01-01), and the list is checked again before each release. Fedora is wanted later and is listed under the future work of [SPEC-22](SPEC-22-implementation-order.md).
 
-The lowest supported versions of the other systems are **Windows 11 24H2** and **macOS 15**, proposed on 2027-01-01 for the user to confirm. Both are the oldest that .NET 10 lists for ordinary computers (checked the same day), and the list is checked again before each release. GitHub's x64 Windows machines run Windows Server, so the evidence for Windows 11 on x64 comes from a trial by hand.
+The lowest supported versions of the other systems:
+
+- **Windows 11 24H2**, on x64 and ARM64, and **macOS 15**. Both are the oldest that .NET 10 lists for ordinary computers (checked on 2027-01-01), and the list is checked again before each release.
+- **Windows 10 22H2, on x64 only** (asked for by the user on 2027-01-01). Microsoft no longer updates its Home and Pro editions, so .NET 10 lists only Enterprise and IoT editions of Windows 10. The programs are expected to run there, and a trial by hand before each release shows whether they do. The documentation says that Windows 10 gets no more security updates by default. When a later .NET or PostgreSQL stops running there, the user decides what happens. Windows 10 on ARM64 is not supported, because it cannot run the x64 files of PostgreSQL.
+
+GitHub's x64 Windows machines run Windows Server, so the evidence for Windows 11 on x64 and for Windows 10 comes from trials by hand.
 
 ## Acceptance criteria
 
