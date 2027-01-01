@@ -124,8 +124,10 @@ At the end of the first step the engine names the step still to do on the other 
 ## Backing up and restoring
 
 - **Back up** saves the database and the media folder in a folder the user chooses, such as one on another disk. It uses the same steps as the backup of an update, and the product's own PostgreSQL tools, port and passwords. The user needs to know none of them. Such backups are never removed by the engine.
+- **Back up** and **Restore** stop the web client host and the backend, so that the database and the media files fit together. The plan says that players are cut off until the end, before the user accepts it. The services always start again, also after a failure. With the web client on another computer, only the backend stops, and players see "server not reachable" meanwhile.
 - The engine reminds the user to keep a copy away from this computer, and says that a backup holds secret game content. It limits the rights of the files where the disk allows it, and says so when it does not.
-- **Restore** puts such a backup, or one of an update, in place of the present data, after a second confirmation. It first backs up the present data. It also works on a new computer after a fresh installation, which keeps its own passwords, settings and certificates.
+- **Restore** puts such a backup, or one of an update, in place of the present data, after a second confirmation. It first backs up the present data. It also works on a new computer after a fresh installation, which keeps its own PostgreSQL passwords, settings and certificates.
+- **Restore** also brings back the administrator accounts of the backup, and removes the present ones, such as the one just made by a fresh installation. The confirmation and the last page say so. At the end the engine offers to recover an account whose password is forgotten. It uses the backend's `--recover-admin` through the private channel described under Installing.
 - A backup names the version that made it. One of a newer version is refused. For one of an older version, the data steps of Updating follow.
 - The venue's root key and its password are not in the backup. The engine says so, and points to the steps of SPEC-23 for keeping them.
 
@@ -182,6 +184,7 @@ At the end of the first step the engine names the step still to do on the other 
 - Renewing with Let's Encrypt is tried against its staging service.
 - A test uninstalls with the default choices, installs again and runs `db-apply` on the kept database, with the product's own PostgreSQL server and with one that was already there.
 - Changing from a venue certificate to Let's Encrypt and back is tried, also against the staging service.
-- A test backs up an installed system, restores it into a fresh installation, and compares the data. It is repeated with a backup of an older version and with one of a newer version.
+- A test backs up an installed system, restores it into a fresh installation, and compares the data. It is repeated with a backup of an older version and with one of a newer version. It signs in with an account of the backup, and recovers one.
+- A test makes a backup and a restore fail, and finds the services running again and the data as before.
 - CI runs install, update, back up, restore, repair and uninstall with the command line on a runner of each platform, and on each Linux distribution version of SPEC-07 (a virtual machine, or a container with systemd), and a forced failure at each step on at least one.
 - Firewall, service and file rights, those of the backups and private keys among them, are checked on the real system, not only in the plan.
