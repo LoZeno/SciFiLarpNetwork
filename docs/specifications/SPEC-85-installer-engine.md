@@ -30,7 +30,7 @@ The five platforms of [SPEC-07](SPEC-07-cross-platform-support.md). On Linux: Ub
 ## Passwords
 
 - The running backend's connection string is in its settings file, readable only by the backend's user and administrators.
-- The maintenance and superuser passwords are in a separate file that only administrators (Windows) or root (Linux, macOS) can read. The services' user cannot read it. They are not kept in environment variables or the Windows registry, which more programs can read.
+- The maintenance and superuser passwords, and the DNS credentials for Let's Encrypt, are in a separate file that only administrators (Windows) or root (Linux, macOS) can read. The services' user cannot read it. They are not kept in environment variables or the Windows registry, which more programs can read.
 - No password appears in the log, the plan or the installation record.
 
 ## Addresses
@@ -39,11 +39,14 @@ The five platforms of [SPEC-07](SPEC-07-cross-platform-support.md). On Linux: Ub
 - On one computer the web client host reaches the backend through `localhost`. The LAN address is used for the certificate and for the address shown to players.
 - Without the backend on the same computer, the engine asks for the main server's address, checks that it answers and that its version matches, and writes it in the settings. With a venue certificate, the trust step under Certificates comes before this check.
 - **Change address** is a separate action, for a venue with other addresses. It issues a new server certificate and updates the settings. The root certificate stays, so devices keep their trust.
-- **Renew certificate** is a separate action too. Both actions ask for the location and password of the root's private key, which may be in offline storage, and check them before the first change. Without the key they stop, and never make a new root.
+- **Renew certificate** is a separate action too.
+- With a venue certificate, both actions ask for the location and password of the root's private key, which may be in offline storage, and check them before the first change. Without the key they stop, and never make a new root.
+- With Let's Encrypt there is no root key. **Renew certificate** runs the renewal script of SPEC-23. **Change address** keeps the certificate, updates the settings, and reminds the user to point the venue's DNS name at the new address.
 
 ## Certificates
 
 - The engine runs the scripts of [SPEC-23](SPEC-23-venue-https-certificates.md) with the user's answers.
+- With Let's Encrypt it also sets up a daily task that renews the certificate when it is due and the internet can be reached. Without internet the task ends quietly, and the product's expiry warning still applies. The DNS provider's credentials are kept in the administrators-only file described under Passwords. A venue certificate is not renewed by itself, because its root key may be offline.
 - A computer with only the Management application must trust the main server's root certificate, in this order:
   1. the engine fetches the root certificate from the page of [SPEC-82](SPEC-82-certificate-page.md) and shows its fingerprint;
   2. the user confirms that it matches the one on the main server. The command line takes the expected fingerprint as an option, and stops when it differs or is missing;
@@ -60,7 +63,19 @@ The certificate page is part of the web client, so it cannot help the computer w
 3. It exports the file of SPEC-23, protected with a password the user chooses, and shows the backend's address to use.
 4. On the web client's computer, the engine imports the file, trusts the root, checks the backend and its version, and sets up the web client host.
 
-**Change address** on either computer updates the trusted proxy and the certificates, and makes a new file when the other computer needs one. With Let's Encrypt the file is not needed, but the trusted proxy still is.
+With Let's Encrypt the file is not needed, but the trusted proxy still is.
+
+An engine changes only its own computer, so **Change address** takes a step on each, the backend's computer first:
+
+| What moved | On the backend's computer | Then on the web client's computer |
+| --- | --- | --- |
+| The web client | Update the trusted proxy and the firewall rule, sign the web client's new certificate, export a new file | Import the file |
+| The backend | Sign the backend's new certificate | Update `Backend:BaseUrl`, and check that the backend answers |
+| Both | Both steps above, in one run | Import the file, update `Backend:BaseUrl`, and check that the backend answers |
+
+With Let's Encrypt the certificates and the file are left out of these steps; the settings, the firewall rule and the DNS names still change.
+
+At the end of the first step the engine names the step still to do on the other computer. Started on the web client's computer first, it says that the backend's computer comes first. Game Master computers then get the new server address with **Change address** too.
 
 ## Firewall
 
@@ -74,11 +89,14 @@ The certificate page is part of the web client, so it cannot help the computer w
 - It refuses to replace a newer version with an older one.
 - It stops the services, backs up the database and the media folder, replaces the programs, runs `db-apply` and starts the services. When this fails, it puts back the programs and the backup.
 - Settings and data are kept.
+- With several computers, the backend's is updated first, then the web client's, then the Game Master computers. When the backend's update ends, the engine reminds the user of the others.
+- Before it updates a computer without the backend, the engine reads the backend's version from its public `/api/v1/about`. When the backend is older than the installer, it stops and asks to update the backend first. When the backend cannot be reached, it warns and lets the user decide.
+- Until all are updated, a computer with another version says so: the web client already warns on its About page, and this row makes the Management application warn when it connects.
 
 ## Uninstalling
 
 - It is offered by the installer itself and in the system's usual place: the list of installed apps on Windows, and a documented command or program on Linux and macOS.
-- The user chooses which applications to remove. Services, firewall rules and programs are removed with them.
+- The user chooses which applications to remove. Services, scheduled tasks, firewall rules and programs are removed with them.
 - The database, media, settings, backups and certificates stay unless the user ticks their removal and confirms it a second time.
 - The product's own PostgreSQL server is removed only together with the database. A server that was already there is never removed, and the product's database on it only on request.
 - It offers to remove the root certificate from the computer's trusted list.
@@ -88,7 +106,7 @@ The certificate page is part of the web client, so it cannot help the computer w
 - Each set-up above installs, updates and uninstalls on every supported platform with no internet access.
 - After installing everything on one computer, the web client opens from another computer after the steps of SPEC-82, with nothing else to configure.
 - With the web client on its own computer, players behind it have separate rate limits, and API calls work without any setting made by hand.
-- Changing the address without the root's key changes nothing and says what is missing.
+- With a venue certificate, changing the address without the root's key changes nothing and says what is missing.
 - A failure at any step leaves the computer as it was before the run.
 - Installing twice changes nothing the second time.
 - The command line can do everything the window can, and reports success or failure with its exit code.
@@ -98,6 +116,7 @@ The certificate page is part of the web client, so it cannot help the computer w
 
 - Unit tests cover the plan for every set-up, update and removal.
 - Tests cover a wrong and a missing fingerprint, a missing root key, and importing a file with a wrong password.
-- The set-up with separate computers is tried with two machines or containers on one network.
+- The set-up with separate computers is tried with two machines or containers on one network: installing, updating in both orders, and changing the address of each.
+- Renewing with Let's Encrypt is tried against its staging service.
 - CI runs install, update and uninstall with the command line on a runner of each platform, and a forced failure at each step on at least one.
 - Firewall, service and file rights are checked on the real system, not only in the plan.

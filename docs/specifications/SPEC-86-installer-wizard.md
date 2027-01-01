@@ -27,7 +27,7 @@ Steps that do not apply are skipped.
 7. **Administrator**: name and password of the first administrator account.
 8. **Summary**: everything that will change, including services, ports and folders.
 9. **Progress**: the current step, and a log that can be opened and saved.
-10. **Done**: the web client's address with its QR code, the certificate page's address, the certificate's fingerprint, the file for the web client's computer when it is a separate one, and buttons to open the applications.
+10. **Done**: the web client's address with its QR code, the certificate page's address, the certificate's fingerprint, the file for the web client's computer when it is a separate one, what is still to do on other computers, and buttons to open the applications.
 
 - **Back** keeps what was typed. **Cancel** during the work undoes this run, after a question.
 - An error says what happened and what to do next, and offers **Retry** when that makes sense.

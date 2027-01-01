@@ -16,7 +16,7 @@ Requested by the user on 2027-01-01. The separate program was approved the same 
 
 - A .NET 10 ASP.NET Core program, under `Frontend/host`, serves the built web client and forwards API calls to the backend. YARP is the proposed forwarding package; its licence and platforms are checked before it is added.
 - It serves the built files, and answers page addresses such as `/about` with the web client's start page. A missing file with an extension answers 404. Files with a content hash in their name are cached; the start page is not.
-- It forwards `/api` and everything below it, including WebSocket connections, and keeps the browser's `Host` header. It forwards nothing else: the backend's `/openapi` and `/health` stay private to the backend.
+- It forwards `/api` and everything below it, including WebSocket connections. It forwards nothing else: the backend's `/openapi` and `/health` stay private to the backend.
 - The backend's address is a setting, `Backend:BaseUrl`, `http://localhost:5000` by default. A backend on another computer must use `https`, with a certificate the host trusts; certificate checks are never turned off.
 - When the backend cannot be reached, API calls answer with an error the web client already shows as "server not reachable".
 - The Management application may use the web client host's address as its API address, so a venue server needs only one open port.
@@ -24,9 +24,10 @@ Requested by the user on 2027-01-01. The separate program was approved the same 
 
 ## Forwarded addresses
 
-- The host sets the client's address and scheme in the forwarded headers itself, and drops any the client sent.
+- The host sets the client's address, the scheme and the browser's host name in the forwarded headers itself (`X-Forwarded-For`, `X-Forwarded-Proto` and `X-Forwarded-Host`), and drops any the client sent.
+- The `Host` header of a forwarded call is the backend's own name. .NET checks the backend's certificate against that header, so keeping the browser's would make HTTPS to a backend on another computer fail.
 - The backend accepts forwarded headers only from the proxies listed in `ForwardedHeaders:TrustedProxies`. The default is the local computer only. A web client host on another computer must be added to the list.
-- With a trusted proxy, rate limits, warnings in the log and the administrators' HTTPS check use the real client address and scheme.
+- With a trusted proxy, rate limits, warnings in the log and the administrators' HTTPS check use the real client address and scheme. The device cookie's check against other sites (`DeviceCookieCsrfMiddleware`) and the links in API answers use the browser's host name.
 
 ## Listening addresses
 
@@ -50,5 +51,6 @@ Requested by the user on 2027-01-01. The separate program was approved the same 
 ## Verification
 
 - Tests start the host with a stand-in backend and cover files, page addresses, missing files, forwarding, large uploads, WebSockets, a backend that is down and the allowed paths.
-- Integration tests cover the trusted and untrusted proxy cases in the backend.
+- A test forwards calls and a WebSocket connection to an HTTPS backend whose certificate names only its own address.
+- Integration tests cover the trusted and untrusted proxy cases in the backend, including the device cookie's check with a forwarded host name.
 - `docs/architecture` describes the host, and [administrator authentication](../architecture/administrator-authentication.md) no longer says that forwarded headers are unsupported.

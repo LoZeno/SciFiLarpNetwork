@@ -29,7 +29,7 @@ Versions follow semantic versioning. A release candidate is written `1.0.0-rc.1`
 - `release:rc` also combines with `release:minor` and `release:patch`. Without a size label it needs a base version that is already a release candidate.
 - Any other combination fails the check, with a message that lists the valid ones.
 - The workflow commits the new version to the pull request's branch. Removing the labels puts the base version back. Without a release label a pull request changes no version.
-- When the version on `master` changes, the workflow works out the version of every open labelled pull request again. Two pull requests labelled `release:patch` on `1.0.0` then become `1.0.1` and `1.0.2`, instead of both becoming `1.0.1`.
+- When the version on `master` changes, the workflow works out the version of every open labelled pull request again. Two pull requests labelled `release:patch` on `1.0.0` then become `1.0.1` and `1.0.2`, instead of both becoming `1.0.1`. It first merges `master` into the branch, taking `master`'s version line, and then commits the new version; otherwise the two changes to that line would conflict. When other files conflict, it leaves the branch as it is and says so on the pull request.
 - A push made by a workflow starts no other workflow, so this one starts the checks on the version commit itself. `ci.yml` needs a manual trigger for that.
 
 ## Release on merge
@@ -57,5 +57,5 @@ Versions follow semantic versioning. A release candidate is written `1.0.0-rc.1`
 ## Verification
 
 - Unit tests cover the version script: the table, removed labels, invalid combinations and invalid base versions.
-- The workflow is tried on a fork or a scratch repository before the first real release, including a failed release that a later pull request fixes, and two labelled pull requests open together. The handoff links the runs.
+- The workflow is tried on a fork or a scratch repository before the first real release, including a failed release that a later pull request fixes, and two labelled pull requests open together, where the second can be merged without editing anything by hand. The handoff links the runs.
 - The README explains to maintainers how to make a release.
