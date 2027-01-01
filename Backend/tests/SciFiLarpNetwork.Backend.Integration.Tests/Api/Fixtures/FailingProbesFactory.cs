@@ -20,7 +20,7 @@ public sealed class FailingProbesFactory : WebApplicationFactory<Program>, IAsyn
 
     public ProbeSubscription Subscription { get; } = new();
 
-    public async ValueTask InitializeAsync() => await database.EnsureCreatedAsync();
+    public async ValueTask InitializeAsync() => await database.CreateOrEmptyAsync();
 
     /// <summary>Makes both probes fail again and empties the database, with the failures the last test left.</summary>
     public async Task ResetAsync()

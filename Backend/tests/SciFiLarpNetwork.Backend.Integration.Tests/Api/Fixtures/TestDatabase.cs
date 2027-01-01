@@ -5,7 +5,7 @@ namespace SciFiLarpNetwork.Backend.Tests.Integration.Api.Fixtures;
 /// <summary>
 /// The PostgreSQL database of one test host. Each test host gets its own, so test collections run side by side
 /// without sharing data or projection daemons. A database is named after the base test database and a number, is
-/// created when missing, and is kept for the next run, which empties it first.
+/// created when missing, and is kept for the next run, which empties it before its host starts.
 /// </summary>
 public sealed class TestDatabase
 {
@@ -51,8 +51,13 @@ public sealed class TestDatabase
     /// </summary>
     private static readonly int MaxConnections = Math.Clamp(ConnectionBudget / (ParallelCollections + ExtraHosts), 3, 6);
 
-    /// <remarks>Creations run one at a time, because PostgreSQL refuses to copy its template database for two at once.</remarks>
-    public async Task EnsureCreatedAsync()
+    /// <summary>Leaves the database without data, also when a past run left some. Call it before the host starts.</summary>
+    /// <remarks>
+    /// A server that starts ends the breaches and challenges that are over. With those of a past run it would do so while
+    /// the fixture empties the same tables, and PostgreSQL then stops one of the two (40P01). One database is handled at a
+    /// time, because PostgreSQL refuses to copy its template database for two at once.
+    /// </remarks>
+    public async Task CreateOrEmptyAsync()
     {
         var name = new NpgsqlConnectionStringBuilder(ConnectionString).Database!;
         await Creating.WaitAsync();
@@ -69,10 +74,31 @@ public sealed class TestDatabase
                 await using var create = new NpgsqlCommand($"CREATE DATABASE \"{name}\"", connection); // NOSONAR S2077: the name is built from the configured test database and a number
                 await create.ExecuteNonQueryAsync();
             }
+            else
+            {
+                await EmptyAsync();
+            }
         }
         finally
         {
             Creating.Release();
         }
+    }
+
+    private async Task EmptyAsync()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString);
+        await connection.OpenAsync();
+        await using var empty = new NpgsqlCommand(
+            """
+            DO $$
+            DECLARE tables text;
+            BEGIN
+                SELECT string_agg(format('%I.%I', schemaname, tablename), ', ') INTO tables
+                FROM pg_tables WHERE schemaname = 'public';
+                IF tables IS NOT NULL THEN EXECUTE 'TRUNCATE ' || tables; END IF;
+            END $$
+            """, connection);
+        await empty.ExecuteNonQueryAsync();
     }
 }

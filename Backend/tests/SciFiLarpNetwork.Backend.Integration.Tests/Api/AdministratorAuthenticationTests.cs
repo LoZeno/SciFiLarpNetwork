@@ -681,7 +681,7 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
 
     public async ValueTask InitializeAsync()
     {
-        await database.EnsureCreatedAsync();
+        await database.CreateOrEmptyAsync();
         await Services.ResetAllMartenDataAsync();
     }
 

@@ -181,7 +181,7 @@ After the identification wait, the rows deliver the configurable hacking rules w
 
 |   # | Status | Specification                                                                       | Implementation gate                                                                                                                |
 | --: | :----: | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| 110 |  [ ]   | [SPEC-88 Faster integration tests](SPEC-88-faster-integration-tests.md) | Split the integration tests in CI, move plain rules to unit tests and speed up the set-up, without losing a check. |
+| 110 |  [x]   | [SPEC-88 Faster integration tests](SPEC-88-faster-integration-tests.md) | Split the integration tests in CI, move plain rules to unit tests and speed up the set-up, without losing a check. |
 | 111 |  [ ]   | [SPEC-80 Database schema changes in production](SPEC-80-production-schema-changes.md) | Apply schema changes by command in production, with a separate PostgreSQL user, and keep them automatic in development. |
 | 112 |  [ ]   | [SPEC-81 Web client host](SPEC-81-web-client-host.md) | Serve the built web client and forward its API calls with a small program of its own, without a web server. |
 | 113 |  [ ]   | [SPEC-18 Self-hosted deployment](SPEC-18-self-hosted-deployment.md) | Run the published programs from a plain folder, with settings, media, logs and backups that survive an update. |

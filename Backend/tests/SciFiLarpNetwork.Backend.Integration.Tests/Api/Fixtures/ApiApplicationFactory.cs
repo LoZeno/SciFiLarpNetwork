@@ -19,7 +19,7 @@ public sealed class ApiApplicationFactory : WebApplicationFactory<Program>, IAsy
     // Database numbers depend on the order hosts are built, so this one may hold another host's data from a past run.
     public async ValueTask InitializeAsync()
     {
-        await database.EnsureCreatedAsync();
+        await database.CreateOrEmptyAsync();
         await Services.ResetAllMartenDataAsync();
     }
 
@@ -30,7 +30,7 @@ public sealed class ApiApplicationFactory : WebApplicationFactory<Program>, IAsy
     public async Task<WebApplicationFactory<Program>> HostOnItsOwnDatabaseAsync(Action<IServiceCollection> configureServices)
     {
         var ownDatabase = TestDatabase.Next();
-        await ownDatabase.EnsureCreatedAsync();
+        await ownDatabase.CreateOrEmptyAsync();
         var host = WithWebHostBuilder(builder =>
         {
             builder.UseSetting("ConnectionStrings:EventStore", ownDatabase.ConnectionString);
