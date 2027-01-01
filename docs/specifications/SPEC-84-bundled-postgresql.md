@@ -24,7 +24,7 @@ The results, the chosen source, the licence and the added download size are reco
 - The installed server belongs to the product alone: its own folder, data folder, service and port. It does not replace, change or share another PostgreSQL server.
 - It listens on the local computer only. The port is 5432, or the next free one.
 - PostgreSQL cannot delete its first superuser, and since version 16 cannot take its superuser right away. The user's request to delete `postgres` is met differently, as agreed on 2027-01-01: the first superuser gets a name of the product's own when the server is created (`initdb --username`), so a `postgres` user never exists.
-- That superuser gets a random password, can connect only from the local computer, and is used only for setup and repair. Its password is kept with the maintenance user's ([SPEC-85](SPEC-85-installer-engine.md)).
+- That superuser gets a random password, can connect only from the local computer, and is used only to set the server up and to repair it, as SPEC-85 describes. Its password is kept with the maintenance user's ([SPEC-85](SPEC-85-installer-engine.md)).
 - The maintenance and runtime users are created with random passwords and the rights of SPEC-80. Passwords use `scram-sha-256`; no connection is accepted without one.
 
 ## Server that is already there
@@ -32,7 +32,7 @@ The results, the chosen source, the licence and the added download size are reco
 - The installer asks for its address, port and an administrator login, uses the login once and never stores it.
 - It checks the version first. Anything but version 18 is refused with a clear message.
 - It creates only the product's database and two users. It never deletes or renames `postgres` or any other user, and changes no setting of the server.
-- When the database or a user with that name exists, it stops and asks. It never overwrites.
+- When the database or a user with that name exists, it stops and asks. It never overwrites. The exception is a database that the computer's installation record names as the product's own: it is used again, as [SPEC-85](SPEC-85-installer-engine.md) describes.
 
 ## Updates
 
@@ -49,5 +49,5 @@ The results, the chosen source, the licence and the added download size are reco
 
 ## Verification
 
-- CI sets up a new server and an existing one on a runner of each platform, and then starts the backend against it.
+- CI sets up a new server and an existing one on a runner of each platform, and on each Linux distribution version of [SPEC-07](SPEC-07-cross-platform-support.md), and then starts the backend against it.
 - Tests cover a taken port, a wrong version, a wrong login and existing names.

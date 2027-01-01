@@ -38,9 +38,9 @@ The checksum file covers the Linux installers. Package repositories are outside 
 - On every platform, the installer completes an installation with outbound internet blocked ([SPEC-21](SPEC-21-offline-intranet-operation.md)).
 - An installation made from the 1.0.0-rc.1 archives can move to 1.0.0 with its data, by documented steps.
 - The README and the wiki describe both ways, the installer first and the archives after it, in the form [SPEC-17](SPEC-17-configuration-readme.md) asks, and say that the files are not signed.
-- `docs/architecture/platform-support-matrix.md` records the evidence for each platform.
+- `docs/architecture/platform-support-matrix.md` records the evidence for each platform, and for each Linux distribution version.
 
 ## Verification
 
-- CI installs, starts, updates and uninstalls each installer on its own platform.
+- CI installs, starts, updates and uninstalls with each installer on its own platform. The Linux installers are tested on every distribution version of [SPEC-07](SPEC-07-cross-platform-support.md), in a virtual machine or a container with systemd.
 - The user installs the last release candidate by hand on at least one computer before `release:final` is set.

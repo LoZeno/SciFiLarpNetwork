@@ -17,7 +17,9 @@ Requested by the user on 2027-01-01. The separate program was approved the same 
 - A .NET 10 ASP.NET Core program, under `Frontend/host`, serves the built web client and forwards API calls to the backend. YARP is the proposed forwarding package; its licence and platforms are checked before it is added.
 - It serves the built files, and answers page addresses such as `/about` with the web client's start page. A missing file with an extension answers 404. Files with a content hash in their name are cached; the start page is not.
 - It forwards `/api` and everything below it, including WebSocket connections. It forwards nothing else: the backend's `/openapi` and `/health` stay private to the backend.
-- The backend's address is a setting, `Backend:BaseUrl`, `http://localhost:5000` by default. A backend on another computer must use `https`, with a certificate the host trusts; certificate checks are never turned off.
+- The backend's address is a setting, `Backend:BaseUrl`, `http://localhost:5080` by default. A backend on another computer must use `https`, with a certificate the host trusts; certificate checks are never turned off.
+- Port 5080 is also the default in the published backend's settings and in the published Management application's first values. Port 5000 is not used, because the AirPlay Receiver of macOS usually holds it. `Development` stays on 5000.
+- The backend can listen for HTTPS itself, with certificate files named in its settings and made by the scripts of [SPEC-23](SPEC-23-venue-https-certificates.md). Only a web client on another computer needs this.
 - When the backend cannot be reached, API calls answer with an error the web client already shows as "server not reachable".
 - The Management application may use the web client host's address as its API address, so a venue server needs only one open port.
 - The host sets no request size limit of its own on forwarded calls: the backend's limits decide. ASP.NET Core's default of about 28.6 MB would otherwise refuse videos the backend accepts (100 MB).
@@ -45,6 +47,7 @@ Requested by the user on 2027-01-01. The separate program was approved the same 
 - A remote administrator over plain HTTP is refused, also through a host on the backend's computer.
 - Forwarded headers sent by a client, or by a proxy that is not listed, have no effect.
 - The host works on all five platforms of [SPEC-07](SPEC-07-cross-platform-support.md) and needs no internet access.
+- With the default ports, the backend and the host start on a Mac whose AirPlay Receiver is on. This is checked on a real Mac.
 - Development with Vite works as before.
 - Its version comes from `Directory.Build.props`, like the other programs.
 

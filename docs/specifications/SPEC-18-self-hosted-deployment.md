@@ -17,9 +17,9 @@ An operator can run the web client, the backend and the database on a normal com
 - Another data folder is named outside both the program folder and the data folder itself: with the environment variable `SCIFILARP_DATA_FOLDER`, or with the option `--data-folder`, which wins. A packaged settings file cannot name it, because an update replaces that file.
 - The default depends on the user who runs the program. Commands such as `db-apply` and `--bootstrap-admin` must therefore use the running backend's data folder, and accept the same variable and option. The option is not passed on to Marten's command line. Every program and command says at its start which data folder it uses.
 - Each program has its own subfolder in the data folder, `backend` and `web-client`, with its own settings file (`settings.json`) and logs. The backend's media folder is in `backend`. Both programs can therefore use the same data folder.
-- The settings file is read after the packaged settings and before environment variables, so an operator's settings survive an update. Each archive includes a commented example for its own program: the connection string, `EventStore:SchemaChanges`, address and port for the backend; the backend's address, its own addresses, ports and certificate files for the web client host.
+- The settings file is read after the packaged settings and before environment variables, so an operator's settings survive an update. Each archive includes a commented example for its own program: the connection string, `EventStore:SchemaChanges`, address and port for the backend, and, marked as needed only with the web client on another computer, its certificate files and `ForwardedHeaders:TrustedProxies`; the backend's address, its own addresses, ports and certificate files for the web client host.
 - The web client host never reads the backend's file, which holds the database password.
-- The Management application saves its settings in the user's own application data folder. The file beside the program only gives the first values.
+- The Management application saves its settings in the user's own application data folder. The file beside the program only gives the first values, with the backend's port of [SPEC-81](SPEC-81-web-client-host.md).
 - `Development` keeps its present places.
 - All programs run from a read-only folder.
 
