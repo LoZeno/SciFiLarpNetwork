@@ -5,7 +5,7 @@ import { findPartProblems, readPart, slowestClasses, summaryMarkdown } from './p
 
 const listed = (className, method) => ({ Class: className, Method: method });
 const ran = (className, method, milliseconds = 1000) => ({ className, method, milliseconds });
-const part = (name, ...tests) => ({ name, milliseconds: 60_000, tests });
+const part = (name, ...tests) => ({ name, milliseconds: 60_000, tests, notRun: [] });
 
 test('reads the tests and the time of a part from its report', () => {
   const report = {
@@ -19,10 +19,11 @@ test('reads the tests and the time of a part from its report', () => {
     name: 'part-1',
     milliseconds: 2500,
     tests: [{ className: 'Items', method: 'Saves', milliseconds: 400 }],
+    notRun: [],
   });
 });
 
-test('leaves out a skipped test, because it did not run', () => {
+test('keeps a skipped test apart, because it did not run', () => {
   const entry = (status, method) => ({ status, duration: 400, extra: { type: 'Items', method } });
   const report = {
     results: {
@@ -31,10 +32,21 @@ test('leaves out a skipped test, because it did not run', () => {
     },
   };
 
+  const { tests, notRun } = readPart('part-1', report);
+
   assert.deepEqual(
-    readPart('part-1', report).tests.map(({ method }) => method),
-    ['Saves', 'Loads'],
+    { ran: tests.map(({ method }) => method), notRun: notRun.map(({ method }) => method) },
+    { ran: ['Saves', 'Loads'], notRun: ['Prints'] },
   );
+});
+
+test('reports a skipped case of a theory whose other cases reach the listed count', () => {
+  const problems = findPartProblems(
+    [listed('Items', 'Saves')],
+    [{ ...part('part-1', ran('Items', 'Saves')), notRun: [ran('Items', 'Saves')] }],
+  );
+
+  assert.deepEqual(problems, ['Skipped: Items.Saves']);
 });
 
 test('accepts parts that together run every test once', () => {

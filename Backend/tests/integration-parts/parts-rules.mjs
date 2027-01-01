@@ -1,19 +1,22 @@
 const commonNamespace = 'SciFiLarpNetwork.Backend.Tests.Integration.';
 
-/** Reads the tests that ran from the CTRF report xUnit writes for one part. A skipped test checks nothing, so it did not run. */
+/** Reads the CTRF report xUnit writes for one part. A skipped test checks nothing, so it is kept apart from those that ran. */
 export function readPart(name, report) {
   const { summary, tests } = report.results;
   return {
     name,
     milliseconds: summary.duration,
-    tests: tests
-      .filter(({ status }) => status === 'passed' || status === 'failed')
-      .map(({ duration, extra }) => ({
-        className: extra.type,
-        method: extra.method,
-        milliseconds: duration,
-      })),
+    tests: tests.filter(hasRun).map(readTest),
+    notRun: tests.filter((test) => !hasRun(test)).map(readTest),
   };
+}
+
+function hasRun({ status }) {
+  return status === 'passed' || status === 'failed';
+}
+
+function readTest({ duration, extra }) {
+  return { className: extra.type, method: extra.method, milliseconds: duration };
 }
 
 /**
@@ -21,10 +24,11 @@ export function readPart(name, report) {
  *
  * Tests are counted per method, because xUnit shortens long arguments and two cases can then share a display name. A
  * theory whose cases are only known at run time is in the project once and runs more often, so only a lower count is a
- * problem. Whole collections go to one part, so a method never belongs to two.
+ * problem. Its other cases would hide a skipped one, so skipped tests are reported by themselves. Whole collections go
+ * to one part, so a method never belongs to two.
  *
  * @param projectTests what `-list full/json -preEnumerateTheories` lists.
- * @returns one message for each method with a missing test or with tests in more than one part.
+ * @returns one message for each skipped test, and for each method with a missing test or with tests in more than one part.
  */
 export function findPartProblems(projectTests, parts) {
   const expected = countBy(projectTests, (test) => `${test.Class}.${test.Method}`);
@@ -33,7 +37,10 @@ export function findPartProblems(projectTests, parts) {
     counts: countBy(part.tests, (test) => `${test.className}.${test.method}`),
   }));
 
-  return [...expected].flatMap(([method, count]) => methodProblems(method, count, ranInParts));
+  return [
+    ...parts.flatMap((part) => part.notRun).map((test) => `Skipped: ${test.className}.${test.method}`),
+    ...[...expected].flatMap(([method, count]) => methodProblems(method, count, ranInParts)),
+  ];
 }
 
 function methodProblems(method, expectedCount, ranInParts) {
