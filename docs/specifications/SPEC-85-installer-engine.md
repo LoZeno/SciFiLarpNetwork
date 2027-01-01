@@ -48,7 +48,7 @@ The five platforms of [SPEC-07](SPEC-07-cross-platform-support.md). On Linux: Ub
 - The engine runs the scripts of [SPEC-23](SPEC-23-venue-https-certificates.md) with the user's answers.
 - With Let's Encrypt it also sets up a daily task that renews the certificate when it is due and the internet can be reached. Without internet the task ends quietly, and the product's expiry warning still applies. The DNS provider's credentials are kept in the administrators-only file described under Passwords. A venue certificate is not renewed by itself, because its root key may be offline.
 - A computer with only the Management application must trust the main server's root certificate, in this order:
-  1. the engine fetches the root certificate from the page of [SPEC-82](SPEC-82-certificate-page.md) and shows its fingerprint;
+  1. the engine fetches the root certificate from the page of [SPEC-82](SPEC-82-certificate-page.md) and shows the fingerprint it works out from that certificate itself;
   2. the user confirms that it matches the one on the main server. The command line takes the expected fingerprint as an option, and stops when it differs or is missing;
   3. the engine uses that root, in memory only, to check the main server and its version over HTTPS;
   4. the root is added to the computer's trusted list when the accepted plan runs.

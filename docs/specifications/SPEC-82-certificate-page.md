@@ -23,13 +23,14 @@ No web page can install a root certificate by itself. The user of the device alw
 - It shows:
   - why the certificate is needed, in one or two sentences;
   - a button that downloads the root certificate, in the format the detected system expects;
-  - the certificate's SHA-256 fingerprint, asking the user to compare it with the one the organizers show;
-  - the steps for the detected system, with a choice of the others: Windows, macOS, Linux, Android, iPhone and iPad. Firefox has its own steps where it needs them;
+  - a request to compare the fingerprint **that the device itself shows** for the downloaded certificate with the one on the organizers' paper, before trusting it. The page shows no fingerprint of its own, and says why: someone who can swap the certificate can also change the page;
+  - the steps for the detected system, including where it shows the fingerprint, with a choice of the others: Windows, macOS, Linux, Android, iPhone and iPad. Firefox has its own steps where it needs them;
   - a link to the HTTPS address of the web client, to go on to registration.
 - When the venue uses Let's Encrypt, the page says that no certificate is needed and shows only the link.
 - When no certificate is set up yet, the page says so.
 - Only the public root certificate is ever served. The host refuses to start when the configured file contains a private key.
 - Plain HTTP cannot prove who sent the certificate, so the fingerprint matters. The documentation tells organizers to show it on paper beside the address or its QR code.
+- For each system this row records where the fingerprint is shown, whether that is before the certificate is trusted, and which hash it uses. The scripts of [SPEC-23](SPEC-23-venue-https-certificates.md) print those same hashes for the paper. Where a system shows none before trusting, the steps give another check, or the documentation states the remaining risk and recommends Let's Encrypt.
 - The documentation tells organizers how a player removes the certificate after the event, and recommends Let's Encrypt when players use their own phones.
 
 ## Acceptance criteria
@@ -37,7 +38,8 @@ No web page can install a root certificate by itself. The user of the device alw
 - An unregistered device on the venue network opens the page over plain HTTP, downloads the certificate and, after the steps, opens the web client without a browser warning.
 - After that, registration and camera scanning work on that device.
 - Every other address on the plain HTTP port leads to this page, and `/api` is refused there.
-- The fingerprint on the page equals the one the certificate scripts print.
+- The fingerprint each system shows equals the one the certificate scripts print for it.
+- When a different certificate is served instead, following the steps finds it out on every system that shows a fingerprint before trusting.
 - All texts exist in English and Italian, and the page needs no internet access.
 - The steps were followed on real devices or emulators of each listed system. Any that could not be tried is named in the handoff.
 

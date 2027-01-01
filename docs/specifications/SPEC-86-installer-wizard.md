@@ -8,7 +8,7 @@ Requested by the user on 2027-01-01.
 
 ## Product model
 
-- The wizard is one program file per platform that needs nothing installed beforehand, not even .NET.
+- The wizard is one download per platform ([SPEC-87](SPEC-87-installers-release.md)) that needs nothing installed beforehand, not even .NET.
 - It holds no installation rules of its own: every check and change is the engine's.
 - It asks for administrator rights when they are needed, in the system's usual way.
 - It uses the look of the Management application, and is in English and Italian, starting in the system's language.
@@ -36,9 +36,10 @@ Steps that do not apply are skipped.
 
 The user decided on 2027-01-01 to release 1.0.0 without signed files ([SPEC-87](SPEC-87-installers-release.md)), so Windows and macOS stop the first start of the installer.
 
-- They stop it before it can show a window. The steps to allow it are therefore on the release page, in the README and in a text file beside the installer, in English and Italian:
-  - Windows: **More info → Run anyway**;
-  - macOS: **System Settings → Privacy & Security → Open Anyway**.
+- They stop it before it can show a window. The steps to start and allow it are therefore on the release page, in the README and in a text file beside the installer, in English and Italian:
+  - Windows: open the `.exe`, then **More info → Run anyway**;
+  - macOS: open the `.dmg`, then the installer in it, then **System Settings → Privacy & Security → Open Anyway**;
+  - Linux: unpack the `.tar.gz` and open the installer in it. Linux does not stop it, but the steps are given for the desktops of Ubuntu and Debian and for the terminal.
 - Inside the wizard, a macOS page explains what the user may still see when opening the installed Management application, and how to allow it.
 - Whether the installed applications are stopped too is checked on a real Mac and a real Windows computer, and the texts follow the result.
 

@@ -28,10 +28,10 @@ The options are alternatives, not prerequisites for each other. The operator cho
 
 ## Scripts
 
-- Scripts for both options cover set-up, issuing, renewing, showing status and expiry, and making the host use the new certificate. They print the root certificate's SHA-256 fingerprint.
+- Scripts for both options cover set-up, issuing, renewing, showing status and expiry, and making the host use the new certificate. They print the root certificate's fingerprints in every form that the devices of [SPEC-82](SPEC-82-certificate-page.md) show, SHA-256 always among them.
 - Windows uses PowerShell scripts that run on the PowerShell included in Windows. Linux and macOS use shell scripts. Both have the same names and options, and can run without questions, because the installer calls them ([SPEC-85](SPEC-85-installer-engine.md)).
 - `step` ships with the release, so nothing is downloaded at the venue. Its licence is in the notices file ([SPEC-59](SPEC-59-licences-of-shipped-packages.md)).
-- The tool for Let's Encrypt with DNS-01 is chosen in this row, with its licence, platforms and DNS providers recorded.
+- The tool for Let's Encrypt with DNS-01 is chosen in this row, with its licence, platforms and DNS providers recorded. It ships with the release like `step`, and its licence is in the notices file too.
 
 ## Acceptance criteria
 

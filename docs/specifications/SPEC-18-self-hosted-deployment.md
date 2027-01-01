@@ -13,10 +13,12 @@ An operator can run the web client, the backend and the database on a normal com
 ## Programs, settings and data
 
 - An update replaces program folders only. Nothing the operator or the applications write is kept in them.
-- The backend and the web client host have a **data folder**, a setting whose default outside `Development` is a folder of the current user's local application data. An installer sets its own. The media folder and the log files are in it by default; `Media:RootPath` still overrides the media folder.
+- The backend and the web client host have a **data folder**, a setting whose default outside `Development` is a folder of the current user's local application data. An installer sets its own. The media folder, the settings and the log files are in it by default; `Media:RootPath` still overrides the media folder.
 - Another data folder is named outside both the program folder and the data folder itself: with the environment variable `SCIFILARP_DATA_FOLDER`, or with the option `--data-folder`, which wins. A packaged settings file cannot name it, because an update replaces that file.
 - The default depends on the user who runs the program. Commands such as `db-apply` and `--bootstrap-admin` must therefore use the running backend's data folder, and accept the same variable and option. The option is not passed on to Marten's command line. Every program and command says at its start which data folder it uses.
-- A settings file in the data folder is read after the packaged settings and before environment variables, so an operator's settings survive an update. The archives include a commented example with the connection string, `EventStore:SchemaChanges`, addresses, ports and certificate files.
+- Each program has its own subfolder in the data folder, `backend` and `web-client`, with its own settings file (`settings.json`) and logs. The backend's media folder is in `backend`. Both programs can therefore use the same data folder.
+- The settings file is read after the packaged settings and before environment variables, so an operator's settings survive an update. Each archive includes a commented example for its own program: the connection string, `EventStore:SchemaChanges`, address and port for the backend; the backend's address, its own addresses, ports and certificate files for the web client host.
+- The web client host never reads the backend's file, which holds the database password.
 - The Management application saves its settings in the user's own application data folder. The file beside the program only gives the first values.
 - `Development` keeps its present places.
 - All programs run from a read-only folder.
@@ -53,5 +55,5 @@ An operator can run the web client, the backend and the database on a normal com
 
 ## Verification
 
-- Tests cover the order of the settings, the data folder on each system and from the variable and the option, an update with another data folder, the media override, and the Management application's first start, with and without old settings beside the program.
+- Tests cover the order of the settings, the data folder on each system and from the variable and the option, an update with another data folder, both programs with the same data folder, the media override, and the Management application's first start, with and without old settings beside the program.
 - A test backs up and restores the database and the media folder together.

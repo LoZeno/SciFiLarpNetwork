@@ -8,8 +8,9 @@ Requested by the user on 2027-01-01.
 
 ## Installers in the release
 
-- The release workflow ([SPEC-83](SPEC-83-versions-and-release-workflow.md)) builds one installer for each of `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64` and `osx-arm64`. File names follow [SPEC-16](SPEC-16-ci-build-and-packaging.md).
-- Each installer holds everything it needs: the three applications, PostgreSQL, the certificate tool and the licence notices. It downloads nothing.
+- The release workflow ([SPEC-83](SPEC-83-versions-and-release-workflow.md)) builds one installer for each of `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64` and `osx-arm64`. File names follow [SPEC-16](SPEC-16-ci-build-and-packaging.md), with `installer` as the application.
+- The download format keeps the installer runnable after a browser saved it: an `.exe` on Windows, an app in a `.dmg` on macOS, and a `.tar.gz` on Linux. A bare program file would lose its right to run on macOS and Linux.
+- Each installer holds everything it needs: the three applications, PostgreSQL, the two certificate tools of [SPEC-23](SPEC-23-venue-https-certificates.md) and the licence notices. It downloads nothing.
 - Every release with installers still has all the `.zip` and `.tar.gz` archives of SPEC-16 (user decision of 2027-01-01). Users choose between the installer, which also updates, and doing everything by hand. The archives are a full way to install, not a fallback, and keep their own instructions for installing and updating.
 
 ## Unsigned files
@@ -33,7 +34,7 @@ The checksum file covers the Linux installers. Package repositories are outside 
 ## Acceptance criteria
 
 - All five installers and all fifteen archives are made, tested and published by the workflow, in the same release. A release that lacks any of them is not published.
-- A person can allow and start the installer on Windows and macOS with only the steps on the release page.
+- A person can start the installer on Windows, macOS and Linux, as downloaded with a browser, with only the steps on the release page.
 - On every platform, the installer completes an installation with outbound internet blocked ([SPEC-21](SPEC-21-offline-intranet-operation.md)).
 - An installation made from the 1.0.0-rc.1 archives can move to 1.0.0 with its data, by documented steps.
 - The README and the wiki describe both ways, the installer first and the archives after it, in the form [SPEC-17](SPEC-17-configuration-readme.md) asks, and say that the files are not signed.
