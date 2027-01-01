@@ -20,6 +20,9 @@ public enum ChallengeRefusal
     /// <summary>No registered device joins the network to hack with the one the character is signed in to.</summary>
     BridgeGone,
 
+    /// <summary>The target is inside a breached network, and the remote breach of the signed-in character is over.</summary>
+    BreachEnded,
+
     /// <summary>The target does not exist, or the character cannot reach it.</summary>
     TargetNotFound,
 

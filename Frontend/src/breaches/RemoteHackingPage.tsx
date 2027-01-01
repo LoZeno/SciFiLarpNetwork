@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { ApiClient } from '../api/client';
-import { computerRelation } from '../api/siren';
+import { hackingSessionRelation } from '../api/siren';
 import { useLoad } from '../api/useLoad';
-import { loadComputerScreen } from '../computer/computer';
 import { useRemoteBreachEnded } from '../computer/remoteNetworks';
 import { deviceNotRegisteredCode } from '../device/deviceApi';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
@@ -25,17 +24,13 @@ import { isClosedConnection, loadHackingSession, type HackingSession } from './h
 /** @returns the remote breach of the signed-in character, or `null` when none is open. */
 async function findRemoteBreach(
   client: ApiClient,
-  computerHref: string | null,
+  sessionHref: string | null,
 ): Promise<HackingSession | null> {
-  if (computerHref === null) {
-    return null;
-  }
-  const { remoteHacking } = await loadComputerScreen(client, computerHref);
-  if (remoteHacking === null) {
+  if (sessionHref === null) {
     return null;
   }
   try {
-    const session = await loadHackingSession(client, remoteHacking.sessionHref);
+    const session = await loadHackingSession(client, sessionHref);
     return session.remoteNetwork === null ? null : session;
   } catch (error: unknown) {
     if (isClosedConnection(errorCodeOf(error))) {
@@ -58,7 +53,7 @@ export function RemoteHackingPage() {
   const [attempt, setAttempt] = useState(0);
   const [, setHasEnded] = useRemoteBreachEnded();
   const load = useLoad(
-    () => findRemoteBreach(client, characterLink(character, computerRelation)),
+    () => findRemoteBreach(client, characterLink(character, hackingSessionRelation)),
     attempt,
   );
   const computerPath = characterFeaturePath(character.networkCode, 'computer');

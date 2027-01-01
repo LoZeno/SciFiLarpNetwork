@@ -263,6 +263,7 @@ export function characterSessionResource({ features = [], ...session }: SirenCha
       { rel: ['self'], href: sessionPath },
       { rel: [liveUpdatesRelation], href: livePath },
       { rel: [hackingChallengesRelation], href: '/api/v1/device/hacking-challenges' },
+      { rel: [hackingSessionRelation], href: hackingSessionPath },
       ...features.map(({ relation, title, href = '/api/v1/sample' }) => ({
         rel: [relation],
         href,

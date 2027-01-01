@@ -30,4 +30,11 @@ public sealed record ChallengeActor(Guid CharacterId, Guid CharacterSessionId, G
                 BreachId = remote.BreachId
             }
             : this;
+
+    /// <summary>
+    /// Whether a target of this kind needs a breach that this player does not have: a signed-in character reaches the things
+    /// inside another network only through a remote breach (SPEC-50), which has ended or was never there.
+    /// </summary>
+    public bool LacksBreachFor(HackingTarget target) =>
+        target.IsInsideBreach && SignedInNetworkId is not null && Remote is null;
 }

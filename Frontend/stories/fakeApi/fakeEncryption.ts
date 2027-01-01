@@ -1,12 +1,8 @@
-import {
-  computerRelation,
-  hackingSessionRelation,
-  remoteNetworksRelation,
-} from '../../src/api/siren';
+import { computerRelation, remoteNetworksRelation } from '../../src/api/siren';
 import type { EncryptedItemKind } from '../../src/encryption/encryptionRequest';
 import type { Interruption } from './fakeContacts';
 import { HeldAnswers } from './heldAnswers';
-import { errorResponse, hackingSessionPath, sirenResponse } from './sirenResources';
+import { errorResponse, sirenResponse } from './sirenResources';
 
 export const computerPath = '/api/v1/device/computer';
 export const encryptionRequestsPath = '/api/v1/device/encryption-requests';
@@ -406,10 +402,7 @@ function screenResource(skills: readonly ComputerSkill[]) {
     links: [
       { rel: ['self'], href: computerPath },
       ...(skills.includes('remoteHacking')
-        ? [
-            { rel: [remoteNetworksRelation], href: `${computerPath}/remote-networks` },
-            { rel: [hackingSessionRelation], href: hackingSessionPath },
-          ]
+        ? [{ rel: [remoteNetworksRelation], href: `${computerPath}/remote-networks` }]
         : []),
     ],
     actions: [

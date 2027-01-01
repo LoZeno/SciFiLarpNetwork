@@ -109,9 +109,17 @@ public sealed class HackingChallengeStartTests(AdministratorAuthenticationFactor
     [Theory]
     [InlineData("inbox")]
     [InlineData("storage")]
-    public async Task UnknownTargetIsNotFound(string target)
+    public async Task UnknownTargetInsideABreachIsRefusedWithoutABreach(string target)
     {
         using var response = await _data.StartAsync(await _data.HackerAsync(), Guid.NewGuid(), target: target);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Unauthorized, "errors.breachEnded"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task UnknownTargetIsNotFound()
+    {
+        using var response = await _data.StartAsync(await _data.HackerAsync(), Guid.NewGuid(), target: "datapad");
 
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.NotFound, "errors.notFound"), await ErrorAsync(response));
     }

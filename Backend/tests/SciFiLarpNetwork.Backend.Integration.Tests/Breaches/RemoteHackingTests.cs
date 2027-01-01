@@ -2,6 +2,7 @@ using System.Net;
 using SciFiLarpNetwork.Backend.Application.Networks;
 using SciFiLarpNetwork.Backend.Application.Storages;
 using SciFiLarpNetwork.Backend.Domain.Breaches;
+using SciFiLarpNetwork.Backend.Domain.Events.CharacterSessionEvents;
 using SciFiLarpNetwork.Backend.Domain.GameSettings;
 using SciFiLarpNetwork.Backend.Domain.Skills;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
@@ -55,11 +56,11 @@ public sealed class RemoteHackingTests(AdministratorAuthenticationFactory factor
     }
 
     [Fact]
-    public async Task ComputerLinksToTheBreachThatIsOpen()
+    public async Task CharacterSessionLinksToTheRemoteBreachWithoutTheSkill()
     {
-        _hacker = await _data.SignedInAsync();
+        _hacker = await _data.Breaches.Challenges.SkilledAsync("Kira");
 
-        using var response = await _data.Breaches.SendAsync(_hacker, HttpMethod.Get, ComputerPath);
+        using var response = await _data.Breaches.SendAsync(_hacker, HttpMethod.Get, CharacterSessionPath);
 
         Assert.Equal(BreachTestData.SessionPath, (await ReadAsync(response)).LinkHref(SirenRelations.HackingSession));
     }
@@ -279,6 +280,57 @@ public sealed class RemoteHackingTests(AdministratorAuthenticationFactory factor
         await _data.RemoveBridgeAsync();
 
         Assert.True(await _nodes.IsOpenAsync(_hacker, inbox));
+    }
+
+    [Fact]
+    public async Task KeysAfterTheBreachEndedAreRefusedAsClosed()
+    {
+        var network = await BreachedAsync();
+        var inbox = await InboxAsync(network, level: 1);
+        var challenge = await _data.Breaches.Challenges.StartedAsync(_hacker, inbox, target: "inbox");
+        await _data.Breaches.DisableAsync(network);
+
+        using var response = await _data.Breaches.Challenges.WinAsync(_hacker, challenge);
+
+        Assert.Equal(Closed, await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task ChallengeStartedAfterTheBreachEndedIsRefusedAsClosed()
+    {
+        var network = await BreachedAsync();
+        var inbox = await InboxAsync(network, level: 1);
+        await _data.LeaveAsync(_hacker);
+
+        Assert.Equal(Closed, await _data.StartRefusalAsync(_hacker, inbox, "inbox"));
+    }
+
+    [Fact]
+    public async Task NetworkOpenedWhileTheHackerSignsOutIsNotLeftOpen()
+    {
+        _hacker = await _data.SignedInAsync();
+        var network = await BridgedNetworkAsync(level: 0);
+        await _data.Breaches.Challenges.SaveSettingsAsync(HackingSettings.Default with { RemoteDifficultyBonus = 0 });
+        factory.NextCommit.ArmBeforeSaveOf<RemoteBreachOpened>(SignOutAsync);
+        (await _data.Breaches.Challenges.StartAsync(_hacker, network.NetworkId, target: "network")).Dispose();
+
+        Assert.Equal((HttpStatusCode.Unauthorized, 0),
+            (await _data.Breaches.StatusAsync(_hacker, ComputerPath),
+                (await _data.Breaches.EventsAsync(_hacker, network)).Length));
+    }
+
+    [Fact]
+    public async Task SignOutWhileANetworkOpensEndsBoth()
+    {
+        _hacker = await _data.SignedInAsync();
+        var network = await BridgedNetworkAsync(level: 0);
+        await _data.Breaches.Challenges.SaveSettingsAsync(HackingSettings.Default with { RemoteDifficultyBonus = 0 });
+        factory.NextCommit.ArmBeforeSaveOf<CharacterSessionEnded>(() => _data.OpenAsync(_hacker, network));
+        await SignOutAsync();
+
+        Assert.Equal((HttpStatusCode.Unauthorized, HackingSessionEndReason.Left),
+            (await _data.Breaches.StatusAsync(_hacker, ComputerPath),
+                Assert.Single(await _data.Breaches.EndReasonsAsync(_hacker, network))));
     }
 
     [Fact]
@@ -654,6 +706,9 @@ public sealed class RemoteHackingTests(AdministratorAuthenticationFactory factor
         return await ReadAsync(response);
     }
 
+    private async Task SignOutAsync() =>
+        (await _data.Breaches.SendAsync(_hacker, HttpMethod.Delete, CharacterSessionPath)).Dispose();
+
     private async Task EndAsync(NetworkSummary network, RemoteEnding ending)
     {
         switch (ending)
@@ -665,7 +720,7 @@ public sealed class RemoteHackingTests(AdministratorAuthenticationFactory factor
                 factory.Clock.Advance(BreachRules.MaximumSilence);
                 break;
             case RemoteEnding.SignOut:
-                (await _data.Breaches.SendAsync(_hacker, HttpMethod.Delete, CharacterSessionPath)).Dispose();
+                await SignOutAsync();
                 break;
             case RemoteEnding.NetworkDisabled:
                 await _data.Breaches.DisableAsync(network);

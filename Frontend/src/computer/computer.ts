@@ -1,5 +1,5 @@
 import type { ApiClient } from '../api/client';
-import { hackingSessionRelation, remoteNetworksRelation, type SirenAction } from '../api/siren';
+import { remoteNetworksRelation, type SirenAction } from '../api/siren';
 import { linkHref } from '../device/deviceApi';
 import { unreadable } from '../identification/cardIdentification';
 import { findAction } from '../networks/characterSession';
@@ -12,14 +12,8 @@ export interface ComputerScreen {
   readonly openDatapad: SirenAction | null;
   /** Long enough for a QR code, which a scanner that works as a keyboard types into the field. */
   readonly maximumDatapadCodeLength: number | undefined;
-  readonly remoteHacking: RemoteHacking | null;
-}
-
-/** Hacking other networks through a bridge (SPEC-50). */
-export interface RemoteHacking {
-  readonly networksHref: string;
-  /** Where the breach that is open, if any, is read. */
-  readonly sessionHref: string;
+  /** The networks that can be hacked through a bridge (SPEC-50). */
+  readonly remoteNetworksHref: string | null;
 }
 
 export async function loadComputerScreen(client: ApiClient, href: string): Promise<ComputerScreen> {
@@ -27,15 +21,12 @@ export async function loadComputerScreen(client: ApiClient, href: string): Promi
   const openRequest = findAction(entity, 'open-encryption-request');
   const openDatapadToEncrypt = findAction(entity, 'open-datapad-to-encrypt');
   const openDatapad = findAction(entity, 'open-datapad');
-  const networksHref = linkHref(entity, remoteNetworksRelation);
-  const sessionHref = linkHref(entity, hackingSessionRelation);
-  const remoteHacking =
-    networksHref === null || sessionHref === null ? null : { networksHref, sessionHref };
+  const remoteNetworksHref = linkHref(entity, remoteNetworksRelation);
   if (
     openRequest === null &&
     openDatapadToEncrypt === null &&
     openDatapad === null &&
-    remoteHacking === null
+    remoteNetworksHref === null
   ) {
     throw unreadable();
   }
@@ -46,7 +37,7 @@ export async function loadComputerScreen(client: ApiClient, href: string): Promi
     openDatapadToEncrypt,
     openDatapad,
     maximumDatapadCodeLength: numberOrNone(maximumDatapadCodeLength),
-    remoteHacking,
+    remoteNetworksHref,
   };
 }
 

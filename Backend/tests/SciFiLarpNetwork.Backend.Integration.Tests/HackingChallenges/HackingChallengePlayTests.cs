@@ -375,7 +375,7 @@ public sealed class HackingChallengePlayTests(AdministratorAuthenticationFactory
 
         using var response = await _data.SendKeysAsync(elsewhere, challenge, 1, Keys(1));
 
-        Assert.Equal(NotFound, await ErrorAsync(response));
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Unauthorized, "errors.breachEnded"), await ErrorAsync(response));
     }
 
     [Fact]

@@ -32,6 +32,7 @@ public static class HackingChallengeErrors
             ChallengeRefusal.TrackingNotAllowed or ChallengeRefusal.RemoteHackingNotAllowed =>
                 Create(StatusCodes.Status403Forbidden, CharacterFeatureErrors.CharacterSkillRequired),
             ChallengeRefusal.BridgeGone => Create(StatusCodes.Status409Conflict, BridgeGone),
+            ChallengeRefusal.BreachEnded => BreachErrors.Ended(),
             ChallengeRefusal.InvalidRequestId or ChallengeRefusal.InvalidKeys =>
                 Create(StatusCodes.Status400BadRequest, ApiErrorCodes.Validation),
             ChallengeRefusal.RequestIdInUse => Create(StatusCodes.Status409Conflict, ContactErrors.RequestIdInUse),

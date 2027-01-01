@@ -90,5 +90,6 @@ Made while building it, on 2026-12-31:
 - A network that is unknown, disabled, or the signed-in one itself is refused as one without a bridge, with `errors.bridgeGone`, so the answer tells nothing about other networks.
 - A character has one remote breach at a time. Opening another network leaves the first, and signing out ends it as **Leave** does.
 - While a breach is open, the section offers **Go back to {network}** (Italian **Torna a {network}**) in place of hacking it, also after a reload and when the bridge is gone.
-- **Leave** needs no skill, so that a hacker who loses the flag during a breach can still end it.
+- **Leave** needs no skill, so that a hacker who loses the flag during a breach can still end it. The character session links the breach for the same reason, so a reload finds it without the flag.
+- A challenge inside a remote breach that is over is refused with `errors.breachEnded`, so the page goes back to the Computer screen at once.
 - **The default bonus of 2 has not been playtested yet.** The result and the chosen default go here and in [hacking-system-comparison.md](../references/hacking-system-comparison.md).

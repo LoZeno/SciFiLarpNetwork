@@ -306,6 +306,30 @@ describe('Remote hacking (SPEC-50)', () => {
       },
     );
 
+    it('stays open to a hacker who has lost the skill', async () => {
+      openBreach({ skills: ['hacking'] });
+
+      expect(await screen.findByRole('button', { name: words.en.leave })).toBeTruthy();
+    });
+
+    it('that ends during a challenge leads to the Computer', async () => {
+      openBreach({
+        breaches: {
+          nodes: [{ nodeId: 'inbox-rook', kind: 'inbox', label: 'rook@enemy', level: 2 }],
+        },
+        challenges: {},
+        prepare: (_, challenges) =>
+          challenges.interrupt('POST /:id/keys', { status: 401, code: 'errors.breachEnded' }),
+      });
+      fireEvent.click(await screen.findByText('rook@enemy'));
+      await press(words.en.start);
+      fireEvent.keyDown(await screen.findByRole('group', { name: 'Fictional terminal display' }), {
+        key: 'a',
+      });
+
+      expect(await screen.findByText(words.en.ended, {}, { timeout: 5000 })).toBeTruthy();
+    });
+
     it('that is not there leads to the Computer', async () => {
       openPage({ page: 'remote-hacking' });
 

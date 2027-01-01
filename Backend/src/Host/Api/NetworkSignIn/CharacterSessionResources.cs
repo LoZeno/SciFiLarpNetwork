@@ -48,6 +48,8 @@ public sealed class CharacterSessionResources(
                     Rel = [SirenRelations.HackingChallenges],
                     Href = $"{pathBase}{HackingChallengesController.Route}"
                 },
+                // For every character, so that one who loses the skill during a remote breach still finds it (SPEC-50).
+                new SirenLink { Rel = [SirenRelations.HackingSession], Href = $"{pathBase}/api/v1/device/hacking-session" },
                 .. await FeatureLinksAsync(session.CharacterId, inboxName is not null, pathBase, cancellationToken)
             ],
             Actions = [resources.EndCharacterSessionAction()]

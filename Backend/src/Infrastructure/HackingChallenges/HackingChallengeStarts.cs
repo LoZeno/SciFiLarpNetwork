@@ -64,7 +64,10 @@ internal sealed class HackingChallengeStarts(
         if (targets.FirstOrDefault(target => target.Kind == start.Target) is not { } target
             || await target.FindAsync(session, actor, start.TargetId, cancellationToken) is not { } targetState)
         {
-            return await RefusedUnlessRepeatedAsync(session, request, StartAttempt.Refused(ChallengeRefusal.TargetNotFound),
+            return await RefusedUnlessRepeatedAsync(session, request,
+                StartAttempt.Refused(requester.LacksBreachFor(start.Target)
+                    ? ChallengeRefusal.BreachEnded
+                    : ChallengeRefusal.TargetNotFound),
                 cancellationToken);
         }
 

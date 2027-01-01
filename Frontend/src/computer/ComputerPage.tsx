@@ -38,7 +38,7 @@ const nothingLoaded: ComputerScreen = {
   openDatapadToEncrypt: null,
   openDatapad: null,
   maximumDatapadCodeLength: undefined,
-  remoteHacking: null,
+  remoteNetworksHref: null,
 };
 
 /** Where characters skilled with computers work (WEBFORM-22), while the session offers it to the character. */
@@ -105,7 +105,7 @@ function Computer({
     openDatapad,
     requestCodeLength,
     maximumDatapadCodeLength,
-    remoteHacking,
+    remoteNetworksHref,
   } = load.state === 'loaded' ? load.value : nothingLoaded;
   return (
     <>
@@ -156,9 +156,9 @@ function Computer({
             onChanged={onChanged}
           />
         )}
-        {remoteHacking !== null && challengesHref !== null && (
+        {remoteNetworksHref !== null && challengesHref !== null && (
           <RemoteHackingSection
-            networksHref={remoteHacking.networksHref}
+            networksHref={remoteNetworksHref}
             challengesHref={challengesHref}
             networkCode={networkCode}
             isLostAccess={isLostAccess}

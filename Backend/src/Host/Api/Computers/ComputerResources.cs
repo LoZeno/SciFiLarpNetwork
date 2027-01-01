@@ -35,11 +35,7 @@ internal sealed class ComputerResources(IApplicationText text, string pathBase)
                 new SirenLink { Rel = ["self"], Href = ScreenPath },
                 new SirenLink { Rel = [SirenRelations.CharacterSession], Href = $"{pathBase}/api/v1/device/character-session" },
                 .. gameFlags.Contains(GameFlag.GivesRemoteHacking)
-                    ?
-                    [
-                        new SirenLink { Rel = [SirenRelations.RemoteNetworks], Href = RemoteNetworksPath },
-                        new SirenLink { Rel = [SirenRelations.HackingSession], Href = $"{pathBase}/api/v1/device/hacking-session" }
-                    ]
+                    ? [new SirenLink { Rel = [SirenRelations.RemoteNetworks], Href = RemoteNetworksPath }]
                     : Array.Empty<SirenLink>()
             ],
             Actions =
