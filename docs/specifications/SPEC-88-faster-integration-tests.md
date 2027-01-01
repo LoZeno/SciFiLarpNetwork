@@ -60,7 +60,7 @@ Every integration test is read and put in one of these groups:
 - CI runs the integration tests in three parts, each on a machine and a PostgreSQL of its own. Whole collections go to one part, so no two machines share data. With the times above, three parts can be made equal within 1%.
 - A collection that is in no list runs in the last part. A new feature folder is therefore never left out.
 - A check compares the tests that ran in all parts with the tests in the project. It fails when one is missing or ran twice.
-- The required check `.NET integration tests` keeps its name. It becomes a small job that passes only when all three parts and that comparison passed, so the rules of `master` do not change.
+- The required check `.NET integration tests` keeps its name. It becomes a small job that passes only when all three parts and that comparison passed, so the rules of `master` do not change. GitHub skips a job when one it needs has failed, and counts a skipped required check as passed. The job therefore always runs (`if: always()`), and fails unless every job it needs ended with `success`.
 - Each part uploads its coverage, and the coverage gate of [SPEC-10](SPEC-10-code-coverage.md) counts them together.
 - On a developer's computer one command still runs everything.
 
@@ -88,5 +88,6 @@ Every integration test is read and put in one of these groups:
 ## Verification
 
 - The times before and after are measured in the same way, in CI and on one computer, and recorded in this file.
+- The required check is seen to fail with one failing test in a part, and with a part that is stopped for running too long.
 - The comparison of the parts is seen to fail with one collection left out and with one in two parts.
 - The handoff names the folders that were read and the number of tests in each group.

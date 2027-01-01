@@ -8,7 +8,7 @@ Requested by the user on 2027-01-01. The user chose an own installer over the Wi
 
 ## Platforms
 
-The five platforms of [SPEC-07](SPEC-07-cross-platform-support.md). On Linux: the Ubuntu and Debian versions listed there. Fedora comes later. On another distribution the engine stops before changing anything and points to the archives of [SPEC-16](SPEC-16-ci-build-and-packaging.md).
+The five platforms of [SPEC-07](SPEC-07-cross-platform-support.md). On Linux: the Ubuntu and Debian versions listed there. Fedora comes later. On another distribution, or an older version of Windows or macOS than listed there, the engine stops before changing anything and names the supported ones. On another Linux distribution it also points to the archives of [SPEC-16](SPEC-16-ci-build-and-packaging.md).
 
 ## Typical set-ups
 
@@ -38,6 +38,7 @@ The five platforms of [SPEC-07](SPEC-07-cross-platform-support.md). On Linux: th
 ## Addresses
 
 - When it installs the backend or the web client host, the engine lists the computer's LAN addresses and suggests one. The user confirms or types another, because VPNs, Docker and second network cards add addresses of their own.
+- When the router gave the chosen address automatically, the plan and the last page say that it can change after a restart, and what then stops working. They advise reserving it in the router or setting a fixed one. The same is said for the IP address of a separate web client computer.
 - On one computer the web client host reaches the backend through `localhost`. The LAN address is used for the certificate and for the address shown to players.
 - Without the backend on the same computer, the engine asks for the address it needs: the main server's for a computer with only the Management application, the backend's for a computer with the web client. It checks that the address answers and that its version matches, and writes it in the settings. With a venue certificate, the trust step under Certificates comes before this check.
 - **Change address** is a separate action, for a venue with other addresses. It updates the settings, and issues a new server certificate when the present one does not name the new address. The root certificate stays, so devices keep their trust.
@@ -61,6 +62,7 @@ The five platforms of [SPEC-07](SPEC-07-cross-platform-support.md). On Linux: th
 - The engine runs the scripts of [SPEC-23](SPEC-23-venue-https-certificates.md) with the user's answers.
 - With Let's Encrypt it also sets up a daily task that renews the certificate when it is due and the internet can be reached. Without internet the task ends quietly. Any other failure, such as refused DNS credentials, is recorded with its reason. Both reach administrators through the warning of SPEC-23. The DNS provider's credentials are kept in the administrators-only file described under Passwords. A venue certificate is not renewed by itself, because its root key may be offline.
 - **Set up or change certificates** offers the same choices as a first installation and updates the settings, the firewall and the daily renewal task to match. A venue root that already exists is used again, with its key, unless the user chooses to replace it. The old certificate stays in use until the new one is ready. At the end the action says what changes for others: the address players use, the devices that must register again or trust a root, and the other computers that need a step.
+- **Use an existing venue root** is a choice in a first installation and under that action, for a new computer that replaces a broken one. It asks for the root's public certificate, its key file and its password, and checks that they belong together and that the limits of the root allow the address. Devices that trust the root then need no new trust step.
 - **Replace the venue root** is a choice under that action, for a key that is lost or stolen, a forgotten password, a root that runs out, or a name outside its limits. It needs no old key, and a second confirmation that says every device must trust the new root. It makes a new root and signs all server certificates with it. The old root is removed from this computer's trusted list, and the connection page shows the new fingerprints. The engine says that devices should remove the old root, and must when its key was stolen.
 - Certificates can be left for later only when the web client and the backend are on one computer, because HTTPS between two computers needs them.
 - The engine looks for the certificate page on ports 8080 and 80 of the main server. When neither answers, it asks for the page's address, which the connection page of [SPEC-86](SPEC-86-installer-wizard.md) shows.
@@ -114,6 +116,7 @@ At the end of the first step the engine names the step still to do on the other 
 - The installer updates only what an installer set up. It does not take over an installation made from the archives, which has no installation record. When it meets the database of one, it changes nothing, says so, and points to the update steps for the archives.
 - The engine finds installed applications and their versions. Applications older than the installer are all updated together: versions on one computer must not differ. The user chooses only which missing ones to add.
 - It refuses to replace a newer version with an older one.
+- Before the first change the engine checks whether the Management application is open for any user of the computer. If so, it asks to save the work and close it, and offers to check again. The command line stops with a clear message. Repairing and uninstalling do the same.
 - It stops the services, backs up the database and the media folder, replaces the programs, runs `db-apply`, rebuilds the read models the release names ([SPEC-18](SPEC-18-self-hosted-deployment.md)) and starts the services. When this fails, it puts back the programs and the backup.
 - Backups go in a `backups` folder of the data folder, which only administrators (Windows) or root (Linux, macOS) can read. The two newest update backups are kept, and older ones are removed only after a successful update. The check of the disk space counts the new backup. The plan and the last page show the folder.
 - Settings and data are kept.
@@ -129,7 +132,7 @@ At the end of the first step the engine names the step still to do on the other 
 - **Restore** puts such a backup, or one of an update, in place of the present data, after a second confirmation. It first backs up the present data. It also works on a new computer after a fresh installation, which keeps its own PostgreSQL passwords, settings and certificates.
 - **Restore** also brings back the administrator accounts of the backup, and removes the present ones, such as the one just made by a fresh installation. The confirmation and the last page say so. At the end the engine offers to recover an account whose password is forgotten. It uses the backend's `--recover-admin` through the private channel described under Installing.
 - A backup names the version that made it. One of a newer version is refused. For one of an older version, the data steps of Updating follow.
-- The venue's root key and its password are not in the backup. The engine says so, and points to the steps of SPEC-23 for keeping them.
+- The venue's root key and its password are not in the backup. The engine says so, and points to the steps of SPEC-23 for keeping them. On a new computer, **Use an existing venue root** brings them back.
 
 ## Repairing
 
@@ -173,6 +176,8 @@ At the end of the first step the engine names the step still to do on the other 
 - The set-up with separate computers is tried with two machines or containers on one network: installing, updating in both orders, changing the address and the port of each, a new IP address behind the same DNS name, renewing both certificates, and starting on the wrong computer. A third one with only the Management application installs and changes its address through the web client host.
 - Tests cover each default port taken, and chosen ports in every place that uses them.
 - A test changes the address with a registered device: with a new IP address it must register again, and with the same DNS name it stays registered.
+- A test updates, repairs and uninstalls with the Management application open.
+- Tests cover a system version that is not supported, and an address given automatically.
 - A test makes a Let's Encrypt renewal fail, and finds its reason in the Management application.
 - Tests cover changing the address with a certificate prepared for it, on one computer and on two.
 - A test connects once with the Management application, runs **Change address**, and starts the application again as the same user and as another one. It is repeated after uninstalling with the settings and installing with another address.
@@ -184,7 +189,7 @@ At the end of the first step the engine names the step still to do on the other 
 - Renewing with Let's Encrypt is tried against its staging service.
 - A test uninstalls with the default choices, installs again and runs `db-apply` on the kept database, with the product's own PostgreSQL server and with one that was already there.
 - Changing from a venue certificate to Let's Encrypt and back is tried, also against the staging service.
-- A test backs up an installed system, restores it into a fresh installation, and compares the data. It is repeated with a backup of an older version and with one of a newer version. It signs in with an account of the backup, and recovers one.
+- A test backs up an installed system, restores it into a fresh installation, and compares the data. It is repeated with a backup of an older version and with one of a newer version. It signs in with an account of the backup, and recovers one. With the venue root brought over and the same address, a client that trusts the root connects without a new trust step.
 - A test makes a backup and a restore fail, and finds the services running again and the data as before.
 - CI runs install, update, back up, restore, repair and uninstall with the command line on a runner of each platform, and on each Linux distribution version of SPEC-07 (a virtual machine, or a container with systemd), and a forced failure at each step on at least one.
 - Firewall, service and file rights, those of the backups and private keys among them, are checked on the real system, not only in the plan.

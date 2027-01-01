@@ -12,6 +12,7 @@ The repository root `README.md` documents how to configure, build, run, and trou
 - For operators, give the full path of [SPEC-18](SPEC-18-self-hosted-deployment.md) from the archives: choosing the files, PostgreSQL and its users, schema changes ([SPEC-80](SPEC-80-production-schema-changes.md)), the first administrator, certificates ([SPEC-23](SPEC-23-venue-https-certificates.md), [SPEC-82](SPEC-82-certificate-page.md)), firewall ports, and starting.
 - Describe the usual set-ups: everything on one computer, Game Master computers with only the Management application, and the web client and backend on separate computers.
 - Say that the files are not signed yet, and how to allow them on Windows and macOS, including the tools and scripts in the archives ([SPEC-16](SPEC-16-ci-build-and-packaging.md)).
+- Tell operators to keep the server's LAN address the same, with a reserved address in the router or a fixed one, and that of a separate web client computer too.
 - Document platform/architecture support, updates, and backup/restore.
 - Document that English is the default language, list supported languages (at least English and Italian), and explain how users or operators select/configure the language.
 - Document closed-intranet/offline installation and configuration, local network addressing, locally served frontend assets, offline dependencies, and how to verify operation without outbound internet access (SPEC-21).

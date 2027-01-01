@@ -6,6 +6,8 @@ The backend, web client, and Avalonia application must support Windows and Linux
 
 On Linux, the supported distributions are Ubuntu and Debian (user decision of 2027-01-01): Ubuntu 24.04 LTS and 26.04 LTS, and Debian 13. .NET 10 lists them as supported (checked on 2027-01-01), and the list is checked again before each release. Fedora is wanted later and is listed under the future work of [SPEC-22](SPEC-22-implementation-order.md).
 
+The lowest supported versions of the other systems are **Windows 11 24H2** and **macOS 15**, proposed on 2027-01-01 for the user to confirm. Both are the oldest that .NET 10 lists for ordinary computers (checked the same day), and the list is checked again before each release. GitHub's x64 Windows machines run Windows Server, so the evidence for Windows 11 on x64 comes from a trial by hand.
+
 ## Acceptance criteria
 
 - The approved target matrix is exactly `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`, and `osx-arm64`; 32-bit x86 and `osx-x64` are not represented as supported.

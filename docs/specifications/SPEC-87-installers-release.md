@@ -42,6 +42,6 @@ The checksum file covers the Linux installers. Package repositories are outside 
 
 ## Verification
 
-- CI installs, starts, updates and uninstalls with each installer on its own platform. The Linux installers are tested on every distribution version of [SPEC-07](SPEC-07-cross-platform-support.md), in a virtual machine or a container with systemd.
+- CI installs, starts, updates and uninstalls with each installer on its own platform. The release page names the lowest supported versions. The Linux installers are tested on every distribution version of [SPEC-07](SPEC-07-cross-platform-support.md), in a virtual machine or a container with systemd.
 - A test updates an installation from the 1.0.0-rc.1 archives to the 1.0.0 archives, and another starts the installer beside one and finds its data unchanged.
 - The user installs the last release candidate by hand on at least one computer before `release:final` is set.
