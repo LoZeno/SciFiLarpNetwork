@@ -150,6 +150,19 @@ public sealed class RemoteHackingTests(AdministratorAuthenticationFactory factor
     }
 
     [Fact]
+    public async Task BonusRaisesTheCooldown()
+    {
+        _hacker = await _data.SignedInAsync();
+        var network = await BridgedNetworkAsync(level: 1);
+        await _data.DifficultyAsync(_hacker, network.NetworkId, "network");
+
+        var ended = Assert.Single(await _data.Breaches.Challenges.EndsAsync(_hacker));
+
+        Assert.Equal(TimeSpan.FromSeconds(3 * HackingSettings.Default.CooldownSecondsPerDifficulty),
+            ended.CooldownUntilUtc - ended.OccurredAtUtc);
+    }
+
+    [Fact]
     public async Task ChallengeKeepsTheBonusItStartedWith()
     {
         _hacker = await _data.SignedInAsync();

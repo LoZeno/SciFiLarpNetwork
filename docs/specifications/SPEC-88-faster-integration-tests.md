@@ -115,13 +115,14 @@ The times before were measured again on 2027-01-01, on commit `12a47ec9`, on the
 
 ### Coverage
 
-| CI run | Lines covered | Branches covered |
-| --- | --: | --: |
-| `master` before the parts | 42,129 (95.5%) | 13,940 (83.8%) |
-| `master` with the parts | 42,129 (95.5%) | 13,892 (83.5%) |
-| With `Breaches` done | 42,129 (95.5%) | 13,892 (83.5%) |
+| CI run | Lines covered | Branches in the joined report | Branches, counted exactly |
+| --- | --: | --: | --: |
+| One integration job, before the parts | 42,129 (95.5%) | 13,940 of 16,633 (83.8%) | 13,963 of 16,639 (83.9%) |
+| Three parts, with `Breaches` done | 42,129 (95.5%) | 13,892 of 16,633 (83.5%) | 13,963 of 16,639 (83.9%) |
 
-The branches fell when CI was split into parts, in code that no moved test touches, such as Substances and Players. The likely cause is that each report holds only the number of covered branches of a line, so branches of one line covered in different parts cannot be added up. Later folders are compared with the numbers of `master` with the parts.
+The joined report counts branches too low. CI joins Cobertura reports, which hold only the number of covered branches of a line, so the joined number of a line is that of its best single report. When two parts cover different branches of one line, some are not counted. The more parts there are, the more this happens: 17 branches were missed with one integration job, and 65 with three parts.
+
+Each test run also uploads a JSON report that names every branch. Joined by those names, both runs cover the same number of branches. Later folders are compared in that exact way. The 80% gate of CI uses lines, which are not affected.
 
 ### Tests of 3 seconds or more
 
@@ -145,7 +146,7 @@ The number of tests, with every case of a theory counted.
 
 | Folder | Before | Rule, moved | Repeated, removed | Wiring | Database | Contract | After |
 | --- | --: | --: | --: | --: | --: | --: | --: |
-| `Breaches` | 595 | 26 | 25 | 77 | 308 | 159 | 544 |
+| `Breaches` | 595 | 25 | 25 | 78 | 308 | 159 | 545 |
 
 Times of the folder on the 18-processor computer:
 
@@ -159,6 +160,6 @@ The times of the same tests can differ by more than a tenth between runs made at
 
 ### Faster set-up, for every folder
 
-- A test that only needs a won challenge gets the earlier hits from one appended event, as the product writes it, and sends the winning key through the API. `HackingChallengePlayTests` and `BreachApiTests.ProtectedNetworkIsBreachedByAWonChallenge` still play every key through the API.
+- A test that only needs a won challenge gets the earlier hits from one appended event, with the actor, correlation and keystroke allowance of the product, and sends the winning key through the API. `HackingChallengePlayTests` and `BreachApiTests.ProtectedNetworkIsBreachedByAWonChallenge` still play every key through the API.
 - The test hosts hash passwords with one iteration, through the setting of ASP.NET Core. A unit test checks that the product uses 100,000.
 - The tests connect to `127.0.0.1` instead of `localhost`. On Windows, each new connection first waited 2 seconds for an IPv6 address that Docker does not answer on. CI runs on Linux and has its own setting.

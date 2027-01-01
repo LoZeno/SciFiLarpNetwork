@@ -104,8 +104,8 @@ internal sealed class HackingChallengeTestData(AdministratorAuthenticationFactor
         return answer!;
     }
 
-    /// <summary>Wins by one key sent over the API. The hits before it are appended as the one group of keys they could have
-    /// been.</summary>
+    /// <summary>Wins by one key sent over the API. The hits before it are appended as the event of one group of keys,
+    /// linked and attributed as the product does.</summary>
     /// <returns>The answer to the winning key.</returns>
     public async Task<HttpResponseMessage> WinAsync(SignedInCharacter hacker, ChallengeSnapshot challenge)
     {
@@ -186,10 +186,13 @@ internal sealed class HackingChallengeTestData(AdministratorAuthenticationFactor
         factory.Clock.Advance(TimeSpan.FromSeconds(hits));
         var characterId = hacker.Summary.CharacterId;
         var now = factory.Clock.GetUtcNow();
+        var terms = (await EventsAsync(hacker)).OfType<HackingChallengeStarted>().Last().Terms;
         var before = await ProgressAsync(hacker);
         var after = new ChallengeProgress(before.NextKey + hits, before.Hits + hits,
-            ChallengeCharacters.Draw(before.Characters.Penalties.Length), now);
+            ChallengeCharacters.Draw(terms.PenaltyCharacterCount), KeystrokeAllowance.Spend(before, terms, now, hits));
         await using var session = factory.Services.GetRequiredService<IDocumentStore>().LightweightSession();
+        session.LastModifiedBy = characterId.ToString("D");
+        session.CorrelationId = challenge.Id.ToString("D");
         session.Events.Append(HackingChallengeRules.StreamId(characterId),
             new HackingChallengeKeysPlayed(challenge.Id, characterId, before.NextKey, after.NextKey - 1, after, now));
         await session.SaveChangesAsync(Token);
