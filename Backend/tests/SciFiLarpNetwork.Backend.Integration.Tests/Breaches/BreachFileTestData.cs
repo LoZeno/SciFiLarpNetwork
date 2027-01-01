@@ -198,6 +198,6 @@ internal sealed class BreachFileTestData(AdministratorAuthenticationFactory fact
         return itemId;
     }
 
-    private static string NameOf(JsonElement item) =>
+    public static string NameOf(JsonElement item) =>
         (item.TryGetProperty("name", out var name) ? name : item.GetProperty("title")).GetString()!;
 }

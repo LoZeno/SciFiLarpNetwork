@@ -48,17 +48,12 @@ public sealed class FakeNewsFlagTests(AdministratorAuthenticationFactory factory
         Assert.Equal(isFlagged, (await _data.StoredAsync(story.StoryId)).FakeFlag is not null);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task RealStoryIsNeverFlagged(bool isChangedByHacker)
+    [Fact]
+    public async Task RealStoryThatAHackerChangedIsNotFlagged()
     {
         await _data.StartAsync();
         var story = await OrdinaryStoryAsync();
-        if (isChangedByHacker)
-        {
-            await ChangeByHackerAsync(story);
-        }
+        await ChangeByHackerAsync(story);
 
         await CheckedAsync(await DefenderAsync(level: 5), story);
 

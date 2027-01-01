@@ -140,40 +140,13 @@ public sealed class RemoteHackingTests(AdministratorAuthenticationFactory factor
         Assert.Equal(network.NetworkId, (await _data.NetworksAsync(_hacker)).Property("openNetworkId").GetGuid());
     }
 
-    [Theory]
-    [InlineData(0, 2)]
-    [InlineData(1, 3)]
-    public async Task NetworkIsHarderByTheBonus(int level, int difficulty)
-    {
-        _hacker = await _data.SignedInAsync();
-        var network = await BridgedNetworkAsync(level);
-
-        Assert.Equal(difficulty, await _data.DifficultyAsync(_hacker, network.NetworkId, "network"));
-    }
-
     [Fact]
-    public async Task BonusRaisesTheHits()
+    public async Task NetworkIsHarderByTheBonus()
     {
         _hacker = await _data.SignedInAsync();
         var network = await BridgedNetworkAsync(level: 1);
 
-        var challenge = await _data.Breaches.Challenges.StartedAsync(_hacker, network.NetworkId, target: "network");
-
-        Assert.Equal(HackingSettings.Default.RequiredHitsBase + (3 * HackingSettings.Default.RequiredHitsPerDifficulty),
-            challenge.RequiredHits);
-    }
-
-    [Fact]
-    public async Task BonusRaisesTheCooldown()
-    {
-        _hacker = await _data.SignedInAsync();
-        var network = await BridgedNetworkAsync(level: 1);
-        await _data.DifficultyAsync(_hacker, network.NetworkId, "network");
-
-        var ended = Assert.Single(await _data.Breaches.Challenges.EndsAsync(_hacker));
-
-        Assert.Equal(TimeSpan.FromSeconds(3 * HackingSettings.Default.CooldownSecondsPerDifficulty),
-            ended.CooldownUntilUtc - ended.OccurredAtUtc);
+        Assert.Equal(3, await _data.DifficultyAsync(_hacker, network.NetworkId, "network"));
     }
 
     [Fact]
@@ -269,16 +242,6 @@ public sealed class RemoteHackingTests(AdministratorAuthenticationFactory factor
     }
 
     [Fact]
-    public async Task RemovedBridgeRefusesTheChallenge()
-    {
-        _hacker = await _data.SignedInAsync();
-        var network = await BridgedNetworkAsync();
-        await _data.RemoveBridgeAsync();
-
-        Assert.Equal(BridgeGone, await _data.StartRefusalAsync(_hacker, network.NetworkId));
-    }
-
-    [Fact]
     public async Task BridgeRemovedDuringTheBreachRefusesTheNextChallenge()
     {
         var network = await BreachedAsync();
@@ -371,16 +334,6 @@ public sealed class RemoteHackingTests(AdministratorAuthenticationFactory factor
     }
 
     [Fact]
-    public async Task InboxWithoutProtectionOpensFreely()
-    {
-        var network = await BreachedAsync();
-        var inbox = await InboxAsync(network, level: 0);
-        await _nodes.OpenAsync(_hacker, inbox);
-
-        Assert.True(await _nodes.IsOpenAsync(_hacker, inbox));
-    }
-
-    [Fact]
     public async Task WonInboxIsOpen()
     {
         var network = await BreachedAsync();
@@ -388,16 +341,6 @@ public sealed class RemoteHackingTests(AdministratorAuthenticationFactory factor
         await _nodes.WinAsync(_hacker, inbox);
 
         Assert.True(await _nodes.IsOpenAsync(_hacker, inbox));
-    }
-
-    [Fact]
-    public async Task StorageIsHarderByTheBonus()
-    {
-        var network = await BreachedAsync();
-        var target = await _nodes.TargetAsync(network.NetworkId);
-        var storage = await _nodes.FilledStorageAsync(new StorageOwner(target.CharacterId, network.NetworkId), level: 1);
-
-        Assert.Equal(3, await _data.DifficultyAsync(_hacker, storage, "storage"));
     }
 
     [Fact]

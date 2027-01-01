@@ -19,13 +19,13 @@ public sealed class BreachNewsChangeTests(AdministratorAuthenticationFactory fac
 
     private readonly BreachNewsTestData _data = new(factory);
 
-    public static TheoryData<string, object> ValuesHackersCannotSend => new()
+    private static readonly Dictionary<string, object> ValuesHackersCannotSend = new()
     {
-        { "authorId", Guid.NewGuid() },
-        { "networkId", Guid.NewGuid() },
-        { "startsAt", "2030-01-01T00:00:00Z" },
-        { "endsAt", "2030-01-01T00:00:00Z" },
-        { "hackingDifficulty", 9 }
+        ["authorId"] = Guid.NewGuid(),
+        ["networkId"] = Guid.NewGuid(),
+        ["startsAt"] = "2030-01-01T00:00:00Z",
+        ["endsAt"] = "2030-01-01T00:00:00Z",
+        ["hackingDifficulty"] = 9
     };
 
     public async ValueTask InitializeAsync()
@@ -57,24 +57,27 @@ public sealed class BreachNewsChangeTests(AdministratorAuthenticationFactory fac
             (changed.Author, changed.Network, changed.StartsAtUtc, changed.EndsAtUtc, changed.HackingDifficulty));
     }
 
-    [Theory]
-    [MemberData(nameof(ValuesHackersCannotSend))]
-    public async Task ChangeOfAnyOtherValueIsRefused(string name, object value)
+    [Fact]
+    public async Task ChangeOfAnyOtherValueIsRefused()
     {
         var story = await _data.UnlockedStoryAsync();
-        var request = new Dictionary<string, object>
+
+        var answers = new List<(string Name, HttpStatusCode Status)>();
+        foreach (var (name, value) in ValuesHackersCannotSend)
         {
-            ["requestId"] = Guid.NewGuid(),
-            ["version"] = story.Version,
-            ["title"] = BreachNewsTestData.HackedTitle,
-            ["body"] = BreachNewsTestData.HackedBody,
-            [name] = value
-        };
+            using var response = await _data.Breaches.SendAsync(_data.Hacker, HttpMethod.Post,
+                $"{BreachNewsTestData.StoryPath(story)}/changes", new Dictionary<string, object>
+                {
+                    ["requestId"] = Guid.NewGuid(),
+                    ["version"] = story.Version,
+                    ["title"] = BreachNewsTestData.HackedTitle,
+                    ["body"] = BreachNewsTestData.HackedBody,
+                    [name] = value
+                });
+            answers.Add((name, response.StatusCode));
+        }
 
-        using var response = await _data.Breaches.SendAsync(_data.Hacker, HttpMethod.Post,
-            $"{BreachNewsTestData.StoryPath(story)}/changes", request);
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(ValuesHackersCannotSend.Keys.Select(name => (name, HttpStatusCode.BadRequest)), answers);
     }
 
     [Fact]
@@ -134,12 +137,10 @@ public sealed class BreachNewsChangeTests(AdministratorAuthenticationFactory fac
         Assert.Equal(BreachNewsTestData.HackedTitle, (await _data.ChangedAsync(easier)).Title);
     }
 
-    [Theory]
-    [InlineData(30, 60)]
-    [InlineData(-60, -30)]
-    public async Task StoryThatIsNotActiveHasNoChallenge(int startsIn, int endsIn)
+    [Fact]
+    public async Task StoryThatIsNotActiveHasNoChallenge()
     {
-        var story = await _data.StoryAsync(startsIn: startsIn, endsIn: endsIn);
+        var story = await _data.StoryAsync(startsIn: -60, endsIn: -30);
 
         Assert.Equal(HttpStatusCode.NotFound, (await _data.ChallengeRefusalAsync(story)).Status);
     }
@@ -176,9 +177,7 @@ public sealed class BreachNewsChangeTests(AdministratorAuthenticationFactory fac
 
     [Theory]
     [InlineData(" ", BreachNewsTestData.HackedBody, "errors.invalidNewsTitle")]
-    [InlineData(null, BreachNewsTestData.HackedBody, "errors.invalidNewsTitle")]
     [InlineData(BreachNewsTestData.HackedTitle, " ", "errors.invalidNewsBody")]
-    [InlineData(BreachNewsTestData.HackedTitle, null, "errors.invalidNewsBody")]
     [InlineData(BreachNewsTestData.HackedTitle, "![Map](https://example.org/map.png)", "errors.playerMediaNotAllowed")]
     public async Task InvalidTextIsRefused(string? title, string? body, string expected)
     {

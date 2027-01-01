@@ -134,23 +134,6 @@ public sealed class BreachMessageRecordTests(AdministratorAuthenticationFactory 
     }
 
     [Fact]
-    public async Task HackingLogNamesThreeRecipientsAndCountsTheOthers()
-    {
-        List<CharacterSummary> recipients = [_data.Kael];
-        foreach (var name in (string[])["ada", "bo1", "cy1", "di1"])
-        {
-            recipients.Add(await _data.Nodes.TargetAsync(_data.Network.NetworkId, name, name: $"Name {name}"));
-        }
-
-        var message = await _data.SendAsync(_data.Raven, [.. recipients]);
-        await _data.OpenInboxAsync();
-        await _data.OpenedAsync(_data.PlaceOf(message, MailboxView.Sent));
-
-        Assert.StartsWith("#raven@enemy (Mira Sol) → #kael@enemy, #ada@enemy, #bo1@enemy +2 · ",
-            Assert.Single(await OpeningsAsync()).TargetName, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public async Task HackingLogTellsTheDifficultyOfAHackedMessage()
     {
         var message = await _data.MessageInAsync(MailboxView.Inbox, 2);

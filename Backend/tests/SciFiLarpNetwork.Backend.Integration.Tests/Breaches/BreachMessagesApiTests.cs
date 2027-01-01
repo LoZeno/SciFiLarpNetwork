@@ -102,11 +102,7 @@ public sealed class BreachMessagesApiTests(AdministratorAuthenticationFactory fa
     }
 
     [Theory]
-    [InlineData(MailboxView.Inbox, 0, 0, false)]
     [InlineData(MailboxView.Inbox, 0, 3, false)]
-    [InlineData(MailboxView.Inbox, 5, 3, true)]
-    [InlineData(MailboxView.Sent, 0, 0, false)]
-    [InlineData(MailboxView.Sent, 0, 3, false)]
     [InlineData(MailboxView.Sent, 5, 3, true)]
     public async Task OnlyAMessageAboveTheInboxLevelIsLocked(MailboxView view, int messageLevel, int inboxLevel, bool isLocked)
     {
@@ -117,12 +113,8 @@ public sealed class BreachMessagesApiTests(AdministratorAuthenticationFactory fa
     }
 
     [Theory]
-    [InlineData(MailboxView.Inbox, 0, 0, 1)]
-    [InlineData(MailboxView.Inbox, 0, 3, 4)]
     [InlineData(MailboxView.Inbox, 5, 3, 6)]
-    [InlineData(MailboxView.Sent, 0, 0, 1)]
     [InlineData(MailboxView.Sent, 0, 3, 4)]
-    [InlineData(MailboxView.Sent, 5, 3, 6)]
     public async Task HiddenMessageIsOneLevelHarder(MailboxView view, int messageLevel, int inboxLevel, int expected)
     {
         await ShowLevelsAsync();

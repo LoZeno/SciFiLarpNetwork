@@ -39,14 +39,6 @@ public sealed class RemotePlantingTests(AdministratorAuthenticationFactory facto
     }
 
     [Fact]
-    public async Task ChangingTheStoryThroughABridgeIsHarderByTheBonus()
-    {
-        var story = await PlantedAsync();
-
-        Assert.Equal(5, await _data.DifficultyAsync(_hacker, story.StoryId, "newsStory"));
-    }
-
-    [Fact]
     public async Task ChangingTheStoryFromInsideTheNetworkHasItsOwnDifficulty()
     {
         var story = await PlantedAsync();

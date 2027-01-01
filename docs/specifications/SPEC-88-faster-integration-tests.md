@@ -100,7 +100,7 @@ The work is done in several pull requests, in the [order above](#order-of-the-wo
 | --- | --- |
 | 1. Parallel parts and summary | Done |
 | 2. Tests of 3 seconds or more | Done; see below |
-| 3. Folders, `Breaches` first | Not started |
+| 3. Folders, `Breaches` first | `Breaches` done; see [below](#folders). `Datapads` is next |
 
 ### Times
 
@@ -128,3 +128,29 @@ Most of them start a second test host, which takes 4 to 5 seconds.
 | Live update tests | Unchanged: they wait for Marten, which looks for new events once a second. Looking ten times a second in the test hosts halved their time, but made the other tests about 10% slower |
 | Tests that remove a saved field first, such as `StorageSavedBeforeLevelChangesWereKeptHasItsLocks` | Unchanged: 3 seconds on the Windows computer, but less than 1 in CI |
 | The others | Unchanged: 3 seconds or more in one run, and mostly less than 1 in the next |
+
+### Folders
+
+The number of tests, with every case of a theory counted. Joined means that cases with the same set-up became one test that still makes every check.
+
+| Folder | Before | Rule, moved | Repeated, removed | Fewer by joining | Wiring | Database | Contract | After |
+| --- | --: | --: | --: | --: | --: | --: | --: | --: |
+| `Breaches` | 595 | 27 | 25 | 24 | 66 | 302 | 151 | 519 |
+
+Times of the folder on the 18-processor computer:
+
+| `Breaches`, run alone | Time |
+| --- | --: |
+| Before step 3, one run | 142 s |
+| With the faster set-up, median of three runs | 104 s |
+| With the tests moved, removed and joined, median of three runs | 83 s |
+
+The whole run on that computer, without coverage, then took 276 s for 4,955 tests, after 371 s with steps 1 and 2.
+
+The last two times of the folder were measured in turn, because the times of the same tests can differ by more than a tenth between runs made at different moments.
+
+### Faster set-up, for every folder
+
+- A test that only needs a won challenge gets the earlier hits from one appended event, as the product writes it, and sends the winning key through the API. `HackingChallengePlayTests` and `BreachApiTests.ProtectedNetworkIsBreachedByAWonChallenge` still play every key through the API.
+- The test hosts hash passwords with one iteration, through the setting of ASP.NET Core. A unit test checks that the product uses 100,000.
+- The tests connect to `127.0.0.1` instead of `localhost`. On Windows, each new connection first waited 2 seconds for an IPv6 address that Docker does not answer on. CI runs on Linux and has its own setting.

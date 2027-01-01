@@ -83,10 +83,6 @@ public sealed class PlantedNewsMarkTests(AdministratorAuthenticationFactory fact
         Assert.Equal("Kira", (await _data.PlantedAsync()).SavedBy);
 
     [Fact]
-    public async Task EndedStoryIsOffline() =>
-        Assert.Equal(NewsStoryStatus.Expired, (await _data.EndedAsync(await _data.PlantedAsync())).Status);
-
-    [Fact]
     public async Task StoryAlreadyOverCannotBeEnded()
     {
         var ended = await _data.EndedAsync(await _data.PlantedAsync());
@@ -122,15 +118,13 @@ public sealed class PlantedNewsMarkTests(AdministratorAuthenticationFactory fact
         Assert.Equal(("Ensign Poe", "Kira"), (edited.Value!.Byline, edited.Value.Planting!.Hacker.Name));
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData(" ")]
-    public async Task EditCannotTakeTheBylineAway(string? byline)
+    [Fact]
+    public async Task EditCannotTakeTheBylineAway()
     {
         var story = await _data.PlantedAsync();
 
         Assert.Equal(NewsOutcome.InvalidByline,
-            (await EditAsync(story, PlantingTestData.ContentOf(story) with { Byline = byline })).Outcome);
+            (await EditAsync(story, PlantingTestData.ContentOf(story) with { Byline = " " })).Outcome);
     }
 
     [Fact]
@@ -261,16 +255,13 @@ public sealed class PlantedNewsMarkTests(AdministratorAuthenticationFactory fact
     }
 
     /// <remarks>Management can only start a story on a whole minute.</remarks>
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task StartToldToPlayersIsAWholeMinute(bool isHacker)
+    [Fact]
+    public async Task StartToldToPlayersIsAWholeMinute()
     {
-        var character = isHacker ? _data.Hacker : await _data.ReaderAsync();
-        var path = isHacker ? BreachNewsTestData.NewsPath : FeedPath;
+        var reader = await _data.ReaderAsync();
         var story = await _data.PlantedAsync();
 
-        var startsAt = (await _data.DocumentAsync($"{path}/{story.StoryId:D}", character)).Property("startsAtUtc")
+        var startsAt = (await _data.DocumentAsync($"{FeedPath}/{story.StoryId:D}", reader)).Property("startsAtUtc")
             .GetDateTimeOffset();
 
         Assert.Equal(0, startsAt.Ticks % TimeSpan.TicksPerMinute);

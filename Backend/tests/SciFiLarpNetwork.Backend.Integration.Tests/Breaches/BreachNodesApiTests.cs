@@ -54,21 +54,28 @@ public sealed class BreachNodesApiTests(AdministratorAuthenticationFactory facto
             (await ReadAsync(response)).LinkHref("urn:scifilarnetwork:rels:breach-nodes"));
     }
 
-    [Theory]
-    [InlineData("", 1, 20, false, true)]
-    [InlineData("?page=2", 2, 2, true, false)]
-    [InlineData("?page=9", 2, 2, true, false)]
-    [InlineData("?page=0", 1, 20, false, true)]
-    public async Task ListHasTwentyNodesPerPage(string query, int page, int count, bool hasPrevious, bool hasNext)
+    [Fact]
+    public async Task ListHasTwentyNodesPerPage()
     {
         await CrowdAsync();
 
-        var list = await _data.ListAsync(_hacker, query);
-
-        Assert.Equal((page, 2, 22, count, hasPrevious, hasNext),
-            (list.Property("pageNumber").GetInt32(), list.Property("pageCount").GetInt32(),
+        var pages = new List<(string Query, int Page, int PageCount, int Total, int Count, bool HasPrevious, bool HasNext)>();
+        foreach (var query in (string[])["", "?page=2", "?page=9", "?page=0"])
+        {
+            var list = await _data.ListAsync(_hacker, query);
+            pages.Add((query, list.Property("pageNumber").GetInt32(), list.Property("pageCount").GetInt32(),
                 list.Property("totalCount").GetInt32(), list.Entities().Length, list.LinkHref("prev") is not null,
                 list.LinkHref("next") is not null));
+        }
+
+        Assert.Equal(
+            [
+                ("", 1, 2, 22, 20, false, true),
+                ("?page=2", 2, 2, 22, 2, true, false),
+                ("?page=9", 2, 2, 22, 2, true, false),
+                ("?page=0", 1, 2, 22, 20, false, true)
+            ],
+            pages);
     }
 
     [Fact]
@@ -80,17 +87,21 @@ public sealed class BreachNodesApiTests(AdministratorAuthenticationFactory facto
             (await _data.ListAsync(_hacker, "?search=%23crew")).LinkHref("next"));
     }
 
-    [Theory]
-    [InlineData("RAVEN", "#raven@enemy")]
-    [InlineData("%23vi", "#viper@enemy")]
-    [InlineData("%20viper%20", "#viper@enemy")]
-    [InlineData("nobody")]
-    public async Task SearchFindsPartsOfAddressesInAnyCase(string search, params string[] expected)
+    [Fact]
+    public async Task SearchFindsPartsOfAddressesInAnyCase()
     {
         await TargetAsync("raven");
         await TargetAsync("viper");
 
-        Assert.Equal(expected, (await _data.NodesAsync(_hacker, $"?search={search}")).Select(node => node.Label));
+        var found = new List<(string Search, string Labels)>();
+        foreach (var search in (string[])["RAVEN", "%23vi", "%20viper%20", "nobody"])
+        {
+            var nodes = await _data.NodesAsync(_hacker, $"?search={search}");
+            found.Add((search, string.Join(", ", nodes.Select(node => node.Label))));
+        }
+
+        Assert.Equal(
+            [("RAVEN", "#raven@enemy"), ("%23vi", "#viper@enemy"), ("%20viper%20", "#viper@enemy"), ("nobody", "")], found);
     }
 
     [Theory]
@@ -200,48 +211,50 @@ public sealed class BreachNodesApiTests(AdministratorAuthenticationFactory facto
     public async Task NodeLostAfterItWasListedDoesNotOpen(NodeLoss loss)
     {
         var target = await TargetAsync("raven");
-        var node = await NodeToLoseAsync(target, loss, level: 0);
+        var node = await NodeToLoseAsync(target, loss);
         await LoseAsync(target, loss);
 
         Assert.Equal(Missing, await _data.OpenRefusalAsync(_hacker, node));
     }
 
-    [Theory]
-    [MemberData(nameof(Losses))]
-    public async Task NodeLostAfterItWasListedTakesNoChallenge(NodeLoss loss)
+    [Fact]
+    public async Task NodeLostAfterItWasListedTakesNoChallenge()
     {
         var target = await TargetAsync("raven", level: 1);
-        var node = await NodeToLoseAsync(target, loss, level: 1);
-        await LoseAsync(target, loss);
+        await LoseAsync(target, NodeLoss.InboxClosed);
 
-        Assert.Equal(Missing, await StartRefusalAsync(_hacker, node, KindOf(loss)));
+        Assert.Equal(Missing, await StartRefusalAsync(_hacker, InboxOf(target), "inbox"));
     }
 
-    [Theory]
-    [MemberData(nameof(Losses))]
-    public async Task OpenNodeThatIsLostIsNoLongerShown(NodeLoss loss)
+    [Fact]
+    public async Task OpenNodeThatIsLostIsNoLongerShown()
     {
         var target = await TargetAsync("raven");
-        var node = await NodeToLoseAsync(target, loss, level: 0);
+        var node = InboxOf(target);
         await _data.OpenAsync(_hacker, node);
-        await LoseAsync(target, loss);
+        await LoseAsync(target, NodeLoss.InboxClosed);
 
         Assert.Equal(Missing,
             await _data.Breaches.RefusalAsync(_hacker, HttpMethod.Get, $"{BreachNodeTestData.NodesPath}/{node:D}"));
     }
 
-    [Theory]
-    [InlineData("GET", "")]
-    [InlineData("GET", "/{0}")]
-    [InlineData("POST", "/{0}/open")]
-    public async Task EndedBreachClosesEveryRoute(string method, string route)
+    [Fact]
+    public async Task EndedBreachClosesEveryRoute()
     {
         var node = InboxOf(await TargetAsync("raven"));
         await _data.OpenAsync(_hacker, node);
         await _data.Breaches.LeaveAsync(_hacker);
+        (HttpMethod Method, string Route)[] routes =
+            [(HttpMethod.Get, ""), (HttpMethod.Get, $"/{node:D}"), (HttpMethod.Post, $"/{node:D}/open")];
 
-        Assert.Equal(Closed, await _data.Breaches.RefusalAsync(_hacker, new HttpMethod(method),
-            BreachNodeTestData.NodesPath + string.Format(null, route, node)));
+        var answers = new List<(HttpMethod Method, string Route, ErrorSnapshot Answer)>();
+        foreach (var (method, route) in routes)
+        {
+            answers.Add((method, route,
+                await _data.Breaches.RefusalAsync(_hacker, method, BreachNodeTestData.NodesPath + route)));
+        }
+
+        Assert.Equal(routes.Select(route => (route.Method, route.Route, Closed)), answers);
     }
 
     [Fact]
@@ -276,8 +289,6 @@ public sealed class BreachNodesApiTests(AdministratorAuthenticationFactory facto
             ? value.GetInt32()
             : null;
 
-    private static string KindOf(NodeLoss loss) => loss == NodeLoss.StorageEmptied ? "storage" : "inbox";
-
     private Task<CharacterSummary> TargetAsync(string? inbox = null, int level = 0) =>
         _data.TargetAsync(_network.NetworkId, inbox, level: level);
 
@@ -304,8 +315,8 @@ public sealed class BreachNodesApiTests(AdministratorAuthenticationFactory facto
         return await response.Content.ReadAsStringAsync(Token);
     }
 
-    private async Task<Guid> NodeToLoseAsync(CharacterSummary target, NodeLoss loss, int level) =>
-        loss == NodeLoss.StorageEmptied ? await _data.FilledStorageAsync(OwnerOf(target), level) : InboxOf(target);
+    private async Task<Guid> NodeToLoseAsync(CharacterSummary target, NodeLoss loss) =>
+        loss == NodeLoss.StorageEmptied ? await _data.FilledStorageAsync(OwnerOf(target)) : InboxOf(target);
 
     private async Task LoseAsync(CharacterSummary target, NodeLoss loss)
     {

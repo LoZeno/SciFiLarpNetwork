@@ -84,12 +84,10 @@ public sealed class BreachNewsReadingTests(AdministratorAuthenticationFactory fa
         Assert.DoesNotContain(_data.Author.CharacterId.ToString("D"), answers, StringComparison.OrdinalIgnoreCase);
     }
 
-    [Theory]
-    [InlineData(30, 60)]
-    [InlineData(-60, -30)]
-    public async Task StoryThatIsNotActiveIsGone(int startsIn, int endsIn)
+    [Fact]
+    public async Task StoryThatIsNotActiveIsGone()
     {
-        var story = await _data.StoryAsync(startsIn: startsIn, endsIn: endsIn);
+        var story = await _data.StoryAsync(startsIn: -60, endsIn: -30);
 
         Assert.Equal(Gone, await ReadRefusalAsync(story));
     }
@@ -146,7 +144,6 @@ public sealed class BreachNewsReadingTests(AdministratorAuthenticationFactory fa
     [Theory]
     [InlineData(-60, 60, HttpStatusCode.OK)]
     [InlineData(-60, -30, HttpStatusCode.NotFound)]
-    [InlineData(30, 60, HttpStatusCode.NotFound)]
     public async Task PictureIsServedOnlyWhileItsStoryIsActive(int startsIn, int endsIn, HttpStatusCode expected)
     {
         var picture = await _data.News.UploadPictureAsync();

@@ -56,15 +56,6 @@ public sealed class BreachNodeOpeningTests(AdministratorAuthenticationFactory fa
     }
 
     [Fact]
-    public async Task WonChallengeOpensTheStorage()
-    {
-        var node = await _data.FilledStorageAsync(OwnerOf(await TargetAsync()), level: 1);
-        await _data.WinAsync(_hacker, node, "storage");
-
-        Assert.True(await _data.IsOpenAsync(_hacker, node));
-    }
-
-    [Fact]
     public async Task FailureMakesOnlyThatNodeWait()
     {
         var target = await TargetAsync("raven", level: 1);
@@ -102,10 +93,8 @@ public sealed class BreachNodeOpeningTests(AdministratorAuthenticationFactory fa
     }
 
     [Theory]
-    [InlineData(1, 1, true)]
     [InlineData(1, 0, true)]
     [InlineData(1, 2, false)]
-    [InlineData(0, 1, false)]
     public async Task OnlyARaisedLevelClosesAnOpenInbox(int before, int after, bool isOpen)
     {
         var target = await TargetAsync("raven", level: before);
@@ -118,7 +107,6 @@ public sealed class BreachNodeOpeningTests(AdministratorAuthenticationFactory fa
     [Theory]
     [InlineData(1, 0, true)]
     [InlineData(1, 2, false)]
-    [InlineData(0, 1, false)]
     public async Task OnlyARaisedLevelClosesAnOpenStorage(int before, int after, bool isOpen)
     {
         var owner = OwnerOf(await TargetAsync());

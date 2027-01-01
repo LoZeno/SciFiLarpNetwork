@@ -24,14 +24,14 @@ public sealed class StoryPlantingTests(AdministratorAuthenticationFactory factor
 
     private readonly PlantingTestData _data = new(factory);
 
-    public static TheoryData<string, object> ValuesHackersCannotSend => new()
+    private static readonly Dictionary<string, object> ValuesHackersCannotSend = new()
     {
-        { "authorId", Guid.NewGuid() },
-        { "networkId", Guid.NewGuid() },
-        { "startsAt", "2030-01-01T00:00:00Z" },
-        { "endsAt", "2030-01-01T00:00:00Z" },
-        { "hackingDifficulty", 1 },
-        { "outcome", "succeeded" }
+        ["authorId"] = Guid.NewGuid(),
+        ["networkId"] = Guid.NewGuid(),
+        ["startsAt"] = "2030-01-01T00:00:00Z",
+        ["endsAt"] = "2030-01-01T00:00:00Z",
+        ["hackingDifficulty"] = 1,
+        ["outcome"] = "succeeded"
     };
 
     public async ValueTask InitializeAsync() => await factory.ResetAsync();
@@ -131,23 +131,12 @@ public sealed class StoryPlantingTests(AdministratorAuthenticationFactory factor
         Assert.Equal(HttpStatusCode.NotFound, (await _data.ChallengeRefusalAsync(other.NetworkId)).Status);
     }
 
-    [Theory]
-    [InlineData(0, 2)]
-    [InlineData(3, 5)]
-    public async Task DifficultyIsTheNetworksLevelAndTheBonus(int networkLevel, int difficulty)
-    {
-        await _data.StartAsync(networkLevel: networkLevel);
-
-        Assert.Equal(difficulty, (await _data.PlantedAsync()).HackingDifficulty);
-    }
-
     [Fact]
-    public async Task NetworkWithoutProtectionStillNeedsAChallengeWithoutABonus()
+    public async Task DifficultyIsTheNetworksLevelAndTheBonus()
     {
-        await _data.StartAsync();
-        await _data.Breaches.Challenges.SaveSettingsAsync(HackingSettings.Default with { PlantingBonus = 0 });
+        await _data.StartAsync(networkLevel: 3);
 
-        Assert.Equal(1, (await _data.PlantedAsync()).HackingDifficulty);
+        Assert.Equal(5, (await _data.PlantedAsync()).HackingDifficulty);
     }
 
     [Theory]
@@ -253,23 +242,28 @@ public sealed class StoryPlantingTests(AdministratorAuthenticationFactory factor
         Assert.Equivalent(story, await _data.StoredAsync(story.StoryId), strict: true);
     }
 
-    [Theory]
-    [MemberData(nameof(ValuesHackersCannotSend))]
-    public async Task AnyOtherValueIsRefused(string name, object value)
+    [Fact]
+    public async Task AnyOtherValueIsRefused()
     {
         await _data.StartAsync();
         await _data.UnlockAsync();
-        var request = new Dictionary<string, object>
-        {
-            ["requestId"] = Guid.NewGuid(),
-            ["title"] = PlantingTestData.Title,
-            ["body"] = PlantingTestData.Body,
-            ["byline"] = PlantingTestData.Byline,
-            [name] = value
-        };
 
-        Assert.Equal(HttpStatusCode.BadRequest, (await _data.Breaches.RefusalAsync(_data.Hacker, HttpMethod.Post,
-            $"{PlantingTestData.PlantingPath}/stories", request)).Status);
+        var answers = new List<(string Name, HttpStatusCode Status)>();
+        foreach (var (name, value) in ValuesHackersCannotSend)
+        {
+            using var response = await _data.Breaches.SendAsync(_data.Hacker, HttpMethod.Post,
+                $"{PlantingTestData.PlantingPath}/stories", new Dictionary<string, object>
+                {
+                    ["requestId"] = Guid.NewGuid(),
+                    ["title"] = PlantingTestData.Title,
+                    ["body"] = PlantingTestData.Body,
+                    ["byline"] = PlantingTestData.Byline,
+                    [name] = value
+                });
+            answers.Add((name, response.StatusCode));
+        }
+
+        Assert.Equal(ValuesHackersCannotSend.Keys.Select(name => (name, HttpStatusCode.BadRequest)), answers);
     }
 
     [Theory]

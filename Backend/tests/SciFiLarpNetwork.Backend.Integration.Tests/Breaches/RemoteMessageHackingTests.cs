@@ -23,12 +23,6 @@ public sealed class RemoteMessageHackingTests(AdministratorAuthenticationFactory
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
-    public async Task MessageIsHarderByTheBonus()
-    {
-        Assert.Equal(3, await _data.DifficultyAsync(_messages.Hacker, _place, "message"));
-    }
-
-    [Fact]
     public async Task WonMessageIsReadable()
     {
         await _messages.HackAsync(_place);
