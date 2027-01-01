@@ -19,13 +19,13 @@ public sealed class BreachNewsChangeTests(AdministratorAuthenticationFactory fac
 
     private readonly BreachNewsTestData _data = new(factory);
 
-    private static readonly Dictionary<string, object> ValuesHackersCannotSend = new()
+    public static TheoryData<string, object> ValuesHackersCannotSend => new()
     {
-        ["authorId"] = Guid.NewGuid(),
-        ["networkId"] = Guid.NewGuid(),
-        ["startsAt"] = "2030-01-01T00:00:00Z",
-        ["endsAt"] = "2030-01-01T00:00:00Z",
-        ["hackingDifficulty"] = 9
+        { "authorId", Guid.NewGuid() },
+        { "networkId", Guid.NewGuid() },
+        { "startsAt", "2030-01-01T00:00:00Z" },
+        { "endsAt", "2030-01-01T00:00:00Z" },
+        { "hackingDifficulty", 9 }
     };
 
     public async ValueTask InitializeAsync()
@@ -57,27 +57,24 @@ public sealed class BreachNewsChangeTests(AdministratorAuthenticationFactory fac
             (changed.Author, changed.Network, changed.StartsAtUtc, changed.EndsAtUtc, changed.HackingDifficulty));
     }
 
-    [Fact]
-    public async Task ChangeOfAnyOtherValueIsRefused()
+    [Theory]
+    [MemberData(nameof(ValuesHackersCannotSend))]
+    public async Task ChangeOfAnyOtherValueIsRefused(string name, object value)
     {
         var story = await _data.UnlockedStoryAsync();
-
-        var answers = new List<(string Name, HttpStatusCode Status)>();
-        foreach (var (name, value) in ValuesHackersCannotSend)
+        var request = new Dictionary<string, object>
         {
-            using var response = await _data.Breaches.SendAsync(_data.Hacker, HttpMethod.Post,
-                $"{BreachNewsTestData.StoryPath(story)}/changes", new Dictionary<string, object>
-                {
-                    ["requestId"] = Guid.NewGuid(),
-                    ["version"] = story.Version,
-                    ["title"] = BreachNewsTestData.HackedTitle,
-                    ["body"] = BreachNewsTestData.HackedBody,
-                    [name] = value
-                });
-            answers.Add((name, response.StatusCode));
-        }
+            ["requestId"] = Guid.NewGuid(),
+            ["version"] = story.Version,
+            ["title"] = BreachNewsTestData.HackedTitle,
+            ["body"] = BreachNewsTestData.HackedBody,
+            [name] = value
+        };
 
-        Assert.Equal(ValuesHackersCannotSend.Keys.Select(name => (name, HttpStatusCode.BadRequest)), answers);
+        using var response = await _data.Breaches.SendAsync(_data.Hacker, HttpMethod.Post,
+            $"{BreachNewsTestData.StoryPath(story)}/changes", request);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]

@@ -33,23 +33,18 @@ public sealed class HackingSessionApiTests(AdministratorAuthenticationFactory fa
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
-    [Fact]
-    public async Task HackingSessionIsRefusedByThePlayerRoutes()
+    [Theory]
+    [InlineData("character-session")]
+    [InlineData("contacts")]
+    [InlineData("mailbox")]
+    [InlineData("storage")]
+    [InlineData("news")]
+    [InlineData("datapads")]
+    [InlineData("media/5b0f6c3e-9d14-4a7e-8f52-61c7a0be93d4/content")]
+    public async Task HackingSessionIsRefusedByThePlayerRoutes(string path)
     {
-        string[] paths =
-        [
-            "character-session", "contacts", "mailbox", "storage", "news", "datapads",
-            "media/5b0f6c3e-9d14-4a7e-8f52-61c7a0be93d4/content"
-        ];
-        var refused = new ErrorSnapshot(HttpStatusCode.Unauthorized, "errors.characterSessionEnded");
-
-        var answers = new List<(string Path, ErrorSnapshot Answer)>();
-        foreach (var path in paths)
-        {
-            answers.Add((path, await _data.RefusalAsync(_hacker, HttpMethod.Get, $"{DevicePath}/{path}")));
-        }
-
-        Assert.Equal(paths.Select(path => (path, refused)), answers);
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Unauthorized, "errors.characterSessionEnded"),
+            await _data.RefusalAsync(_hacker, HttpMethod.Get, $"{DevicePath}/{path}"));
     }
 
     [Fact]

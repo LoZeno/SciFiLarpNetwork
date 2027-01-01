@@ -144,6 +144,7 @@ public sealed class BreachNewsReadingTests(AdministratorAuthenticationFactory fa
     [Theory]
     [InlineData(-60, 60, HttpStatusCode.OK)]
     [InlineData(-60, -30, HttpStatusCode.NotFound)]
+    [InlineData(30, 60, HttpStatusCode.NotFound)]
     public async Task PictureIsServedOnlyWhileItsStoryIsActive(int startsIn, int endsIn, HttpStatusCode expected)
     {
         var picture = await _data.News.UploadPictureAsync();

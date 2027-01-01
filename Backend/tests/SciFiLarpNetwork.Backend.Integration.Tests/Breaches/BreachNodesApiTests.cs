@@ -54,28 +54,21 @@ public sealed class BreachNodesApiTests(AdministratorAuthenticationFactory facto
             (await ReadAsync(response)).LinkHref("urn:scifilarnetwork:rels:breach-nodes"));
     }
 
-    [Fact]
-    public async Task ListHasTwentyNodesPerPage()
+    [Theory]
+    [InlineData("", 1, 20, false, true)]
+    [InlineData("?page=2", 2, 2, true, false)]
+    [InlineData("?page=9", 2, 2, true, false)]
+    [InlineData("?page=0", 1, 20, false, true)]
+    public async Task ListHasTwentyNodesPerPage(string query, int page, int count, bool hasPrevious, bool hasNext)
     {
         await CrowdAsync();
 
-        var pages = new List<(string Query, int Page, int PageCount, int Total, int Count, bool HasPrevious, bool HasNext)>();
-        foreach (var query in (string[])["", "?page=2", "?page=9", "?page=0"])
-        {
-            var list = await _data.ListAsync(_hacker, query);
-            pages.Add((query, list.Property("pageNumber").GetInt32(), list.Property("pageCount").GetInt32(),
+        var list = await _data.ListAsync(_hacker, query);
+
+        Assert.Equal((page, 2, 22, count, hasPrevious, hasNext),
+            (list.Property("pageNumber").GetInt32(), list.Property("pageCount").GetInt32(),
                 list.Property("totalCount").GetInt32(), list.Entities().Length, list.LinkHref("prev") is not null,
                 list.LinkHref("next") is not null));
-        }
-
-        Assert.Equal(
-            [
-                ("", 1, 2, 22, 20, false, true),
-                ("?page=2", 2, 2, 22, 2, true, false),
-                ("?page=9", 2, 2, 22, 2, true, false),
-                ("?page=0", 1, 2, 22, 20, false, true)
-            ],
-            pages);
     }
 
     [Fact]
@@ -87,21 +80,17 @@ public sealed class BreachNodesApiTests(AdministratorAuthenticationFactory facto
             (await _data.ListAsync(_hacker, "?search=%23crew")).LinkHref("next"));
     }
 
-    [Fact]
-    public async Task SearchFindsPartsOfAddressesInAnyCase()
+    [Theory]
+    [InlineData("RAVEN", "#raven@enemy")]
+    [InlineData("%23vi", "#viper@enemy")]
+    [InlineData("%20viper%20", "#viper@enemy")]
+    [InlineData("nobody")]
+    public async Task SearchFindsPartsOfAddressesInAnyCase(string search, params string[] expected)
     {
         await TargetAsync("raven");
         await TargetAsync("viper");
 
-        var found = new List<(string Search, string Labels)>();
-        foreach (var search in (string[])["RAVEN", "%23vi", "%20viper%20", "nobody"])
-        {
-            var nodes = await _data.NodesAsync(_hacker, $"?search={search}");
-            found.Add((search, string.Join(", ", nodes.Select(node => node.Label))));
-        }
-
-        Assert.Equal(
-            [("RAVEN", "#raven@enemy"), ("%23vi", "#viper@enemy"), ("%20viper%20", "#viper@enemy"), ("nobody", "")], found);
+        Assert.Equal(expected, (await _data.NodesAsync(_hacker, $"?search={search}")).Select(node => node.Label));
     }
 
     [Theory]
@@ -238,23 +227,18 @@ public sealed class BreachNodesApiTests(AdministratorAuthenticationFactory facto
             await _data.Breaches.RefusalAsync(_hacker, HttpMethod.Get, $"{BreachNodeTestData.NodesPath}/{node:D}"));
     }
 
-    [Fact]
-    public async Task EndedBreachClosesEveryRoute()
+    [Theory]
+    [InlineData("GET", "")]
+    [InlineData("GET", "/{0}")]
+    [InlineData("POST", "/{0}/open")]
+    public async Task EndedBreachClosesEveryRoute(string method, string route)
     {
         var node = InboxOf(await TargetAsync("raven"));
         await _data.OpenAsync(_hacker, node);
         await _data.Breaches.LeaveAsync(_hacker);
-        (HttpMethod Method, string Route)[] routes =
-            [(HttpMethod.Get, ""), (HttpMethod.Get, $"/{node:D}"), (HttpMethod.Post, $"/{node:D}/open")];
 
-        var answers = new List<(HttpMethod Method, string Route, ErrorSnapshot Answer)>();
-        foreach (var (method, route) in routes)
-        {
-            answers.Add((method, route,
-                await _data.Breaches.RefusalAsync(_hacker, method, BreachNodeTestData.NodesPath + route)));
-        }
-
-        Assert.Equal(routes.Select(route => (route.Method, route.Route, Closed)), answers);
+        Assert.Equal(Closed, await _data.Breaches.RefusalAsync(_hacker, new HttpMethod(method),
+            BreachNodeTestData.NodesPath + string.Format(null, route, node)));
     }
 
     [Fact]

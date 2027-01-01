@@ -285,10 +285,11 @@ public sealed class BreachMessagesApiTests(AdministratorAuthenticationFactory fa
     [Fact]
     public async Task SentMessageNamesItsRecipients()
     {
-        await _data.MessageInAsync(MailboxView.Sent);
+        var other = await _data.Nodes.TargetAsync(_data.Network.NetworkId, "vex", name: "Vex Three");
+        await _data.SendAsync(_data.Raven, [_data.Kael, other]);
         await _data.OpenInboxAsync();
 
-        Assert.Equal(["#kael@enemy"], Assert.Single(await _data.RowsAsync(MailboxView.Sent)).GetProperty("addresses")
+        Assert.Equal(["#kael@enemy", "#vex@enemy"], Assert.Single(await _data.RowsAsync(MailboxView.Sent)).GetProperty("addresses")
             .EnumerateArray().Select(address => address.GetString()));
     }
 

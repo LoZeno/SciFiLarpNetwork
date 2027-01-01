@@ -77,8 +77,10 @@ public sealed class BreachFilesApiTests(AdministratorAuthenticationFactory facto
         Assert.Equal([("File 4", true), ("Folder 2", false), ("Folder 5", true)], await _data.ItemsAsync());
     }
 
-    [Fact]
-    public async Task LockIsAsHardAsItsOwnLevel()
+    [Theory]
+    [InlineData("File 4", 4)]
+    [InlineData("Folder 5", 5)]
+    public async Task LockIsAsHardAsItsOwnLevel(string name, int level)
     {
         await _data.Nodes.Breaches.Challenges.SaveSettingsAsync(
             HackingSettings.Default with { ShowLevelsToHackers = true });
@@ -86,11 +88,10 @@ public sealed class BreachFilesApiTests(AdministratorAuthenticationFactory facto
         await _data.FolderAsync("Folder 5", level: 5);
         await _data.OpenStorageAsync(level: 3);
 
-        var levels = (await _data.ListAsync()).Entities().Select(entity => entity.GetProperty("properties"))
-            .Select(item => (BreachFileTestData.NameOf(item), item.GetProperty("level").GetInt32()))
-            .Order();
+        var item = (await _data.ListAsync()).Entities().Select(entity => entity.GetProperty("properties"))
+            .Single(item => item.GetRawText().Contains(name, StringComparison.Ordinal));
 
-        Assert.Equal([("File 4", 4), ("Folder 5", 5)], levels);
+        Assert.Equal(level, item.GetProperty("level").GetInt32());
     }
 
     [Fact]

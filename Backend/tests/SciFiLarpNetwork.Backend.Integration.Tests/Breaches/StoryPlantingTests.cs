@@ -24,14 +24,14 @@ public sealed class StoryPlantingTests(AdministratorAuthenticationFactory factor
 
     private readonly PlantingTestData _data = new(factory);
 
-    private static readonly Dictionary<string, object> ValuesHackersCannotSend = new()
+    public static TheoryData<string, object> ValuesHackersCannotSend => new()
     {
-        ["authorId"] = Guid.NewGuid(),
-        ["networkId"] = Guid.NewGuid(),
-        ["startsAt"] = "2030-01-01T00:00:00Z",
-        ["endsAt"] = "2030-01-01T00:00:00Z",
-        ["hackingDifficulty"] = 1,
-        ["outcome"] = "succeeded"
+        { "authorId", Guid.NewGuid() },
+        { "networkId", Guid.NewGuid() },
+        { "startsAt", "2030-01-01T00:00:00Z" },
+        { "endsAt", "2030-01-01T00:00:00Z" },
+        { "hackingDifficulty", 1 },
+        { "outcome", "succeeded" }
     };
 
     public async ValueTask InitializeAsync() => await factory.ResetAsync();
@@ -242,28 +242,23 @@ public sealed class StoryPlantingTests(AdministratorAuthenticationFactory factor
         Assert.Equivalent(story, await _data.StoredAsync(story.StoryId), strict: true);
     }
 
-    [Fact]
-    public async Task AnyOtherValueIsRefused()
+    [Theory]
+    [MemberData(nameof(ValuesHackersCannotSend))]
+    public async Task AnyOtherValueIsRefused(string name, object value)
     {
         await _data.StartAsync();
         await _data.UnlockAsync();
-
-        var answers = new List<(string Name, HttpStatusCode Status)>();
-        foreach (var (name, value) in ValuesHackersCannotSend)
+        var request = new Dictionary<string, object>
         {
-            using var response = await _data.Breaches.SendAsync(_data.Hacker, HttpMethod.Post,
-                $"{PlantingTestData.PlantingPath}/stories", new Dictionary<string, object>
-                {
-                    ["requestId"] = Guid.NewGuid(),
-                    ["title"] = PlantingTestData.Title,
-                    ["body"] = PlantingTestData.Body,
-                    ["byline"] = PlantingTestData.Byline,
-                    [name] = value
-                });
-            answers.Add((name, response.StatusCode));
-        }
+            ["requestId"] = Guid.NewGuid(),
+            ["title"] = PlantingTestData.Title,
+            ["body"] = PlantingTestData.Body,
+            ["byline"] = PlantingTestData.Byline,
+            [name] = value
+        };
 
-        Assert.Equal(ValuesHackersCannotSend.Keys.Select(name => (name, HttpStatusCode.BadRequest)), answers);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _data.Breaches.RefusalAsync(_data.Hacker, HttpMethod.Post,
+            $"{PlantingTestData.PlantingPath}/stories", request)).Status);
     }
 
     [Theory]

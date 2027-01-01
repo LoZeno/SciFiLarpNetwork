@@ -102,7 +102,7 @@ A new rule gets unit tests, and only its wiring gets an integration test: one al
 
 Never replace Marten with a test double to make a unit test of something that needs it.
 
-A test that only needs a state, such as a won challenge, gets it from the application services or from appended events that the product itself writes, like `HackingChallengeTestData.WinAsync`. One test of each feature still goes the whole way through the API, with `WinKeyByKeyAsync` for a challenge. Cases that need the same set-up and differ only in the value they send are checked in one test, so the set-up is made once.
+A test that only needs a state, such as a won challenge, gets it from the application services or from appended events that the product itself writes, like `HackingChallengeTestData.WinAsync`. One test of each feature still goes the whole way through the API, with `WinKeyByKeyAsync` for a challenge.
 
 ## Test design
 

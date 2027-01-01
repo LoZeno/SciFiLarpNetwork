@@ -131,11 +131,11 @@ Most of them start a second test host, which takes 4 to 5 seconds.
 
 ### Folders
 
-The number of tests, with every case of a theory counted. Joined means that cases with the same set-up became one test that still makes every check.
+The number of tests, with every case of a theory counted.
 
-| Folder | Before | Rule, moved | Repeated, removed | Fewer by joining | Wiring | Database | Contract | After |
-| --- | --: | --: | --: | --: | --: | --: | --: | --: |
-| `Breaches` | 595 | 27 | 25 | 24 | 66 | 302 | 151 | 519 |
+| Folder | Before | Rule, moved | Repeated, removed | Wiring | Database | Contract | After |
+| --- | --: | --: | --: | --: | --: | --: | --: |
+| `Breaches` | 595 | 26 | 25 | 77 | 308 | 159 | 544 |
 
 Times of the folder on the 18-processor computer:
 
@@ -143,11 +143,9 @@ Times of the folder on the 18-processor computer:
 | --- | --: |
 | Before step 3, one run | 142 s |
 | With the faster set-up, median of three runs | 104 s |
-| With the tests moved, removed and joined, median of three runs | 83 s |
+| With the tests moved and removed, median of three runs | 96 s |
 
-The whole run on that computer, without coverage, then took 276 s for 4,955 tests, after 371 s with steps 1 and 2.
-
-The last two times of the folder were measured in turn, because the times of the same tests can differ by more than a tenth between runs made at different moments.
+The times of the same tests can differ by more than a tenth between runs made at different moments. The whole run on that computer, without coverage, took 276 s, after 371 s with steps 1 and 2.
 
 ### Faster set-up, for every folder
 
