@@ -1,0 +1,92 @@
+# SPEC-88: Faster integration tests
+
+## Requirement
+
+The .NET integration tests give their answer faster, in CI and on a developer's computer, and do not grow slow again unnoticed. Every behavior that a test checks today stays checked.
+
+Requested by the user on 2027-01-01. It is the first row of Phase H, because every later row that changes the backend waits for these tests.
+
+## Starting point
+
+Measured on 2027-01-01, on commit `58c39bd4`:
+
+- The project has 3,738 test methods, which run as 5,040 tests. On 2026-12-13, after the last speed-up (pull request #87), it had 1,681 methods.
+- In ten recent successful CI runs the job took between 10 and 18 minutes. In the run whose steps were read, the test step took 1,029 seconds of it. The CI machine has 4 processors and runs 2 collections at a time.
+- On an 18-processor computer, without coverage, the whole run takes 358 seconds. The times of all tests added up are 1,994 seconds.
+
+| Part of the 1,994 seconds | Tests | Share |
+| --- | --: | --: |
+| `Breaches` folder | 595 | 20% |
+| `Api` folder | 212 | 8% |
+| `Datapads` folder | 403 | 8% |
+| `Workbenches` folder | 278 | 7% |
+| Tests that render with Typst | 443 | 5% |
+| The 30 tests that take 3 seconds or more | 30 | 10% |
+
+- No group of tests is slow by itself: half of the tests take less than 0.28 seconds. The number of tests makes the run long, and so does the set-up of the hacking tests, which build a network, a hacker and a won challenge through the API before each check.
+- About 1,350 tests, a quarter of the time, have names that suggest a plain rule: something is refused, or a number is higher or lower. This is a guess from the names. Each one must be read before it is moved.
+- Some rules are checked twice. `PlantingRulesTests` already covers the difficulty of planting without a database, and integration tests check it again through the API.
+
+## Kinds of tests
+
+Every integration test is read and put in one of these groups:
+
+| Group | What it checks | What happens |
+| --- | --- | --- |
+| Rule | A calculation, a limit, a validation or a decision that needs no stored data | Becomes a unit test |
+| Repeated | Something another test already proves | Is removed, and the other test is named |
+| Wiring | That a feature uses the rule: one allowed and one refused case | Stays, once per feature and rule |
+| Database | Saving, reading back, queries, projections, locks and races | Stays |
+| Contract | Routes, rights, sign-in, error codes, cookies, rate limits and live updates | Stays |
+
+- The groups and the counts per folder are recorded in this file. The list of moved and removed tests, each with the test that now covers it, is in the pull request.
+- The folders are done in the order of the time they take, `Breaches` first. The work can take several pull requests, one or more folders each. The row is ticked in the last one.
+
+## Moving a rule
+
+- The rule moves out of the service into the `Domain` or `Application` project, as a small class or function that gets its values as parameters, like `PlantingRules`. Services hold such classes; no abstract base classes are added.
+- The behavior and the API do not change. A fault found on the way is reported to the user, and fixed in a change of its own.
+- Before an integration test is removed, its unit test is seen to fail when the rule is broken on purpose.
+- A rule is never tested by replacing Marten with a test double. What needs Marten stays an integration test.
+
+## Faster set-up
+
+- Tests that stay, but only need a state such as "a breached network", get it from the application services or from appended events, without playing a challenge through the API. The data must be what the product itself writes, so raw documents are not stored by hand.
+- At least one test of each feature still goes the whole way through the API.
+- The tests of 3 seconds or more are looked at one by one. Most of the time is in `ProjectionFailureTests` (82 seconds) and in `AdministratorSignInRateLimitTests` (37 seconds). A wait becomes shorter when the product allows it through a setting it already has. Production code gets no setting only for tests.
+
+## Parallel parts in CI
+
+- CI runs the integration tests in three parts, each on a machine and a PostgreSQL of its own. Whole collections go to one part, so no two machines share data. With the times above, three parts can be made equal within 1%.
+- A collection that is in no list runs in the last part. A new feature folder is therefore never left out.
+- A check compares the tests that ran in all parts with the tests in the project. It fails when one is missing or ran twice.
+- The required check `.NET integration tests` keeps its name. It becomes a small job that passes only when all three parts and that comparison passed, so the rules of `master` do not change.
+- Each part uploads its coverage, and the coverage gate of [SPEC-10](SPEC-10-code-coverage.md) counts them together.
+- On a developer's computer one command still runs everything.
+
+## Keeping it fast
+
+- Each CI run shows, on its summary page, the time of each part, the ten slowest test classes and the number of integration tests.
+- A part that runs longer than 12 minutes is stopped and fails.
+- The [testing strategy](../architecture/testing-strategy.md) explains the groups above with one example each, and says that a new rule gets unit tests and only its wiring gets an integration test.
+
+## Order of the work
+
+1. The parallel parts and the summary, which help every later pull request at once.
+2. The tests of 3 seconds or more.
+3. The folders, one after the other, with their set-up.
+
+## Acceptance criteria
+
+- The job `.NET integration tests`, with its parts, takes at most 8 minutes in the median of five CI runs. When the numbers show that this cannot be reached, stop and ask the user before changing the target or dropping tests.
+- Every moved or removed test is listed with the test that covers it.
+- The combined coverage of the C# code is not lower than before the row.
+- No test is skipped, and no check is made weaker, to save time.
+- Five CI runs in a row pass without a failure that comes from the tests themselves.
+- The card printing checks stay as they are. Waiting for a macOS machine is a limit of GitHub.
+
+## Verification
+
+- The times before and after are measured in the same way, in CI and on one computer, and recorded in this file.
+- The comparison of the parts is seen to fail with one collection left out and with one in two parts.
+- The handoff names the folders that were read and the number of tests in each group.

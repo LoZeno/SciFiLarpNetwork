@@ -181,20 +181,21 @@ After the identification wait, the rows deliver the configurable hacking rules w
 
 |   # | Status | Specification                                                                       | Implementation gate                                                                                                                |
 | --: | :----: | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| 110 |  [ ]   | [SPEC-80 Database schema changes in production](SPEC-80-production-schema-changes.md) | Apply schema changes by command in production, with a separate PostgreSQL user, and keep them automatic in development. |
-| 111 |  [ ]   | [SPEC-81 Web client host](SPEC-81-web-client-host.md) | Serve the built web client and forward its API calls with a small program of its own, without a web server. |
-| 112 |  [ ]   | [SPEC-18 Self-hosted deployment](SPEC-18-self-hosted-deployment.md) | Run the published programs from a plain folder, with settings, media, logs and backups that survive an update. |
-| 113 |  [ ]   | [SPEC-23 HTTPS certificates for self-hosted and venue deployments](SPEC-23-venue-https-certificates.md) | Provide scripts for a venue certificate made with `step` and for Let's Encrypt, with renewal and a changed address. |
-| 114 |  [ ]   | [SPEC-82 Certificate page for devices](SPEC-82-certificate-page.md) | Give devices the venue's root certificate and the steps to trust it, before registration and without sign-in. |
-| 115 |  [ ]   | [SPEC-59 Licences of shipped packages](SPEC-59-licences-of-shipped-packages.md) | Ship the licence texts of every package in a release, made from the restored packages, with a build that fails when one is missing. |
-| 116 |  [ ]   | [SPEC-16 Cross-platform CI builds and packaging](SPEC-16-ci-build-and-packaging.md) | Build and smoke-test an archive of each application for all five platforms, with offline validation and an end-to-end test of API discovery, navigation, and a representative action. |
-| 117 |  [ ]   | [SPEC-83 Shared version and release workflow](SPEC-83-versions-and-release-workflow.md) | Keep one version for all three applications, chosen by a pull request label, and make the tag and GitHub release on merge. |
-| 118 |  [ ]   | [SPEC-17 Configuration documentation in README](SPEC-17-configuration-readme.md) | Finish and verify the operator and developer instructions of the first release candidate. **`1.0.0-rc.1` can be released after this row.** |
-| 119 |  [ ]   | [SPEC-84 PostgreSQL for the installer](SPEC-84-bundled-postgresql.md) | After a trial on every platform, set up PostgreSQL 18 offline or use an existing server, with its two users. |
-| 120 |  [ ]   | [SPEC-85 Installer engine](SPEC-85-installer-engine.md) | Install, update and uninstall the applications, services, certificates and firewall rules the same way on every platform, with a command line. |
-| 121 |  [ ]   | [SPEC-86 Installer wizard](SPEC-86-installer-wizard.md) | Guide the user through the engine's work with one Avalonia window that looks the same everywhere. |
-| 122 |  [ ]   | [SPEC-87 Installers and release 1.0.0](SPEC-87-installers-release.md) | Build, test and publish the installers, with clear steps to allow unsigned files. **`1.0.0` can be released after this row.** |
-| 123 |  [ ]   | [SPEC-19 Container-based hosting](SPEC-19-container-deployment.md) | Add optional redistributable containers/deployment artifacts without replacing self-hosting. |
+| 110 |  [ ]   | [SPEC-88 Faster integration tests](SPEC-88-faster-integration-tests.md) | Split the integration tests in CI, move plain rules to unit tests and speed up the set-up, without losing a check. |
+| 111 |  [ ]   | [SPEC-80 Database schema changes in production](SPEC-80-production-schema-changes.md) | Apply schema changes by command in production, with a separate PostgreSQL user, and keep them automatic in development. |
+| 112 |  [ ]   | [SPEC-81 Web client host](SPEC-81-web-client-host.md) | Serve the built web client and forward its API calls with a small program of its own, without a web server. |
+| 113 |  [ ]   | [SPEC-18 Self-hosted deployment](SPEC-18-self-hosted-deployment.md) | Run the published programs from a plain folder, with settings, media, logs and backups that survive an update. |
+| 114 |  [ ]   | [SPEC-23 HTTPS certificates for self-hosted and venue deployments](SPEC-23-venue-https-certificates.md) | Provide scripts for a venue certificate made with `step` and for Let's Encrypt, with renewal and a changed address. |
+| 115 |  [ ]   | [SPEC-82 Certificate page for devices](SPEC-82-certificate-page.md) | Give devices the venue's root certificate and the steps to trust it, before registration and without sign-in. |
+| 116 |  [ ]   | [SPEC-59 Licences of shipped packages](SPEC-59-licences-of-shipped-packages.md) | Ship the licence texts of every package in a release, made from the restored packages, with a build that fails when one is missing. |
+| 117 |  [ ]   | [SPEC-16 Cross-platform CI builds and packaging](SPEC-16-ci-build-and-packaging.md) | Build and smoke-test an archive of each application for all five platforms, with offline validation and an end-to-end test of API discovery, navigation, and a representative action. |
+| 118 |  [ ]   | [SPEC-83 Shared version and release workflow](SPEC-83-versions-and-release-workflow.md) | Keep one version for all three applications, chosen by a pull request label, and make the tag and GitHub release on merge. |
+| 119 |  [ ]   | [SPEC-17 Configuration documentation in README](SPEC-17-configuration-readme.md) | Finish and verify the operator and developer instructions of the first release candidate. **`1.0.0-rc.1` can be released after this row.** |
+| 120 |  [ ]   | [SPEC-84 PostgreSQL for the installer](SPEC-84-bundled-postgresql.md) | After a trial on every platform, set up PostgreSQL 18 offline or use an existing server, with its two users. |
+| 121 |  [ ]   | [SPEC-85 Installer engine](SPEC-85-installer-engine.md) | Install, update and uninstall the applications, services, certificates and firewall rules the same way on every platform, with a command line. |
+| 122 |  [ ]   | [SPEC-86 Installer wizard](SPEC-86-installer-wizard.md) | Guide the user through the engine's work with one Avalonia window that looks the same everywhere. |
+| 123 |  [ ]   | [SPEC-87 Installers and release 1.0.0](SPEC-87-installers-release.md) | Build, test and publish the installers, with clear steps to allow unsigned files. **`1.0.0` can be released after this row.** |
+| 124 |  [ ]   | [SPEC-19 Container-based hosting](SPEC-19-container-deployment.md) | Add optional redistributable containers/deployment artifacts without replacing self-hosting. |
 
 ## Continuous requirements (not separate queue entries)
 
@@ -202,7 +203,7 @@ After the identification wait, the rows deliver the configurable hacking rules w
 - Maintain English-default and English/Italian localization (SPEC-20), closed-intranet operation (SPEC-21), supported platform claims (SPEC-07), and event-sourcing rules (SPEC-08/SPEC-09) throughout every phase.
 - Until `1.0.0-rc.1` is released (SPEC-83), a change to stored events may require recreating development databases instead of upcasting, under the SPEC-08 pre-release rule.
 - Keep `docs/architecture/domain-language-and-scope.md` in mind for every implementation: preserve its canonical vocabulary, generic/configurable product identity, initial scope, and explicit omissions. If a selected feature spec conflicts with it or appears to require an omitted capability, stop and resolve the conflict before implementing.
-- Update CI incrementally as projects/features are introduced; row 116 (archives) and row 122 (installers) are the final cross-component packaging, release-matrix, and offline-validation completion gates, not permission to defer basic builds or tests.
+- Update CI incrementally as projects/features are introduced; row 117 (archives) and row 123 (installers) are the final cross-component packaging, release-matrix, and offline-validation completion gates, not permission to defer basic builds or tests.
 - Keep the manager and Web Forms features as generic product workflows. Legacy file names and route names in this roadmap identify source behavior only; they are not required product branding or architecture.
 
 ## Future work
