@@ -40,7 +40,7 @@ fi
 printf 'one\none\ntwo\ntwo\n' | prepare_with_prompts
 without_password=$(psql -h localhost -U postgres -d postgres -At \
   -c "SELECT rolname FROM pg_authid WHERE rolname LIKE 'asked%' AND rolpassword IS NULL")
-if [ -n "$without_password" ]; then
+if [[ -n "$without_password" ]]; then
   echo "The script must ask again after a mistyped password. Without a password: $without_password"
   exit 1
 fi
