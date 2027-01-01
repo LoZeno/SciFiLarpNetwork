@@ -56,6 +56,20 @@ fi
 ConnectionStrings__EventStoreMaintenance="$database;Username=scifilarp_maintenance;Password=$SCIFILARP_MAINTENANCE_PASSWORD" \
   "$backend/SciFiLarpNetwork.Backend" db-apply > /dev/null
 
+log=$(mktemp)
+ConnectionStrings__EventStore="Host=127.0.0.1;Port=1;Database=none;Username=none" \
+  "$backend/SciFiLarpNetwork.Backend" --urls "$address" > "$log" 2>&1 &
+waiting=$!
+for _ in {1..30}; do
+  if grep -q "Trying again" "$log"; then break; fi
+  sleep 1
+done
+kill "$waiting"
+if ! wait "$waiting" || ! grep -q "Trying again" "$log"; then
+  echo "A backend that waits for PostgreSQL must end normally when it is stopped. It said: $(cat "$log")"
+  exit 1
+fi
+
 start_backend &
 server=$!
 trap 'kill "$server" 2> /dev/null || true' EXIT

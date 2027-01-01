@@ -10,6 +10,13 @@ namespace SciFiLarpNetwork.Backend.Tests.Integration.SchemaChanges;
 [Collection("SchemaChanges database")]
 public sealed class ManualSchemaChangesTests : IAsyncLifetime
 {
+    private const string EveryGrant =
+        $"""
+         DO $$ BEGIN EXECUTE format('GRANT ALL ON DATABASE %I TO {DatabaseUsers.Runtime}', current_database()); END $$;
+         GRANT ALL ON SCHEMA public TO {DatabaseUsers.Runtime};
+         GRANT ALL ON ALL TABLES IN SCHEMA public TO {DatabaseUsers.Runtime};
+         """;
+
     private TwoUserDatabase database = null!;
 
     public async ValueTask InitializeAsync() => database = await TwoUserDatabase.CreateAsync();
@@ -134,6 +141,25 @@ public sealed class ManualSchemaChangesTests : IAsyncLifetime
         var exception = await Record.ExceptionAsync(() => TwoUserDatabase.ApplySchemaAsync(upgraded.MaintenanceConnection));
 
         Assert.Null(exception);
+    }
+
+    [Theory]
+    [InlineData(EveryGrant, "CREATE TABLE another (id int)")]
+    [InlineData(EveryGrant, "CREATE SCHEMA another")]
+    [InlineData(EveryGrant, "CREATE TEMPORARY TABLE another (id int)")]
+    [InlineData(EveryGrant, "TRUNCATE mt_events CASCADE")]
+    [InlineData("ALTER SCHEMA public OWNER TO " + DatabaseUsers.Runtime, "CREATE TABLE another (id int)")]
+    public async Task ARuntimeUserLosesTheRightsItHadBefore(string earlierRights, string statement)
+    {
+        await using var earlier = await TwoUserDatabase.CreateWithOneUserAsync();
+        await TwoUserDatabase.ApplySchemaAsync(earlier.AdministratorConnection);
+        await DatabaseUsers.ExecuteAsync(earlier.AdministratorConnection, earlierRights);
+        await DatabaseUsers.GiveRightsAsync(earlier.AdministratorConnection);
+
+        var exception = await Assert.ThrowsAsync<PostgresException>(
+            () => DatabaseUsers.ExecuteAsync(earlier.RuntimeConnection, statement));
+
+        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, exception.SqlState);
     }
 
     [Fact]

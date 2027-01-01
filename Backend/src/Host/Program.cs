@@ -292,11 +292,13 @@ if (isMartenCommand)
     return await app.RunJasperFxCommands(args);
 }
 
+// Read before the run, which disposes the services when it ends.
+var lifetime = app.Lifetime;
 try
 {
     await app.RunAsync();
 }
-catch (OperationCanceledException) when (app.Lifetime.ApplicationStopping.IsCancellationRequested)
+catch (OperationCanceledException) when (lifetime.ApplicationStopping.IsCancellationRequested)
 {
     // Stopped while it waited for the database server, which is not a failure.
 }

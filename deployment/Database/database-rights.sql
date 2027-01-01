@@ -3,12 +3,13 @@
 BEGIN;
 
 ALTER DATABASE :"database" OWNER TO :"maintenance_user";
-REVOKE ALL ON DATABASE :"database" FROM PUBLIC;
+REVOKE ALL ON DATABASE :"database" FROM PUBLIC, :"runtime_user" CASCADE;
 GRANT CONNECT ON DATABASE :"database" TO :"runtime_user";
 
--- On a server upgraded from PostgreSQL 14 or older, the schema can belong to another user than the database.
-REVOKE ALL ON SCHEMA public FROM PUBLIC;
-GRANT USAGE, CREATE ON SCHEMA public TO :"maintenance_user";
+-- On a server upgraded from PostgreSQL 14 or older, the schema can belong to another user than the database. The runtime
+-- user may be the one the backend used before, so it first loses every right it has.
+ALTER SCHEMA public OWNER TO :"maintenance_user";
+REVOKE ALL ON SCHEMA public FROM PUBLIC, :"runtime_user" CASCADE;
 GRANT USAGE ON SCHEMA public TO :"runtime_user";
 
 -- What an earlier user created goes to the maintenance user, which could not update it otherwise. A sequence of a table
@@ -45,6 +46,9 @@ BEGIN
         EXECUTE command;
     END LOOP;
 END $$;
+
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM :"runtime_user" CASCADE;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM :"runtime_user" CASCADE;
 
 -- The same rights twice: on what exists now, and on what the maintenance user creates later.
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO :"runtime_user";

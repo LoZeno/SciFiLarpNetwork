@@ -5,6 +5,16 @@ namespace SciFiLarpNetwork.Backend.Tests.Integration.Api.Fixtures;
 /// <summary>Runs the built host as an operator does, because a test server never reaches the command line.</summary>
 public static class HostProgram
 {
+    /// <summary>What CI or the shell of a developer may set, which would change or hide what a test checks.</summary>
+    private static readonly string[] InheritedSettings =
+    [
+        "ConnectionStrings__EventStore",
+        "ConnectionStrings__EventStoreMaintenance",
+        "EventStore__SchemaChanges",
+        "DOTNET_ENVIRONMENT",
+        "ASPNETCORE_ENVIRONMENT"
+    ];
+
     /// <summary>
     /// The host's own output folder. The copy beside the tests cannot run Marten's commands: they scan every assembly in
     /// the folder, and the test assemblies need libraries the host does not load.
@@ -30,8 +40,11 @@ public static class HostProgram
             RedirectStandardOutput = true,
             RedirectStandardError = true
         };
-        // CI sets the connection string of the test database, which would hide a missing setting.
-        start.Environment.Remove("ConnectionStrings__EventStore");
+        foreach (var name in InheritedSettings)
+        {
+            start.Environment.Remove(name);
+        }
+
         foreach (var (name, value) in environment)
         {
             start.Environment[name] = value;
