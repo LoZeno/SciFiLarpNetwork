@@ -19,8 +19,8 @@ prepare_database() {
 # Without a terminal, psql reads the passwords from its input.
 prepare_with_prompts() {
   env -u SCIFILARP_MAINTENANCE_PASSWORD -u SCIFILARP_RUNTIME_PASSWORD setsid --wait \
-    psql -h localhost -U postgres -d postgres -v database=asked -v maintenance_user=asked_maintenance \
-    -v runtime_user=asked_runtime -f "$repository/deployment/Database/prepare-database.sql"
+    psql -h localhost -U postgres -d postgres -v database=asked -v maintenance_user="asked Maintenance" \
+    -v runtime_user="asked Runtime" -f "$repository/deployment/Database/prepare-database.sql"
 }
 
 start_backend() {

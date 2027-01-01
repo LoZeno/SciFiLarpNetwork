@@ -47,8 +47,9 @@ SELECT rolpassword IS NULL AS needs_password FROM pg_authid WHERE rolname = :'ma
     ALTER ROLE :"maintenance_user" PASSWORD :'maintenance_password';
 \elif :needs_password
     \echo Password of the maintenance user, :maintenance_user
-    SELECT quote_ident(:'maintenance_user') AS quoted_user \gset
-    \password :quoted_user
+    SET ROLE :"maintenance_user";
+    \password
+    RESET ROLE;
 \endif
 
 SELECT NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'runtime_user') AS is_new \gset
@@ -60,8 +61,9 @@ SELECT rolpassword IS NULL AS needs_password FROM pg_authid WHERE rolname = :'ru
     ALTER ROLE :"runtime_user" PASSWORD :'runtime_password';
 \elif :needs_password
     \echo Password of the runtime user, :runtime_user
-    SELECT quote_ident(:'runtime_user') AS quoted_user \gset
-    \password :quoted_user
+    SET ROLE :"runtime_user";
+    \password
+    RESET ROLE;
 \endif
 
 SELECT NOT EXISTS (SELECT FROM pg_database WHERE datname = :'database') AS is_new \gset
