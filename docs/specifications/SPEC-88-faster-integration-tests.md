@@ -146,7 +146,7 @@ The number of tests, with every case of a theory counted. A test that the accept
 
 | Folder | Before | Rule, moved | Repeated, removed | Wiring | Database | Contract | After |
 | --- | --: | --: | --: | --: | --: | --: | --: |
-| `Breaches` | 595 | 19 | 11 | 82 | 324 | 159 | 565 |
+| `Breaches` | 595 | 17 | 9 | 83 | 327 | 159 | 569 |
 
 Times of the folder on the 18-processor computer:
 

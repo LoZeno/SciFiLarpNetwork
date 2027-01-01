@@ -152,6 +152,18 @@ public sealed class RemoteHackingTests(AdministratorAuthenticationFactory factor
     }
 
     [Fact]
+    public async Task BonusRaisesTheHits()
+    {
+        _hacker = await _data.SignedInAsync();
+        var network = await BridgedNetworkAsync(level: 1);
+
+        var challenge = await _data.Breaches.Challenges.StartedAsync(_hacker, network.NetworkId, target: "network");
+
+        Assert.Equal(HackingSettings.Default.RequiredHitsBase + (3 * HackingSettings.Default.RequiredHitsPerDifficulty),
+            challenge.RequiredHits);
+    }
+
+    [Fact]
     public async Task BonusRaisesTheCooldown()
     {
         _hacker = await _data.SignedInAsync();
@@ -257,6 +269,16 @@ public sealed class RemoteHackingTests(AdministratorAuthenticationFactory factor
     }
 
     [Fact]
+    public async Task RemovedBridgeRefusesTheChallenge()
+    {
+        _hacker = await _data.SignedInAsync();
+        var network = await BridgedNetworkAsync();
+        await _data.RemoveBridgeAsync();
+
+        Assert.Equal(BridgeGone, await _data.StartRefusalAsync(_hacker, network.NetworkId));
+    }
+
+    [Fact]
     public async Task BridgeRemovedDuringTheBreachRefusesTheNextChallenge()
     {
         var network = await BreachedAsync();
@@ -346,6 +368,16 @@ public sealed class RemoteHackingTests(AdministratorAuthenticationFactory factor
         var network = await BreachedAsync();
 
         Assert.Equal(4, await _data.DifficultyAsync(_hacker, await InboxAsync(network, level: 2), "inbox"));
+    }
+
+    [Fact]
+    public async Task InboxWithoutProtectionOpensFreely()
+    {
+        var network = await BreachedAsync();
+        var inbox = await InboxAsync(network, level: 0);
+        await _nodes.OpenAsync(_hacker, inbox);
+
+        Assert.True(await _nodes.IsOpenAsync(_hacker, inbox));
     }
 
     [Fact]

@@ -131,12 +131,14 @@ public sealed class StoryPlantingTests(AdministratorAuthenticationFactory factor
         Assert.Equal(HttpStatusCode.NotFound, (await _data.ChallengeRefusalAsync(other.NetworkId)).Status);
     }
 
-    [Fact]
-    public async Task DifficultyIsTheNetworksLevelAndTheBonus()
+    [Theory]
+    [InlineData(0, 2)]
+    [InlineData(3, 5)]
+    public async Task DifficultyIsTheNetworksLevelAndTheBonus(int networkLevel, int difficulty)
     {
-        await _data.StartAsync(networkLevel: 3);
+        await _data.StartAsync(networkLevel: networkLevel);
 
-        Assert.Equal(5, (await _data.PlantedAsync()).HackingDifficulty);
+        Assert.Equal(difficulty, (await _data.PlantedAsync()).HackingDifficulty);
     }
 
     [Theory]
