@@ -44,6 +44,12 @@ const words = {
 } as const;
 
 const enemy = { networkId: 'enemy', name: 'Enemy Net', level: 4 };
+const openInbox = {
+  nodeId: 'inbox-rook',
+  kind: 'inbox',
+  label: 'rook@enemy',
+  isOpen: true,
+} as const;
 const vault = { networkId: 'vault', name: 'Vault Net', level: 2 };
 
 interface Setting {
@@ -328,6 +334,41 @@ describe('Remote hacking (SPEC-50)', () => {
       });
 
       expect(await screen.findByText(words.en.ended, {}, { timeout: 5000 })).toBeTruthy();
+    });
+
+    it('that moves on to another network in another tab shows the list of that one', async () => {
+      const { breaches } = openBreach({ breaches: { nodes: [openInbox] } });
+      fireEvent.click(await screen.findByText('rook@enemy'));
+      await waitFor(() => expect(screen.queryByRole('heading', { name: 'Nodes' })).toBeNull());
+      breaches.breach('vault');
+      showPageAgain();
+      await screen.findAllByText('Vault Net');
+
+      expect(await screen.findByRole('heading', { name: 'Nodes' })).toBeTruthy();
+    });
+
+    it('asks another network for nothing of the first one', async () => {
+      const { breaches, requests } = openBreach({ breaches: { nodes: [openInbox] } });
+      fireEvent.click(await screen.findByText('rook@enemy'));
+      await waitFor(() => expect(screen.queryByRole('heading', { name: 'Nodes' })).toBeNull());
+      await settle();
+      const requestCount = requests.length;
+      breaches.breach('vault');
+      showPageAgain();
+      await screen.findByRole('heading', { name: 'Nodes' });
+
+      expect(
+        requests.slice(requestCount).filter(({ path }) => path.includes(openInbox.nodeId)),
+      ).toEqual([]);
+    });
+
+    it('closes when a hacking access replaces it in another tab', async () => {
+      const { breaches } = openBreach();
+      await screen.findByRole('button', { name: words.en.leave });
+      breaches.start('public');
+      showPageAgain();
+
+      expect(await screen.findByText(words.en.ended)).toBeTruthy();
     });
 
     it('that is not there leads to the Computer', async () => {

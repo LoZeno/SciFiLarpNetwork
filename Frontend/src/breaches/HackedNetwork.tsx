@@ -111,7 +111,24 @@ function LiveConnection({
       onClosedRef.current();
     }
   }, [isReplaced]);
-  if (isReplaced) {
+
+  // A remote breach moves on to another network on this same page, so the address may still name a thing of the first one.
+  const [placeNetworkId, setPlaceNetworkId] = useState(firstSession.networkId);
+  const isPlaceOfAnother =
+    !isReplaced && session.remoteNetwork !== null && session.networkId !== placeNetworkId;
+  const hasPlace = search.toString() !== '';
+  const clearPlace = () => setSearch({}, { replace: true, state: withoutAsking() });
+  const clearPlaceRef = useRef(clearPlace);
+  clearPlaceRef.current = clearPlace;
+  useEffect(() => {
+    if (isPlaceOfAnother && hasPlace) {
+      clearPlaceRef.current();
+    } else if (isPlaceOfAnother) {
+      setPlaceNetworkId(session.networkId);
+    }
+  }, [isPlaceOfAnother, hasPlace, session.networkId]);
+
+  if (isReplaced || isPlaceOfAnother) {
     return null;
   }
 
