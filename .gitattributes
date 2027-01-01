@@ -26,3 +26,7 @@ Management/markdown-toolbar-actions/** text eol=lf linguist-generated=true
 *.PDF	 diff=astextplain
 *.rtf	 diff=astextplain
 *.RTF	 diff=astextplain
+
+# Run by psql and bash on Linux, also from a Windows checkout.
+deployment/Database/*.sql text eol=lf
+*.sh text eol=lf

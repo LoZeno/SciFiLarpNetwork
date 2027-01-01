@@ -48,7 +48,8 @@ updates:
       time: "06:00"
       timezone: "Europe/London"
 
-  # 4. Docker Compose images (e.g., PostgreSQL 18 in compose.yaml)
+  # 4. Docker Compose images. The product supports PostgreSQL 18, and a new major version cannot read the data of an older
+  #    one, so moving to it is a decision of its own (SPEC-80).
   - package-ecosystem: "docker-compose"
     directory: "/"
     schedule:
@@ -56,6 +57,9 @@ updates:
       day: "monday"
       time: "06:00"
       timezone: "Europe/London"
+    ignore:
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]
 
   # 5. GitHub Actions workflows (.github/workflows)
   - package-ecosystem: "github-actions"

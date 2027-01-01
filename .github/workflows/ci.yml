@@ -122,20 +122,64 @@ jobs:
       - name: Check that the parts ran every test once
         run: node Backend/tests/integration-parts/compare-parts.mjs integration-reports >> "$GITHUB_STEP_SUMMARY"
 
+  # The backend as in production (SPEC-80): the database prepared by the operator's script, the schema applied by the
+  # published program, and the backend running as a user that cannot change it. The parts above run as a superuser. The
+  # collections chosen here store pictures, print cards, hack, and run the async daemon, its failures and its replays.
+  dotnet-production-database:
+    name: .NET tests with the production database users
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      ConnectionStrings__EventStore: Host=localhost;Port=5432;Database=scifilarnetwork_tests;Username=postgres;Password=postgres
+    services:
+      postgres:
+        image: postgres:18.6
+        env:
+          POSTGRES_DB: scifilarnetwork_tests
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d scifilarnetwork_tests"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Publish the backend
+        run: dotnet publish Backend/src/Host --configuration Release --output "$RUNNER_TEMP/backend"
+      - name: Prepare a database and start the published backend on it
+        run: Backend/tests/production-database/check-published-backend.sh "$RUNNER_TEMP/backend"
+      - name: Test as the runtime user
+        env:
+          SCIFILARP_TESTS_TWO_USERS: "true"
+        run: |
+          dotnet build Backend/tests/SciFiLarpNetwork.Backend.Integration.Tests --configuration Release
+          dotnet Backend/tests/SciFiLarpNetwork.Backend.Integration.Tests/bin/Release/net10.0/SciFiLarpNetwork.Backend.Integration.Tests.dll \
+            -namespace "SciFiLarpNetwork.Backend.Tests.Integration.Api" \
+            -namespace "SciFiLarpNetwork.Backend.Tests.Integration.Breaches" \
+            -namespace "SciFiLarpNetwork.Backend.Tests.Integration.CardTemplates" \
+            -namespace "SciFiLarpNetwork.Backend.Tests.Integration.HackingLog" \
+            -namespace "SciFiLarpNetwork.Backend.Tests.Integration.Networks"
+
   # The required check of master. GitHub skips a job when one it needs failed, and counts a skipped required check as
   # passed, so this job always runs and accepts nothing but success.
   dotnet-integration-tests:
     name: .NET integration tests
-    needs: [dotnet-integration-test-parts, dotnet-integration-test-comparison]
+    needs: [dotnet-integration-test-parts, dotnet-integration-test-comparison, dotnet-production-database]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Require every part and the comparison to have passed
+      - name: Require every part, the comparison and the production users to have passed
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          echo "Parts and comparison: $RESULTS"
-          [ "$RESULTS" = "success success" ]
+          echo "Parts, comparison and production users: $RESULTS"
+          [ "$RESULTS" = "success success success" ]
 
   # The 80% gate applies to the combined coverage of the unit tests and every integration part, so it runs after them all.
   dotnet-coverage:
