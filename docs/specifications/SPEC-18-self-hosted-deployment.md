@@ -37,6 +37,19 @@ An operator can run the web client, the backend and the database on a normal com
 - The documentation covers start, stop, update, logs, and what to check when something fails.
 - The documentation says the host's time zone must be the venue's: the game day of network sign-in ([SPEC-43](SPEC-43-network-sign-in.md)) follows it, and the backend logs the zone it uses at start-up.
 
+## Updating from the archives
+
+The steps are the same for `Manual` and `Automatic` schema changes:
+
+1. stop the web client host and the backend;
+2. back up the database and the media folder, and check that the backup files are there;
+3. put the new program folders in place, and keep the old ones;
+4. run `db-apply`;
+5. rebuild the read models the release names (see below);
+6. start the backend and the web client host.
+
+When a step fails, the operator puts back the database, the media folder and the old program folders, and starts the old version. The documentation gives the commands for both ways.
+
 ## Updating stored read models
 
 - `db-apply` changes tables. It does not change read models that are already stored, so a release that changes what a projection stores must bring them up to date.
@@ -64,3 +77,4 @@ An operator can run the web client, the backend and the database on a normal com
 
 - Tests cover the order of the settings, the data folder on each system and from the variable and the option, an update with another data folder, both programs with the same data folder, the media override, and the Management application's first start, with and without old settings beside the program.
 - A test backs up and restores the database and the media folder together.
+- A test follows the archive update steps in both modes, and once more with a step that fails, after which the old version runs with its old data.

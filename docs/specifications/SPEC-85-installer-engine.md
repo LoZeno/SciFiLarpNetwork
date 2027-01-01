@@ -41,7 +41,7 @@ The five platforms of [SPEC-07](SPEC-07-cross-platform-support.md). On Linux: th
 - On one computer the web client host reaches the backend through `localhost`. The LAN address is used for the certificate and for the address shown to players.
 - Without the backend on the same computer, the engine asks for the address it needs: the main server's for a computer with only the Management application, the backend's for a computer with the web client. It checks that the address answers and that its version matches, and writes it in the settings. With a venue certificate, the trust step under Certificates comes before this check.
 - **Change address** is a separate action, for a venue with other addresses. It updates the settings, and issues a new server certificate when the present one does not name the new address. The root certificate stays, so devices keep their trust.
-- The browser keeps a device's registration for one host name or IP address. When the players' address becomes another one, through **Change address** or a change of certificates, every device must register again. The plan says so before the user accepts it, and the last page says it again. The old registrations stay until an administrator removes them in the Management application, and a name is free again only then. A new port alone changes nothing.
+- The browser keeps a device's registration for one host name or IP address. When the players' address becomes another one, through **Change address** or a change of certificates, every device must register again. The plan says so before the user accepts it, and the last page says it again. The old registrations stay until an administrator removes them in the Management application, and a name is free again only then. A new port alone does not touch the registrations.
 - The engine therefore recommends a DNS name below the venue's ending (SPEC-23) as the players' address when the venue's DNS can resolve it. Such a name stays the same when the IP address changes, and so do the registrations.
 - **Renew certificate** is a separate action too. It can add addresses that are not in use yet, such as the next venue's, so the root's key need not travel there.
 - **Set up or change certificates** is for an installation without certificates, and for changing between a venue certificate and Let's Encrypt (see Certificates).
@@ -54,7 +54,7 @@ The five platforms of [SPEC-07](SPEC-07-cross-platform-support.md). On Linux: th
 - The engine first tries the default ports of SPEC-81: 8443 and 8080 for the web client host, and 5080 for the backend. When one is taken, it names the program that holds it where the system tells, and suggests the next free one.
 - The user can choose other ports, in the window and on the command line. For 443 and 80, the engine gives the service's user the right to open them where the system asks for it.
 - The chosen ports go in the settings, the firewall rules, the installation record, the QR code and the connection page of [SPEC-86](SPEC-86-installer-wizard.md).
-- An update keeps the ports. **Change address** can change them.
+- An update keeps the ports. **Change address** can change them, also when the address stays the same. Other computers then need a step too: see the table for separate computers. The connection page is printed again when the web client's port changed, because its QR code did.
 
 ## Certificates
 
@@ -75,8 +75,8 @@ The five platforms of [SPEC-07](SPEC-07-cross-platform-support.md). On Linux: th
 
 The certificate page is part of the web client, so it cannot help the computer where the web client is being installed. A file carries the trust instead:
 
-1. The backend is installed first. The engine asks for the address of the web client's computer.
-2. There it makes the venue's root, the backend's certificate and the web client's certificate. It adds the web client's address to the backend's `ForwardedHeaders:TrustedProxies`, and opens the backend's port for it.
+1. The backend is installed first. The engine asks for two things: the address players will use, which may be a DNS name, and the IP address from which the web client's computer reaches the backend. It looks the name up and suggests the result. The trusted proxy and the firewall rule always hold the IP address, never a name.
+2. There it makes the venue's root, the backend's certificate and the web client's certificate. It adds the IP address of the web client's computer to the backend's `ForwardedHeaders:TrustedProxies`, and opens the backend's port for it.
 3. It exports the file of SPEC-23, protected with a password the user chooses, and shows the backend's address to use.
 4. On the web client's computer, the engine imports the file, trusts the root, checks the backend and its version, and sets up the web client host.
 
@@ -89,6 +89,9 @@ An engine changes only its own computer, so these actions take a step on each, t
 | The web client's address | Update the trusted proxy and the firewall rule, sign the web client's new certificate, export a new file | Import the file |
 | The backend's address | Sign the backend's new certificate | Update `Backend:BaseUrl`, and check that the backend answers |
 | Both addresses | Both steps above, in one run | Import the file, update `Backend:BaseUrl`, and check that the backend answers |
+| Only the web client's IP address, behind the same DNS name | Update the trusted proxy and the firewall rule | Nothing |
+| The backend's port | Update the setting and the firewall rule | Update `Backend:BaseUrl`, and check that the backend answers |
+| The web client's ports | Nothing | Update the settings and the firewall rule |
 | The venue certificates are renewed | Sign both certificates, export a new file | Import the file |
 | The venue root is replaced | Make the new root, sign both certificates, export a new file | Import the file, trust the new root, remove the old one, and check that the backend answers |
 | From Let's Encrypt to a venue certificate | Make the root, or use the one that exists, sign both certificates, export a new file | Import the file, trust the root, update `Backend:BaseUrl`, and check that the backend answers |
@@ -98,7 +101,7 @@ When an address changes with Let's Encrypt, the certificates and the file are le
 
 Certificates that already name the new addresses are kept: nothing is signed and no file is exported or imported. The installation record on the backend's computer holds the names in both certificates, so the engine can tell.
 
-At the end of the first step the engine names the step still to do on the other computer. Started on the web client's computer first, it says that the backend's computer comes first. When the web client's address or the root changed, **Change address** is run on the Game Master computers too. It includes trusting the root when it is new to them, also when the address stays the same. Once the new root is confirmed, it removes the previous one, named in the installation record, from the computer's trusted list. When the server has moved to Let's Encrypt, it offers to remove the old root.
+At the end of the first step the engine names the step still to do on the other computer. Started on the web client's computer first, it says that the backend's computer comes first, except where the table gives that one nothing to do. When the web client's address, its HTTPS port or the root changed, **Change address** is run on the Game Master computers too. It includes trusting the root when it is new to them, also when the address stays the same. Once the new root is confirmed, it removes the previous one, named in the installation record, from the computer's trusted list. When the server has moved to Let's Encrypt, it offers to remove the old root.
 
 ## Firewall
 
@@ -156,7 +159,7 @@ At the end of the first step the engine names the step still to do on the other 
 
 - Unit tests cover the plan for every set-up, update and removal.
 - Tests cover a wrong and a missing fingerprint, a missing root key, and importing a file with a wrong password.
-- The set-up with separate computers is tried with two machines or containers on one network: installing, updating in both orders, changing the address of each, renewing both certificates, and starting on the wrong computer. A third one with only the Management application installs and changes its address through the web client host.
+- The set-up with separate computers is tried with two machines or containers on one network: installing, updating in both orders, changing the address and the port of each, a new IP address behind the same DNS name, renewing both certificates, and starting on the wrong computer. A third one with only the Management application installs and changes its address through the web client host.
 - Tests cover each default port taken, and chosen ports in every place that uses them.
 - A test changes the address with a registered device: with a new IP address it must register again, and with the same DNS name it stays registered.
 - A test makes a Let's Encrypt renewal fail, and finds its reason in the Management application.

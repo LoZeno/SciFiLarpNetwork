@@ -37,8 +37,10 @@ The options are alternatives, not prerequisites for each other. The operator cho
 
 ## Warning before the end
 
-- The services have no window, so a warning in the log alone would be missed. The web client host tells the backend the end date of its certificate, and the reason of a failed renewal, in headers of the calls it forwards. The backend accepts them only from the proxies of [SPEC-81](SPEC-81-web-client-host.md), drops them from anyone else, adds its own certificate's date, and gives both to administrators only.
-- The renewal script records its last result, with a reason free of secrets. A failed renewal appears in the same warning at once, also before the 30 days. No internet counts as a failure only within the 30 days.
+- The services have no window, so a warning in the log alone would be missed. The web client host tells the backend the end date of its certificate, and the reason of a failed renewal, in headers of the calls it forwards. The host first removes these headers from every request it receives, also when it has nothing to report itself, so a player cannot send them through it. The backend accepts them only from the proxies of [SPEC-81](SPEC-81-web-client-host.md), drops them from anyone else, adds its own certificate's date, and gives both to administrators only.
+- The renewal script records its last result, with a reason free of secrets. A failed renewal appears in the same warning at once.
+- When the warning starts depends on the certificate. A **venue certificate**, which a person must renew, warns from 30 days before its end. A **Let's Encrypt certificate** warns only when a renewal failed, or when its planned renewal date passed without success, a missing internet connection included. Healthy certificates therefore never warn.
+- Let's Encrypt certificates get shorter over the years. The chosen tool must plan the renewal from the certificate's lifetime or from Let's Encrypt's own renewal information (ARI), never from a fixed number of days.
 
 ## Acceptance criteria
 
@@ -47,13 +49,14 @@ The options are alternatives, not prerequisites for each other. The operator cho
 - The venue option works from start to finish without internet access.
 - The Let's Encrypt option supports DNS-01 for a private venue host, explains the requirement for an association-controlled public domain and internet/DNS-provider access while issuing or renewing, and documents HTTP-01's public reachability constraints if offered. It does not depend on internet access during the event itself.
 - Certificate names match the URL used by clients. Certificate validation is never turned off, and users are never asked to click through browser warnings.
-- From 30 days before a server certificate ends, the Management application shows signed-in administrators a warning with the computer, the date and what to do. The log has it too, and the status script shows the date.
+- When a server certificate needs attention, by the rules above, the Management application shows signed-in administrators a warning with the computer, the date and what to do. The log has it too, and the status script shows the date.
 - Document storage of secrets, least-privilege DNS credentials, backup and recovery of the root, renewal before an event, and what to do when a certificate expires during one.
 - Document browser camera secure-context behavior, including that `localhost` only qualifies on the host device, and provide the manual/image-scanning fallback when HTTPS trust cannot be provisioned.
 
 ## Verification
 
-- Tests cover the warning with a certificate close to its end, on one computer and on two, with a renewal that fails, and with headers from a proxy that is not listed.
+- Tests cover the warning with a certificate close to its end, on one computer and on two, with a renewal that fails, and with headers from a proxy that is not listed. Forged headers sent by a client through a listed host never reach the backend, with and without a failed renewal.
+- Tests cover the start of the warning for a venue certificate and for Let's Encrypt certificates of 90, 64 and 45 days.
 - Tests or scripted checks cover the generated settings, the names and dates in the certificate, renewal, a changed address, a name added later, a second computer, a name outside the root's limit, a missing or wrong root key, a rerun, the rights on the private keys after each issue, import and renewal, the arguments of the programs started, trust by a client and work without internet, on each platform.
 - Let's Encrypt is tried against its staging service. What could not be tried is named in the handoff.
 - The README and wiki instructions ([SPEC-17](SPEC-17-configuration-readme.md)) cover both options, their prerequisites, set-up, renewal, problems and offline limits.

@@ -26,7 +26,7 @@ Requested by the user on 2027-01-01. The separate program was approved the same 
 
 ## Forwarded addresses
 
-- The host sets the client's address, the scheme and the browser's host name in the forwarded headers itself (`X-Forwarded-For`, `X-Forwarded-Proto` and `X-Forwarded-Host`), and drops any the client sent.
+- The host sets the client's address, the scheme and the browser's host name in the forwarded headers itself (`X-Forwarded-For`, `X-Forwarded-Proto` and `X-Forwarded-Host`), and drops any the client sent. It drops the certificate headers of [SPEC-23](SPEC-23-venue-https-certificates.md) in the same way, before it sets its own.
 - The `Host` header of a forwarded call is the backend's own name. .NET checks the backend's certificate against that header, so keeping the browser's would make HTTPS to a backend on another computer fail.
 - The backend accepts forwarded headers only from the proxies listed in `ForwardedHeaders:TrustedProxies`. The default is the local computer only. A web client host on another computer must be added to the list.
 - With a trusted proxy, rate limits, warnings in the log and the administrators' HTTPS check use the real client address and scheme. The device cookie's check against other sites (`DeviceCookieCsrfMiddleware`) and the links in API answers use the browser's host name.
