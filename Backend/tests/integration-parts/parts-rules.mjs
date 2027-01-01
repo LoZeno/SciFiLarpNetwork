@@ -1,16 +1,18 @@
 const commonNamespace = 'SciFiLarpNetwork.Backend.Tests.Integration.';
 
-/** Reads the CTRF report xUnit writes for one part. */
+/** Reads the tests that ran from the CTRF report xUnit writes for one part. A skipped test checks nothing, so it did not run. */
 export function readPart(name, report) {
   const { summary, tests } = report.results;
   return {
     name,
     milliseconds: summary.duration,
-    tests: tests.map(({ duration, extra }) => ({
-      className: extra.type,
-      method: extra.method,
-      milliseconds: duration,
-    })),
+    tests: tests
+      .filter(({ status }) => status === 'passed' || status === 'failed')
+      .map(({ duration, extra }) => ({
+        className: extra.type,
+        method: extra.method,
+        milliseconds: duration,
+      })),
   };
 }
 

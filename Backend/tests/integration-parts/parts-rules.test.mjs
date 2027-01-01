@@ -11,7 +11,7 @@ test('reads the tests and the time of a part from its report', () => {
   const report = {
     results: {
       summary: { duration: 2500 },
-      tests: [{ name: 'Items.Saves(x: 1)', duration: 400, extra: { type: 'Items', method: 'Saves' } }],
+      tests: [{ name: 'Items.Saves(x: 1)', status: 'passed', duration: 400, extra: { type: 'Items', method: 'Saves' } }],
     },
   };
 
@@ -20,6 +20,21 @@ test('reads the tests and the time of a part from its report', () => {
     milliseconds: 2500,
     tests: [{ className: 'Items', method: 'Saves', milliseconds: 400 }],
   });
+});
+
+test('leaves out a skipped test, because it did not run', () => {
+  const entry = (status, method) => ({ status, duration: 400, extra: { type: 'Items', method } });
+  const report = {
+    results: {
+      summary: { duration: 2500 },
+      tests: [entry('passed', 'Saves'), entry('failed', 'Loads'), entry('skipped', 'Prints')],
+    },
+  };
+
+  assert.deepEqual(
+    readPart('part-1', report).tests.map(({ method }) => method),
+    ['Saves', 'Loads'],
+  );
 });
 
 test('accepts parts that together run every test once', () => {
