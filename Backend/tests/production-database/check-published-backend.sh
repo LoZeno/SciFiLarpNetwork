@@ -16,6 +16,13 @@ prepare_database() {
   psql -h localhost -U postgres -d postgres "$@" -f "$repository/deployment/Database/prepare-database.sql"
 }
 
+# Without a terminal, psql reads the passwords from its input.
+prepare_with_prompts() {
+  env -u SCIFILARP_MAINTENANCE_PASSWORD -u SCIFILARP_RUNTIME_PASSWORD setsid --wait \
+    psql -h localhost -U postgres -d postgres -v database=asked -v maintenance_user=asked_maintenance \
+    -v runtime_user=asked_runtime -f "$repository/deployment/Database/prepare-database.sql"
+}
+
 start_backend() {
   exec env ConnectionStrings__EventStore="$database;Username=scifilarp_runtime;Password=$SCIFILARP_RUNTIME_PASSWORD" \
     "$backend/SciFiLarpNetwork.Backend" --urls "$address"
@@ -25,6 +32,18 @@ prepare_database
 prepare_database
 # Names that SQL must quote.
 prepare_database -v database="Other Game" -v maintenance_user="Other Maintenance" -v runtime_user="Other Runtime"
+
+if printf 'one\nanother\n' | prepare_with_prompts; then
+  echo "The script must stop when the two entries of a password differ."
+  exit 1
+fi
+printf 'one\none\ntwo\ntwo\n' | prepare_with_prompts
+without_password=$(psql -h localhost -U postgres -d postgres -At \
+  -c "SELECT rolname FROM pg_authid WHERE rolname LIKE 'asked%' AND rolpassword IS NULL")
+if [ -n "$without_password" ]; then
+  echo "The script must ask again after a mistyped password. Without a password: $without_password"
+  exit 1
+fi
 
 if output=$(start_backend 2>&1) || ! grep -q "db-apply" <<< "$output"; then
   echo "The backend must stop at an empty database and name db-apply. It said: $output"

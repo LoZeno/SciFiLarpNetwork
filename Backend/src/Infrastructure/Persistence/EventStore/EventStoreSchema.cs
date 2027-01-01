@@ -9,11 +9,14 @@ internal sealed class EventStoreSchema(IDocumentStore documentStore, EventStoreS
     public async Task PrepareAsync(CancellationToken cancellationToken)
     {
         await PreparationLock.WaitAsync(cancellationToken);
+        var hasConnected = false;
         try
         {
+            await ConnectAsync(cancellationToken);
+            hasConnected = true;
             await ApplyOrCheckAsync(cancellationToken);
         }
-        catch (Exception exception) when (DatabaseStartErrors.Describe(exception) is { } described)
+        catch (Exception exception) when (DatabaseStartErrors.Describe(exception, hasConnected) is { } described)
         {
             throw described;
         }
@@ -21,6 +24,12 @@ internal sealed class EventStoreSchema(IDocumentStore documentStore, EventStoreS
         {
             PreparationLock.Release();
         }
+    }
+
+    private async Task ConnectAsync(CancellationToken cancellationToken)
+    {
+        await using var connection = documentStore.Storage.Database.CreateConnection();
+        await connection.OpenAsync(cancellationToken);
     }
 
     // Applying changes ignores AutoCreate.None, so the mode is decided here and not left to Marten.

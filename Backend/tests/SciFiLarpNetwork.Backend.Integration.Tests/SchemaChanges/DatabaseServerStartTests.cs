@@ -24,7 +24,9 @@ public sealed class DatabaseServerStartTests : IAsyncLifetime
         await using var postgreSql = new LateDatabaseServer(database.RuntimeConnection);
         await using var host = new ProductionHost(postgreSql.ConnectionString);
         var isReady = Task.Run(host.IsReadyAsync, TestContext.Current.CancellationToken);
-        await WaitUntilAsync(() => host.LogMessages.Messages.Any(message => message.Contains("Trying again", StringComparison.Ordinal)));
+        await WaitUntilAsync(() => host.LogMessages.Messages.Any(message =>
+            message.Contains("(ConnectionRefused)", StringComparison.Ordinal) &&
+            message.Contains("Trying again", StringComparison.Ordinal)));
 
         postgreSql.Start();
 
@@ -44,6 +46,26 @@ public sealed class DatabaseServerStartTests : IAsyncLifetime
             (true, true, false),
             (exitCode != 0, output.Contains("refused the user or the password", StringComparison.Ordinal),
                 output.Contains("Trying again", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task ASchemaChangeThatTakesTooLongStopsTheServerAtOnce()
+    {
+        await TwoUserDatabase.ApplySchemaAsync(database.MaintenanceConnection);
+        await DatabaseUsers.ExecuteAsync(database.MaintenanceConnection, "ALTER TABLE mt_streams DROP COLUMN is_archived CASCADE");
+        await using var otherProgram = new NpgsqlConnection(database.MaintenanceConnection);
+        await otherProgram.OpenAsync(TestContext.Current.CancellationToken);
+        await using var transaction = await otherProgram.BeginTransactionAsync(TestContext.Current.CancellationToken);
+        await using var use = new NpgsqlCommand("LOCK TABLE mt_streams IN ROW EXCLUSIVE MODE", otherProgram, transaction);
+        await use.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+
+        var (exitCode, output) = await HostProgram.RunAsync(
+            Settings(database.MaintenanceConnection + ";Command Timeout=1", schemaChanges: "Automatic"));
+
+        Assert.True(
+            exitCode != 0 && output.Contains("took too long", StringComparison.Ordinal) &&
+            !output.Contains("Trying again", StringComparison.Ordinal),
+            output);
     }
 
     [Fact]

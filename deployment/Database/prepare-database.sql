@@ -7,7 +7,7 @@
 --
 --   psql -h localhost -U postgres -d postgres -f prepare-database.sql
 --
--- It asks for a password for each user it creates. To pass them in instead, for example from an installer, set the
+-- It asks for a password for each user that has none. To pass them in instead, for example from an installer, set the
 -- environment variables SCIFILARP_MAINTENANCE_PASSWORD and SCIFILARP_RUNTIME_PASSWORD; they also replace the passwords
 -- of users that exist. To use other names, add -v database=... -v maintenance_user=... -v runtime_user=...
 --
@@ -42,9 +42,10 @@ SELECT NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'maintenance_user') AS 
 \if :is_new
     CREATE ROLE :"maintenance_user" LOGIN;
 \endif
+SELECT rolpassword IS NULL AS needs_password FROM pg_authid WHERE rolname = :'maintenance_user' \gset
 \if :{?maintenance_password}
     ALTER ROLE :"maintenance_user" PASSWORD :'maintenance_password';
-\elif :is_new
+\elif :needs_password
     \echo Password of the maintenance user, :maintenance_user
     SELECT quote_ident(:'maintenance_user') AS quoted_user \gset
     \password :quoted_user
@@ -54,9 +55,10 @@ SELECT NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'runtime_user') AS is_n
 \if :is_new
     CREATE ROLE :"runtime_user" LOGIN;
 \endif
+SELECT rolpassword IS NULL AS needs_password FROM pg_authid WHERE rolname = :'runtime_user' \gset
 \if :{?runtime_password}
     ALTER ROLE :"runtime_user" PASSWORD :'runtime_password';
-\elif :is_new
+\elif :needs_password
     \echo Password of the runtime user, :runtime_user
     SELECT quote_ident(:'runtime_user') AS quoted_user \gset
     \password :quoted_user

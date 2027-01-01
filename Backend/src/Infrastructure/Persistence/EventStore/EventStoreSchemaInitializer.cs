@@ -24,9 +24,9 @@ internal sealed partial class EventStoreSchemaInitializer(
         }
 
         var delay = FirstDelay;
-        while (!await TryPrepareAsync(cancellationToken))
+        while (await FindReasonToWaitAsync(cancellationToken) is { } reason)
         {
-            LogWaiting(delay.TotalSeconds);
+            LogWaiting(reason, delay.TotalSeconds);
             await Task.Delay(delay, timeProvider, cancellationToken);
             delay = delay * 2 < LongestDelay ? delay * 2 : LongestDelay;
         }
@@ -34,23 +34,24 @@ internal sealed partial class EventStoreSchemaInitializer(
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
-    private async Task<bool> TryPrepareAsync(CancellationToken cancellationToken)
+    /// <returns><see langword="null"/> when the schema is ready.</returns>
+    private async Task<string?> FindReasonToWaitAsync(CancellationToken cancellationToken)
     {
         try
         {
             await schema.PrepareAsync(cancellationToken);
-            return true;
+            return null;
         }
         catch (EventStoreStartException exception) when (exception.ServerIsUnavailable && settings.WaitsForServer)
         {
-            return false;
+            return exception.Message;
         }
     }
 
     [LoggerMessage(
         Level = LogLevel.Warning,
-        Message = "The database server cannot be reached or is still starting. Trying again in {Seconds} seconds.")]
-    private partial void LogWaiting(double seconds);
+        Message = "{Reason} Trying again in {Seconds} seconds.")]
+    private partial void LogWaiting(string reason, double seconds);
 
     [LoggerMessage(
         Level = LogLevel.Warning,

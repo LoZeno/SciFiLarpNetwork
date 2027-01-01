@@ -30,7 +30,7 @@ Without `ConnectionStrings:EventStoreMaintenance`, those commands use `Connectio
 psql -h localhost -U postgres -d postgres -f deployment/Database/prepare-database.sql
 ```
 
-It asks for a password for each new user. To pass them in instead, set the environment variables `SCIFILARP_MAINTENANCE_PASSWORD` and `SCIFILARP_RUNTIME_PASSWORD`. The names are `scifilarp_maintenance`, `scifilarp_runtime` and `scifilarpnetwork`; change them with `-v maintenance_user=...`, `-v runtime_user=...` and `-v database=...`. Running it again is safe. `database-rights.sql` beside it holds the rights, and the integration tests run that same file.
+It asks for a password for each user that has none, so after a mistyped password, run it again. To pass them in instead, set the environment variables `SCIFILARP_MAINTENANCE_PASSWORD` and `SCIFILARP_RUNTIME_PASSWORD`. The names are `scifilarp_maintenance`, `scifilarp_runtime` and `scifilarpnetwork`; change them with `-v maintenance_user=...`, `-v runtime_user=...` and `-v database=...`. Running it again is safe. `database-rights.sql` beside it holds the rights, and the integration tests run that same file.
 
 ## Apply changes
 
@@ -66,7 +66,7 @@ A table belongs to the user that created it, and only its owner can change it. T
 
 ## A backend that starts before PostgreSQL
 
-Outside `Development`, the backend waits while the database server cannot be reached or is still starting. It tries again after 1, 2, 4, 8 and 16 seconds, then every 30 seconds, and logs each wait. It answers no calls until then. Any other problem, such as a wrong password, a missing database or a schema that differs, stops it at once. In `Development`, and for every command, one failed attempt ends the program.
+Outside `Development`, the backend waits while the database server cannot be reached or is still starting. It tries again after 1, 2, 4, 8 and 16 seconds, then every 30 seconds. It logs each wait with the reason, such as `HostNotFound`, `ConnectionRefused` or `TimedOut`. It answers no calls until then. Any other problem, such as a wrong password, a missing database, a schema that differs or a schema change that takes too long, stops it at once. In `Development`, and for every command, one failed attempt ends the program.
 
 ## Passwords in messages
 
