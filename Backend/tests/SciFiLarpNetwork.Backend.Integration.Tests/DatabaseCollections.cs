@@ -23,15 +23,13 @@ public sealed class ApiDatabaseCollection : ICollectionFixture<AdministratorAuth
 public sealed class BreachAlertsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("BreachMessages database")]
-[Trait("Part", "1")]
 public sealed class BreachMessagesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("BreachNews database")]
-[Trait("Part", "2")]
 public sealed class BreachNewsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("Breaches database")]
-[Trait("Part", "1")]
+[Trait("Part", "2")]
 public sealed class BreachesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("CardTemplates database")]
@@ -39,15 +37,13 @@ public sealed class BreachesDatabaseCollection : ICollectionFixture<Administrato
 public sealed class CardTemplatesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("CardTemplatesApi database")]
-[Trait("Part", "1")]
+[Trait("Part", "2")]
 public sealed class CardTemplatesApiDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("CharacterCards database")]
-[Trait("Part", "1")]
 public sealed class CharacterCardsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("CharacterCategories database")]
-[Trait("Part", "1")]
 public sealed class CharacterCategoriesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("Conditions database")]
@@ -55,17 +51,18 @@ public sealed class CharacterCategoriesDatabaseCollection : ICollectionFixture<A
 public sealed class ConditionsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("Contacts database")]
+[Trait("Part", "2")]
 public sealed class ContactsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("Copies database")]
-[Trait("Part", "2")]
+[Trait("Part", "1")]
 public sealed class CopiesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("Datapads database")]
-[Trait("Part", "1")]
 public sealed class DatapadsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("DatapadHacking database")]
+[Trait("Part", "1")]
 public sealed class DatapadHackingDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("Devices database")]
@@ -80,21 +77,22 @@ public sealed class EventPrintsDatabaseCollection : ICollectionFixture<Administr
 public sealed class GameSettingsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("HackingLog database")]
-[Trait("Part", "1")]
+[Trait("Part", "2")]
 public sealed class HackingLogDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("HackingPlugs database")]
 public sealed class HackingPlugsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("Items database")]
-[Trait("Part", "2")]
+[Trait("Part", "1")]
 public sealed class ItemsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("LarpEvents database")]
+[Trait("Part", "1")]
 public sealed class LarpEventsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("Media database")]
-[Trait("Part", "2")]
+[Trait("Part", "1")]
 public sealed class MediaDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("Mailbox database")]
@@ -102,7 +100,7 @@ public sealed class MediaDatabaseCollection : ICollectionFixture<AdministratorAu
 public sealed class MailboxDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("ProtectionLevels database")]
-[Trait("Part", "2")]
+[Trait("Part", "1")]
 public sealed class ProtectionLevelsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("EncryptedItems database")]
@@ -114,6 +112,7 @@ public sealed class EncryptedItemsDatabaseCollection : ICollectionFixture<Admini
 public sealed class EncryptionDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("HackingChallenges database")]
+[Trait("Part", "2")]
 public sealed class HackingChallengesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("MedicalAnalyses database")]
@@ -121,7 +120,6 @@ public sealed class HackingChallengesDatabaseCollection : ICollectionFixture<Adm
 public sealed class MedicalAnalysesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("Messages database")]
-[Trait("Part", "2")]
 public sealed class MessagesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("NetworkSignIn database")]
@@ -135,13 +133,13 @@ public sealed class NetworksDatabaseCollection : ICollectionFixture<Administrato
 public sealed class NewsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("Players database")]
-[Trait("Part", "1")]
 public sealed class PlayersDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("Skills database")]
 public sealed class SkillsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("Storages database")]
+[Trait("Part", "1")]
 public sealed class StoragesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("Substances database")]
@@ -149,5 +147,6 @@ public sealed class StoragesDatabaseCollection : ICollectionFixture<Administrato
 public sealed class SubstancesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("Workbenches database")]
+[Trait("Part", "1")]
 public sealed class WorkbenchesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 #pragma warning restore CA1711

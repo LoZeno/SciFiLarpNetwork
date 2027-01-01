@@ -91,3 +91,40 @@ Every integration test is read and put in one of these groups:
 - The required check is seen to fail with one failing test in a part, and with a part that is stopped for running too long.
 - The comparison of the parts is seen to fail with one collection left out and with one in two parts.
 - The handoff names the folders that were read and the number of tests in each group.
+
+## Progress
+
+The work is done in several pull requests, in the [order above](#order-of-the-work). The row in SPEC-22 is ticked in the last one.
+
+| Step | State |
+| --- | --- |
+| 1. Parallel parts and summary | Done |
+| 2. Tests of 3 seconds or more | Done; see below |
+| 3. Folders, `Breaches` first | Not started |
+
+### Times
+
+The times before were measured again on 2027-01-01, on commit `12a47ec9`, on the same computer as the times after.
+
+| Measurement | Before | After steps 1 and 2 |
+| --- | --: | --: |
+| `.NET integration tests` in CI, with its parts | 671 to 983 s, median 706 s, in eight runs | Measured in the pull requests |
+| Whole run on an 18-processor computer, without coverage | 411 s, 5,040 tests | 371 s, 5,031 tests |
+| `ProjectionFailureTests` in that run | 81 s | 18 s |
+| `AdministratorSignInRateLimitTests` in that run | 32 s | 5 s |
+
+### Tests of 3 seconds or more
+
+Most of them start a second test host, which takes 4 to 5 seconds.
+
+| Tests | Result |
+| --- | --- |
+| `ProjectionFailureTests` (9) | Share one host, emptied before each test, instead of one host each |
+| `AdministratorSignInRateLimitTests` | Reading the settings is a rule, now in `RateLimitSettingsTests`; one valid and one invalid setting still start a server |
+| `StorageRecordsTests.OnlyTheLatestRemovedIdsAreKept` | Gets its removed files from appended events |
+| `BreachAlertRollTests` (2 restarts), `StorageLockTimeoutTests` (2), `StartUpLogsTheGameDayEndAndTheTimeZoneItUses`, `ReadinessHidesTheErrorOfACheckThatThrows`, `CommandLineTests` | Unchanged: they test a start-up, or a setting that is only read at start-up |
+| `MessageLiveUpdatesTests.ConnectionClosesWhenTheSessionExpires` | Unchanged: it waits the 3 real seconds its session has left, and fewer could end the session before the connection opens |
+| `ConcurrentFirstRaritiesAreNeverBothLostFromTheOrder` | Unchanged: it repeats a race five times on purpose |
+| Live update tests | Unchanged: they wait for Marten, which looks for new events once a second. Looking ten times a second in the test hosts halved their time, but made the other tests about 10% slower |
+| Tests that remove a saved field first, such as `StorageSavedBeforeLevelChangesWereKeptHasItsLocks` | Unchanged: 3 seconds on the Windows computer, but less than 1 in CI |
+| The others | Unchanged: 3 seconds or more in one run, and mostly less than 1 in the next |
