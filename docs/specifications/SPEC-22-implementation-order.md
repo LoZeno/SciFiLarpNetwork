@@ -181,20 +181,28 @@ After the identification wait, the rows deliver the configurable hacking rules w
 
 |   # | Status | Specification                                                                       | Implementation gate                                                                                                                |
 | --: | :----: | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| 110 |  [ ]   | [SPEC-18 Self-hosted deployment](SPEC-18-self-hosted-deployment.md)                 | Deliver a complete locally hosted stack for a normal computer and isolated venue LAN.                                              |
-| 111 |  [ ]   | [SPEC-23 HTTPS certificates for self-hosted and venue deployments](SPEC-23-venue-https-certificates.md) | Provide automated Let's Encrypt and `step-ca` certificate provisioning and renewal options for secure venue hosting. |
-| 112 |  [ ]   | [SPEC-19 Container-based hosting](SPEC-19-container-deployment.md)                  | Add optional redistributable containers/deployment artifacts without replacing self-hosting.                                       |
-| 113 |  [ ]   | [SPEC-59 Licences of shipped packages](SPEC-59-licences-of-shipped-packages.md) | Ship the licence texts of every package in a release, made from the restored packages, with a build that fails when one is missing. |
-| 114 |  [ ]   | [SPEC-16 Cross-platform CI builds and packaging](SPEC-16-ci-build-and-packaging.md) | Build, test, smoke-test, and package the final components/database setup across the verified matrix, including offline validation and end-to-end verification of API discovery, navigation, and a representative action. |
-| 115 |  [ ]   | [SPEC-17 Configuration documentation in README](SPEC-17-configuration-readme.md)    | Finish and verify operator instructions for every component, platform, language, and hosting mode.                                 |
+| 110 |  [ ]   | [SPEC-80 Database schema changes in production](SPEC-80-production-schema-changes.md) | Apply schema changes by command in production, with a separate PostgreSQL user, and keep them automatic in development. |
+| 111 |  [ ]   | [SPEC-81 Web client host](SPEC-81-web-client-host.md) | Serve the built web client and forward its API calls with a small program of its own, without a web server. |
+| 112 |  [ ]   | [SPEC-18 Self-hosted deployment](SPEC-18-self-hosted-deployment.md) | Run the published programs from a plain folder, with settings, media, logs and backups that survive an update. |
+| 113 |  [ ]   | [SPEC-23 HTTPS certificates for self-hosted and venue deployments](SPEC-23-venue-https-certificates.md) | Provide scripts for a venue certificate made with `step` and for Let's Encrypt, with renewal and a changed address. |
+| 114 |  [ ]   | [SPEC-82 Certificate page for devices](SPEC-82-certificate-page.md) | Give devices the venue's root certificate and the steps to trust it, before registration and without sign-in. |
+| 115 |  [ ]   | [SPEC-59 Licences of shipped packages](SPEC-59-licences-of-shipped-packages.md) | Ship the licence texts of every package in a release, made from the restored packages, with a build that fails when one is missing. |
+| 116 |  [ ]   | [SPEC-16 Cross-platform CI builds and packaging](SPEC-16-ci-build-and-packaging.md) | Build and smoke-test an archive of each application for all five platforms, with offline validation and an end-to-end test of API discovery, navigation, and a representative action. |
+| 117 |  [ ]   | [SPEC-83 Shared version and release workflow](SPEC-83-versions-and-release-workflow.md) | Keep one version for all three applications, chosen by a pull request label, and make the tag and GitHub release on merge. |
+| 118 |  [ ]   | [SPEC-17 Configuration documentation in README](SPEC-17-configuration-readme.md) | Finish and verify the operator and developer instructions of the first release candidate. **`1.0.0-rc.1` can be released after this row.** |
+| 119 |  [ ]   | [SPEC-84 PostgreSQL for the installer](SPEC-84-bundled-postgresql.md) | After a trial on every platform, set up PostgreSQL 18 offline or use an existing server, with its two users. |
+| 120 |  [ ]   | [SPEC-85 Installer engine](SPEC-85-installer-engine.md) | Install, update and uninstall the applications, services, certificates and firewall rules the same way on every platform, with a command line. |
+| 121 |  [ ]   | [SPEC-86 Installer wizard](SPEC-86-installer-wizard.md) | Guide the user through the engine's work with one Avalonia window that looks the same everywhere. |
+| 122 |  [ ]   | [SPEC-87 Signed installers and release 1.0.0](SPEC-87-signed-installers-release.md) | Build, sign, test and publish the installers. **`1.0.0` can be released after this row.** |
+| 123 |  [ ]   | [SPEC-19 Container-based hosting](SPEC-19-container-deployment.md) | Add optional redistributable containers/deployment artifacts without replacing self-hosting. |
 
 ## Continuous requirements (not separate queue entries)
 
 - Run the existing checks and preserve the coverage thresholds from SPEC-10 for each completed implementation task; do not postpone testing until Phase G.
 - Maintain English-default and English/Italian localization (SPEC-20), closed-intranet operation (SPEC-21), supported platform claims (SPEC-07), and event-sourcing rules (SPEC-08/SPEC-09) throughout every phase.
-- Before the installer row (SPEC-18), a change to stored events may require recreating development databases instead of upcasting, under the SPEC-08 pre-release rule.
+- Until `1.0.0-rc.1` is released (SPEC-83), a change to stored events may require recreating development databases instead of upcasting, under the SPEC-08 pre-release rule.
 - Keep `docs/architecture/domain-language-and-scope.md` in mind for every implementation: preserve its canonical vocabulary, generic/configurable product identity, initial scope, and explicit omissions. If a selected feature spec conflicts with it or appears to require an omitted capability, stop and resolve the conflict before implementing.
-- Update CI incrementally as projects/features are introduced; row 114 is the final cross-component packaging, release-matrix, and offline-validation completion gate, not permission to defer basic builds or tests.
+- Update CI incrementally as projects/features are introduced; row 116 (archives) and row 122 (installers) are the final cross-component packaging, release-matrix, and offline-validation completion gates, not permission to defer basic builds or tests.
 - Keep the manager and Web Forms features as generic product workflows. Legacy file names and route names in this roadmap identify source behavior only; they are not required product branding or architecture.
 
 ## Future work
@@ -205,6 +213,8 @@ Ideas for later, not part of the canonical sequence. They have no row number and
 | --- | --- |
 | Galactic banking | Add a banking feature to the game. Its rules are not defined yet. The [domain language and scope guide](../architecture/domain-language-and-scope.md) leaves banking, accounts and balances out of the initial scope and allows them as a later feature, so that guide changes together with the new specification. |
 | Stats to replace Skills for software features | Rework the Character stats screen in the Management application so that stats can be created in that screen, not only in the character creation screen. Allow defining specific values (or minimum values, for number stats) that grant the same effects as the game flags, like "Grants access to hacking" and "Improves hacking". For "Improves hacking", the numeric values of all the stats that improve hacking are summed to get the hacker value. To brainstorm first: whether it is a good idea to have both skills and stats influence these features, and whether they collaborate or contrast with each other. |
+| Fedora | Support Fedora in the installer and the release tests, beside Ubuntu and Debian ([SPEC-85](SPEC-85-installer-engine.md)). |
+| Signed macOS files | Pay for the Apple developer membership, then sign and notarize the macOS files, so that macOS opens them without extra steps ([SPEC-87](SPEC-87-signed-installers-release.md)). |
 | Starfaring card game | A card game for two players signed in to the same network, which game masters can switch on or off, rename and give their own cards. Specifications are proposed and wait for the user's approval; they are listed below. |
 
 Starfaring specifications ([overview and choices to confirm](starfaring-game/README.md)):

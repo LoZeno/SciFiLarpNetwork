@@ -2,17 +2,32 @@
 
 ## Requirement
 
-Create GitHub Actions workflows that build, test, and package all product components for Windows and Linux on x64 and ARM64 and macOS on ARM64, including the React frontend, .NET MVC backend, Avalonia management application, and database setup/installer. The approved runtime identifiers are `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`, and `osx-arm64`; 32-bit x86 and `osx-x64` are explicitly excluded by SPEC-07.
+GitHub Actions builds, tests and packs the three applications for Windows and Linux on x64 and ARM64 and for macOS on ARM64. The approved runtime identifiers are `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`, and `osx-arm64`; 32-bit x86 and `osx-x64` are excluded by [SPEC-07](SPEC-07-cross-platform-support.md).
+
+> **Narrowed on 2027-01-01** (backlog grooming before Phase H). This row makes the archives of the first release candidate. The release itself is [SPEC-83](SPEC-83-versions-and-release-workflow.md), and the installers are [SPEC-84](SPEC-84-bundled-postgresql.md)–[SPEC-87](SPEC-87-signed-installers-release.md). PostgreSQL is not in the archives.
+
+## Archives
+
+- Fifteen archives: the backend, the web client (its host and the built files, [SPEC-81](SPEC-81-web-client-host.md)) and the Management application, each for five platforms.
+- Windows archives are `.zip`; Linux and macOS archives are `.tar.gz`, which keeps files runnable (approved by the user on 2027-01-01).
+- Names give the application, version, platform and format, such as `scifi-larp-network-backend-1.0.0-rc.1-linux-x64.tar.gz`.
+- Each archive has one top folder with the program, everything it needs to run (.NET included), the example settings of [SPEC-18](SPEC-18-self-hosted-deployment.md), a short start guide in English and Italian, the licence and the notices file of [SPEC-59](SPEC-59-licences-of-shipped-packages.md).
+- The backend's archive also holds the database user script of [SPEC-80](SPEC-80-production-schema-changes.md), and the web client's the certificate scripts and tool of [SPEC-23](SPEC-23-venue-https-certificates.md).
+- The files are not signed in the first release candidate. The start guides say what Windows and macOS will show, and how to allow the programs (**System Settings → Privacy & Security → Open Anyway** on macOS).
+- macOS on Apple silicon runs no program without at least a local (ad-hoc) signature, so the workflow checks that each macOS program has one.
 
 ## Acceptance criteria
 
-- CI builds and tests the frontend, backend, and management application using reproducible, documented commands.
-- Release workflows produce versioned, downloadable artifacts for each supported OS/architecture combination. Artifacts include the relevant application binaries, frontend assets, database installer/configuration, and required runtime prerequisites or clear prerequisite instructions.
-- Database distribution is compatible with the selected event-store deployment model and each claimed platform/architecture; database setup, configuration, initialization, upgrade, and backup/restore requirements are documented.
-- Workflows use supported GitHub-hosted runners where available. Where a requested architecture or OS cannot be built or exercised by a hosted runner, document the runner or cross-compilation strategy and provide appropriate validation evidence.
-- The pipeline reports unsupported combinations explicitly rather than silently omitting them or publishing artifacts as though they were verified.
-- Artifacts are smoke-tested after packaging, and release artifact names identify version, OS, architecture, and package format.
-- An end-to-end browser test exercises SPA API discovery, follows advertised navigation, and submits a representative Siren action against the integrated application; run it in CI or the release validation pipeline.
-- Release bundles and container images contain all mandatory runtime assets and dependencies needed for offline installation; installation must not fetch packages, frontend assets, runtimes, or database services from the public internet (SPEC-21).
-- Add an offline validation job or release check that blocks outbound network access during a packaged application smoke test, including local UI asset loading and core API access.
-- Secrets are supplied through GitHub Actions secrets or equivalent secure configuration, not committed to workflow files.
+- One workflow makes all fifteen archives with documented commands that also work on a developer's computer. The release workflow calls it, and a maintainer can run it without releasing.
+- Each archive is unpacked and smoke-tested on a GitHub-hosted runner of its own platform: the backend runs `db-apply` and starts against PostgreSQL 18, the web client host serves the web client and reaches the backend, a card is printed, and the Management application starts.
+- Where a platform cannot be exercised by a hosted runner, the other evidence is documented. A missing platform fails the run and is never left out silently.
+- An end-to-end browser test uses the packaged backend and web client: it follows API discovery and advertised navigation, and submits a representative Siren action.
+- An offline check blocks outbound internet during a packaged smoke test, including local page assets and core API access. Nothing is downloaded when unpacking or starting ([SPEC-21](SPEC-21-offline-intranet-operation.md)).
+- The workflow fails when an archive lacks its notices file.
+- Secrets come from GitHub Actions secrets or an equivalent, never from workflow files.
+
+## Verification
+
+- The handoff links a full run with all archives and smoke tests.
+- The user starts the archives by hand on at least one computer.
+- The [platform support matrix](../architecture/platform-support-matrix.md) records the evidence for each platform.

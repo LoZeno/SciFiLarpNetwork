@@ -11,7 +11,7 @@ This is a backend foundation, not a feature-specific aggregate or a substitute f
 ## Acceptance criteria
 
 - Register and configure Marten 10 with PostgreSQL 18 through `AddMarten` in the backend's normal dependency injection and configuration. Database connection details are supplied securely per deployment; no connection secret is committed or logged.
-- Apply the configured schema explicitly and repeatably (`IDocumentStore.Storage.ApplyAllConfiguredChangesToDatabaseAsync()`). Fail startup or readiness clearly when schema setup or database connectivity is unavailable; do not silently fall back to another store.
+- Apply the configured schema explicitly and repeatably (`IDocumentStore.Storage.ApplyAllConfiguredChangesToDatabaseAsync()`). Fail startup or readiness clearly when schema setup or database connectivity is unavailable; do not silently fall back to another store. [SPEC-80](SPEC-80-production-schema-changes.md) later limits this start-up step to development and lets operators apply the schema themselves in production.
 - Use Guid stream identity and register every event type with `Events.AddEventType<T>()` so stored event type names do not depend on CLR namespaces or assemblies.
 - Enable the event metadata the domain needs (user name, correlation and causation ids). Commands attribute their events by setting `IDocumentSession.LastModifiedBy`: HTTP-originated sessions use the authenticated actor and never a client-supplied identity; system-originated work leaves it empty.
 - Use `EventAppendMode.Rich` so `Inline` projections see final event versions and sequences.

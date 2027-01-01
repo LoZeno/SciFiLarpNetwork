@@ -1,0 +1,55 @@
+# SPEC-86: Installer wizard
+
+## Requirement
+
+An Avalonia application guides the user through the work of the [installer engine](SPEC-85-installer-engine.md), with the same look and the same steps on Windows, Linux and macOS.
+
+Requested by the user on 2027-01-01.
+
+## Product model
+
+- The wizard is one program file per platform that needs nothing installed beforehand, not even .NET.
+- It holds no installation rules of its own: every check and change is the engine's.
+- It asks for administrator rights when they are needed, in the system's usual way.
+- It uses the look of the Management application, and is in English and Italian, starting in the system's language.
+- Mock-ups of the screens are approved by the user before the code is written.
+
+## Steps
+
+Steps that do not apply are skipped.
+
+1. **Welcome**: language, version and licence.
+2. **What to do**: install, or, when the product is there, update, add applications, change address or uninstall.
+3. **Applications**: one checkbox each for the backend, the web client and the Management application, all ticked for a first installation. Installed ones are shown with their version. Older ones are marked "will be updated" and cannot be unticked.
+4. **Database**: set up PostgreSQL, or use a server that is there.
+5. **Network**: the address players will use, or the main server's address.
+6. **Certificates**: a venue certificate (the default), Let's Encrypt, or later. "Later" says that only this computer can then open the web client.
+7. **Administrator**: name and password of the first administrator account.
+8. **Summary**: everything that will change, including services, ports and folders.
+9. **Progress**: the current step, and a log that can be opened and saved.
+10. **Done**: the web client's address with its QR code, the certificate page's address, the certificate's fingerprint, and buttons to open the applications.
+
+- **Back** keeps what was typed. **Cancel** during the work undoes this run, after a question.
+- An error says what happened and what to do next, and offers **Retry** when that makes sense.
+
+## Apple computers
+
+The user decided on 2027-01-01 not to pay for the Apple developer membership yet, so macOS blocks the first start of the installer.
+
+- macOS blocks it before it can show a window. The steps to allow it (**System Settings → Privacy & Security → Open Anyway**) are therefore on the release page, in the README and in a text file beside the installer, in English and Italian.
+- Inside the wizard, a macOS page explains what the user may still see when opening the installed Management application, and how to allow it.
+- Whether the installed applications are blocked too is checked on a real Mac, and the texts follow the result.
+
+## Acceptance criteria
+
+- The same steps, texts and order appear on every platform. Differences are only those the system forces, and are listed in this file.
+- Every set-up of SPEC-85 can be completed from the window.
+- All steps work with the keyboard alone, and with a screen reader where Avalonia supports it.
+- No password is shown, logged or kept after the wizard closes.
+- A person who has never seen the product can install everything on one computer without the documentation.
+
+## Verification
+
+- Headless Avalonia tests cover the steps, skipped steps, **Back**, errors, both languages, and long Italian texts.
+- Tests cannot prove what is really drawn, so the user tries the wizard by hand before the merge. The handoff names the platforms tried.
+- The wiki gets an installation page with screenshots in English and Italian.

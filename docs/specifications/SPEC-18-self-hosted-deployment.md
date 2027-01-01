@@ -2,17 +2,53 @@
 
 ## Requirement
 
-Provide a self-hosted deployment option or package that lets an operator run the React frontend, .NET backend, and database on a normal computer acting as the host server, without requiring a separately configured or installed web server such as IIS or Apache.
+An operator can run the web client, the backend and the database on a normal computer acting as the host server, without a separately installed web server such as IIS or Apache. This row makes the published programs runnable from a plain folder, with settings, data, logs and backups in known places.
+
+> **Narrowed on 2027-01-01** (backlog grooming before Phase H). Parts of this specification moved out: schema changes to [SPEC-80](SPEC-80-production-schema-changes.md), serving the web client to [SPEC-81](SPEC-81-web-client-host.md), certificates to [SPEC-23](SPEC-23-venue-https-certificates.md), archives to [SPEC-16](SPEC-16-ci-build-and-packaging.md), and the installer to [SPEC-84](SPEC-84-bundled-postgresql.md)–[SPEC-87](SPEC-87-signed-installers-release.md).
+
+## Starting point
+
+- Uploaded media go to a `media` folder beside the backend's program unless `Media:RootPath` says otherwise, and the Management application reads and saves `appsettings.json` beside its program. Replacing the program folder with a new version would lose both, and an installed program may not write there.
+
+## Programs, settings and data
+
+- An update replaces program folders only. Nothing the operator or the applications write is kept in them.
+- The backend and the web client host have a **data folder**, a setting whose default outside `Development` is a folder of the current user's local application data. An installer sets its own. The media folder and the log files are in it by default; `Media:RootPath` still overrides the media folder.
+- A settings file in the data folder is read after the packaged settings and before environment variables, so an operator's settings survive an update. The archives include a commented example with the connection string, `EventStore:SchemaChanges`, addresses, ports and certificate files.
+- The Management application saves its settings in the user's own application data folder. The file beside the program only gives the first values.
+- `Development` keeps its present places.
+- All programs run from a read-only folder.
+
+## Running
+
+- The release files hold everything but PostgreSQL: no .NET, Node.js or web server is needed.
+- Starting from the archives takes these steps, and no others:
+  1. have PostgreSQL 18 ready, with a database and its user or users;
+  2. write the connection string, and choose `Manual` or `Automatic` schema changes;
+  3. in `Manual` mode, run `db-apply`;
+  4. create the first administrator with `--bootstrap-admin`;
+  5. for other computers on the network, set up certificates;
+  6. start the backend and the web client host.
+- Each program stops cleanly when asked, and writes log files with a size limit besides the console.
+- The documentation covers start, stop, update, logs, and what to check when something fails.
+- The documentation says the host's time zone must be the venue's: the game day of network sign-in ([SPEC-43](SPEC-43-network-sign-in.md)) follows it, and the backend logs the zone it uses at start-up.
+
+## Backup and restore
+
+- Uploaded bytes are kept in two places: the database (event history and card templates) and the media folder `Media:RootPath` (pictures and videos, one subfolder per feature; see [SPEC-30](SPEC-30-uploaded-file-storage-review.md)). The documentation names both, and the backup and restore steps cover both together.
+- A tested restore finds the file of every media item recorded in the database.
+- The steps also name the settings file and the certificate files, and say how to keep their secrets safe.
 
 ## Acceptance criteria
 
-- The package includes a documented, repeatable setup and startup path for all required services, including database initialization and configuration.
-- The host does not need to install or configure IIS, Apache, or another dedicated web server. The application may use its own supported server process to serve the frontend and backend.
-- Operators can configure the bind address/port, data storage location, credentials/secrets, and other deployment-specific settings without rebuilding the applications.
-- Provide clear start, stop, update, and diagnostic/logging instructions, along with guidance for safe network exposure and persistent database storage.
-- Uploaded bytes are kept in two places: the database (event history and card templates) and the media folder `Media:RootPath` (pictures and videos, one subfolder per feature; see [SPEC-30](SPEC-30-uploaded-file-storage-review.md)). The documentation names both, the media folder is persistent storage like the database, and the backup and restore procedures cover both together. A tested restore finds the file of every media item recorded in the database.
-- The documentation says the host's time zone must be the venue's: the game day of network sign-in ([SPEC-43](SPEC-43-network-sign-in.md)) follows it, and the backend logs the zone it uses at start-up.
-- The deployment is tested on each OS/architecture combination claimed by SPEC-07 and is packaged through SPEC-16.
-- If the selected datastore cannot be bundled or run locally in a supported manner on a target platform, document the limitation and request approval for a compatible alternative before narrowing support.
-- The complete self-hosted stack starts and runs without internet access after installation, with all dependencies, static assets, and database services available locally (SPEC-21).
-- Provide a deployment mode suitable for an isolated venue LAN, including local addressing, persistent data, and the secure-context requirements of browser camera access; public DNS or public certificate services must not be a runtime prerequisite.
+- On a computer with only PostgreSQL, the steps above give a working system, with nothing else to install.
+- Replacing the program folders with a newer version keeps settings, media and logs.
+- Addresses, ports, data folder, media folder and credentials change without rebuilding.
+- The Management application saves its settings when its program folder is read-only.
+- Everything starts and runs without internet access ([SPEC-21](SPEC-21-offline-intranet-operation.md)) and without public DNS or public certificate services.
+- The result is tested on each platform of [SPEC-07](SPEC-07-cross-platform-support.md) through SPEC-16.
+
+## Verification
+
+- Tests cover the order of the settings, the data folder on each system, the media override, and the Management application's first start, with and without old settings beside the program.
+- A test backs up and restores the database and the media folder together.

@@ -2,29 +2,54 @@
 
 ## Requirement
 
-Provide secure HTTPS for the self-hosted application on a venue LAN, including browser camera access, without requiring a dedicated web server or continuous internet access. Operators must be able to choose either publicly trusted certificates from Let's Encrypt or a venue-managed private certificate authority using `step-ca`.
+Provide secure HTTPS for the self-hosted application on a venue LAN, including browser camera access, without requiring a dedicated web server or continuous internet access. Operators choose either publicly trusted certificates from Let's Encrypt or a private certificate of the venue, made with Smallstep's `step` tool.
+
+> **Changed on 2027-01-01** (approved by the user): the `step` tool replaces the `step-ca` service. `step-ca` has no Windows ARM64 build (checked at version 0.31.0), while `step` has one for every supported platform (checked at 0.31.1). One venue needs one root certificate and a few server certificates, so no certificate service has to run.
+
+This row comes before the first release candidate because other computers cannot use the web client without it: the device and session cookies are `Secure`, and browsers give the camera only to secure pages.
 
 ## Certificate options
 
-- **Let's Encrypt:** Use a domain name controlled by the association and automated certificate issuance/renewal. DNS-01 validation is the recommended option when the host is not publicly reachable; it requires internet access to Let's Encrypt and the DNS provider during issuance and renewal, plus narrowly scoped DNS API credentials when automated. HTTP-01 is acceptable only when its public reachability requirements are met. Venue-local DNS must resolve the certificate's domain name to the host's private address during events. Do not use `.local`, an unowned domain, or a private IP address as a Let's Encrypt certificate identity.
-- **`step-ca`:** Provide a locally hosted, venue-managed CA for local DNS names or addresses and offline operation. Protect and back up CA state, keep the root signing key offline where the chosen deployment permits, and use an issuing intermediate for routine certificates. Participating devices must trust the CA root before browsers will accept its server certificates.
+- **Venue certificate (`step`):** the default, and the one that works fully offline. The scripts make a root certificate for the venue, and sign a server certificate with it. Devices must trust the root before browsers accept the server ([SPEC-82](SPEC-82-certificate-page.md)).
+- **Let's Encrypt:** Use a domain name controlled by the association and automated certificate issuance/renewal. DNS-01 validation is the recommended option when the host is not publicly reachable; it requires internet access to Let's Encrypt and the DNS provider during issuance and renewal, plus narrowly scoped DNS API credentials when automated. HTTP-01 is acceptable only when its public reachability requirements are met. Venue-local DNS must resolve the certificate's domain name to the host's private address during events. Do not use `.local`, an unowned domain, or a private IP address as a Let's Encrypt certificate identity. Devices need to install nothing, so this option suits players' own phones best.
 
 The options are alternatives, not prerequisites for each other. The operator chooses the model that fits the association's domain ownership, internet availability, and ability to install trust on participant devices.
 
+## Venue certificate
+
+- The server certificate names every address clients use: the host's LAN address, its host name and any name the operator adds.
+- The root certificate lasts for years, so devices trust it once. The server certificate is shorter-lived, within the limits browsers and Apple systems accept; the limit used is recorded in this file.
+- A new LAN address needs a new server certificate, not a new root. Devices keep their trust.
+- The root's private key is encrypted with a password the operator chooses, is readable only by administrators, and is not needed while the product runs. The documentation advises moving it to offline storage after the set-up. It is never copied to a client, and is never in a log.
+- Whoever holds that key could imitate any website to the devices that trust the root. The root is therefore limited to the venue's names and private addresses (name constraints), when a trial shows that the supported browsers respect the limit. The documentation states the remaining risk.
+- The same root can sign a certificate for a second computer, such as a backend on its own computer. The scripts export it as a file to carry over.
+
+## Scripts
+
+- Scripts for both options cover set-up, issuing, renewing, showing status and expiry, and making the host use the new certificate. They print the root certificate's SHA-256 fingerprint.
+- Windows uses PowerShell scripts that run on the PowerShell included in Windows. Linux and macOS use shell scripts. Both have the same names and options, and can run without questions, because the installer calls them ([SPEC-85](SPEC-85-installer-engine.md)).
+- `step` ships with the release, so nothing is downloaded at the venue. Its licence is in the notices file ([SPEC-59](SPEC-59-licences-of-shipped-packages.md)).
+- The tool for Let's Encrypt with DNS-01 is chosen in this row, with its licence, platforms and DNS providers recorded.
+
 ## Acceptance criteria
 
-- Provide documented, repeatable automation scripts for **both** Let's Encrypt and `step-ca`, so an operator can select either option. Scripts cover initial setup, certificate issuance and renewal, installation/configuration for the self-hosted frontend/backend endpoint, status/expiry checks, and safe service reload or restart after renewal.
-- Automation is suitable for the supported host operating systems in SPEC-07, is safe to rerun, reports actionable errors, and never prints or commits private keys, DNS API tokens, passwords, or other secrets. Document secure secret storage and least-privilege DNS credentials.
-- The Let's Encrypt workflow supports DNS-01 for a private venue host, explains the requirement for an association-controlled public domain and internet/DNS-provider access while issuing or renewing, and documents HTTP-01's public reachability constraints if offered. It must not depend on internet access during the event itself.
-- Document that a certificate renewed while the host is connected to the internet remains usable during a later offline event until its `NotAfter` expiry, provided venue DNS resolves the certificate name to the host and client devices can reach it. Include a renewal schedule, expiry warning/recovery guidance, and a contingency for events beyond certificate validity.
-- The `step-ca` workflow supports certificate issuance/renewal on the venue network without public DNS or a public certificate service. Document secure CA initialization, backups/recovery, certificate SANs and local DNS, and a safe way to distribute and install only the public CA root certificate on supported client devices. Never distribute the CA private key to clients.
-- Serve the React application and API over HTTPS with certificate names matching the URL used by clients; preserve secure certificate validation and avoid asking users to bypass browser warnings. Cover any required proxy or Kestrel configuration without making a separately installed/configured web server mandatory under SPEC-18.
+- On every supported platform, either option gives an HTTPS address that the web client, device registration and camera scanning work on.
+- Scripts are safe to rerun, report errors a person can act on, and never print or commit private keys, DNS API tokens or passwords. Rerunning never replaces an existing root without a clear confirmation.
+- The venue option works from start to finish without internet access.
+- The Let's Encrypt option supports DNS-01 for a private venue host, explains the requirement for an association-controlled public domain and internet/DNS-provider access while issuing or renewing, and documents HTTP-01's public reachability constraints if offered. It does not depend on internet access during the event itself.
+- Certificate names match the URL used by clients. Certificate validation is never turned off, and users are never asked to click through browser warnings.
+- The product warns in its log when the server certificate expires within 30 days, and the status script shows the date.
+- Document storage of secrets, least-privilege DNS credentials, backup and recovery of the root, renewal before an event, and what to do when a certificate expires during one.
 - Document browser camera secure-context behavior, including that `localhost` only qualifies on the host device, and provide the manual/image-scanning fallback when HTTPS trust cannot be provisioned.
-- Include tests or validation procedures for configuration generation, certificate identity/expiry, renewal and service reload, certificate trust, and offline event operation. Record platform-specific smoke-test evidence before claiming support.
-- Update the self-hosted deployment and operator README instructions (SPEC-18 and SPEC-17) with both choices, their prerequisites, setup, renewal, troubleshooting, and offline limitations.
+
+## Verification
+
+- Tests or scripted checks cover the generated settings, the names and dates in the certificate, renewal, a changed address, a rerun, trust by a client and work without internet, on each platform.
+- Let's Encrypt is tried against its staging service. What could not be tried is named in the handoff.
+- The README and wiki instructions ([SPEC-17](SPEC-17-configuration-readme.md)) cover both options, their prerequisites, set-up, renewal, problems and offline limits.
 
 ## Operational note: renewing before an offline event
 
 Let's Encrypt works for an offline event if the host obtains or renews its certificate while it has internet access and the certificate remains valid for the event. For a host that is not publicly reachable, DNS-01 can prove control of an association-owned domain through its DNS provider; during the event, local DNS can map that same name to the host's private address. Participant devices then use the domain name in the URL and trust the publicly issued certificate without installing a private CA.
 
-Renewal does not work while fully offline: schedule it during the connected period with enough margin for retries, and monitor the expiry date. If the certificate expires before the next connection, browsers will reject it. This approach requires continued control of the domain and DNS account; `step-ca` is the alternative where those internet or public-domain dependencies are undesirable.
+Let's Encrypt renewal does not work while fully offline: schedule it during the connected period with enough margin for retries, and monitor the expiry date. If the certificate expires before the next connection, browsers will reject it. This approach requires continued control of the domain and DNS account; the venue certificate is the alternative where those internet or public-domain dependencies are undesirable.
