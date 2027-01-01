@@ -8,7 +8,7 @@ Requested by the user on 2027-01-01. The user chose an own installer over the Wi
 
 ## Platforms
 
-The five platforms of [SPEC-07](SPEC-07-cross-platform-support.md). On Linux: the Ubuntu and Debian versions listed there. Fedora comes later. On another distribution, or an older version of Windows or macOS than listed there, the engine stops before changing anything and names the supported ones. When the system's version and edition no longer gets security updates by default, as with Windows 10, Windows 11 24H2 Home and Pro, and macOS 13 and 14, it goes on after a warning. On macOS 13 the warning also names the limit of the window toolkit that SPEC-07 describes. The end dates come with the installer, so this works offline. On another Linux distribution it also points to the archives of [SPEC-16](SPEC-16-ci-build-and-packaging.md).
+The five platforms of [SPEC-07](SPEC-07-cross-platform-support.md). On Linux: the Ubuntu and Debian versions listed there. Fedora comes later. On another distribution, or an older version of Windows or macOS than listed there, the engine stops before changing anything and names the supported ones. When the system's version and edition no longer gets security updates by default, as with Windows 10, Windows 11 24H2 Home and Pro, and macOS 14, it goes on after a warning. The end dates come with the installer, so this works offline. On another Linux distribution it also points to the archives of [SPEC-16](SPEC-16-ci-build-and-packaging.md).
 
 ## Typical set-ups
 

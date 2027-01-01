@@ -32,7 +32,7 @@ Decided on 2027-01-01 in [SPEC-07](../specifications/SPEC-07-cross-platform-supp
 | Windows 10 22H2 | x64 | Enterprise and IoT editions only | Tier 2 | Warning |
 | macOS 15 | ARM64 | Listed | Tier 2 | Yes |
 | macOS 14 | ARM64 | Not listed | Tier 2 | Warning |
-| macOS 13 | ARM64 | Not listed | Tier 3: faults are fixed only for paying customers | Warning |
+| macOS 13 and earlier | ARM64 | Not listed | Tier 3: faults are fixed only for paying customers | No |
 | Ubuntu 24.04 LTS | x64, ARM64 | Listed | Tier 2 | Yes |
 | Ubuntu 26.04 LTS | x64, ARM64 | Listed | Not named; the list ends at 25.x, and it counts what it does not name as Tier 3 | Yes, on this project's own tests |
 | Debian 13 | x64, ARM64 | Listed | Tier 1 | Yes |
