@@ -20,9 +20,13 @@ The five platforms of [SPEC-07](SPEC-07-cross-platform-support.md). On Linux: th
 
 - The engine first makes a plan, which the user sees and accepts, and then carries it out. Checks that can fail run before the first change: rights, disk space, ports, versions and reachable addresses. With Let's Encrypt, they include the internet connection and the DNS provider's credentials. With every kind of certificate, they include that the certificate will name the address players use.
 - When a step fails, the engine undoes the steps of this run and says what failed. It never removes data that existed before.
+- A run can also be cut short by a power cut, a forced restart or a killed installer. The engine therefore writes each step in a journal on disk before it starts it, with the place of this run's backup once that backup is complete. Only administrators can read the journal, and it holds no secret.
+- While a run changes the programs or the database, the services do not start with the computer, so a half-changed system never runs.
+- When the engine finds an unfinished run at its start, it says so and offers to undo it with that run's backup. Until that is done it starts no other action and makes no new backup. Undoing can itself be cut short and begun again. The backup is kept until the run is finished or undone. The command line reports an unfinished run with its own exit code, and undoes it with an option. An installer older than the one of that run names the version to use instead.
 - Each installation leaves a record of its applications, versions, folders, services, users, firewall rules and certificates. Detection, updates and uninstalling use this record.
 - It installs, as chosen: PostgreSQL ([SPEC-84](SPEC-84-bundled-postgresql.md)), the backend, the web client host and the Management application.
-- The backend and the web client host run as services that start with the computer: a Windows service, a systemd unit or a launchd job. They run as a limited user, not as an administrator.
+- The backend and the web client host run as services that start with the computer: a Windows service, a systemd unit or a launchd job. The backend, the web client host and the product's own PostgreSQL server each run as a limited user of their own, never as an administrator. Each of these users has rights only to its own data and its own certificate key. The web client host is the program every player reaches, so a fault in it must not open the backend's settings, media or key.
+- After a restart of the computer everything comes back by itself. The backend's service starts after the product's own PostgreSQL service where the system can express that, and the backend waits for the database in any case ([SPEC-80](SPEC-80-production-schema-changes.md)). A service that stops unexpectedly is started again by the system, with a growing delay where the system offers one.
 - Programs, settings and data live in separate folders, as [SPEC-18](SPEC-18-self-hosted-deployment.md) says.
 - It runs `db-apply` with the maintenance user, and the backend runs in `Manual` mode.
 - It creates the first administrator account. The account name and password reach the backend through a private channel, never through the command line or a file. The backend's `--bootstrap-admin` needs a console today, so this row adds that channel.
@@ -30,7 +34,7 @@ The five platforms of [SPEC-07](SPEC-07-cross-platform-support.md). On Linux: th
 ## Passwords
 
 - The running backend's connection string is in its settings file, readable only by the backend's user and administrators.
-- The maintenance and superuser passwords, and the DNS credentials for Let's Encrypt, are in a separate file that only administrators (Windows) or root (Linux, macOS) can read. The services' user cannot read it. They are not kept in environment variables or the Windows registry, which more programs can read.
+- The maintenance and superuser passwords, and the DNS credentials for Let's Encrypt, are in a separate file that only administrators (Windows) or root (Linux, macOS) can read. None of the services' users can read it. They are not kept in environment variables or the Windows registry, which more programs can read.
 - The private key of a server certificate can be read only by administrators and the user of the service that needs it, as SPEC-23 says. The daily renewal keeps those rights.
 - No password appears in the log, the plan or the installation record.
 - No secret is ever a program argument, neither of the engine's own command line nor of a program or script it starts. The command line takes secrets from a hidden question, from standard input, or from a file only administrators can read, and refuses a file that others can read.
@@ -60,8 +64,8 @@ The five platforms of [SPEC-07](SPEC-07-cross-platform-support.md). On Linux: th
 
 - The engine first tries the default ports of SPEC-81: 8443 and 8080 for the web client host, and 5080 for the backend. When one is taken, it names the program that holds it where the system tells, and suggests the next free one.
 - The user can choose other ports, in the window and on the command line. For 443 and 80, the engine gives the service's user the right to open them where the system asks for it.
-- The chosen ports go in the settings, the firewall rules, the installation record, the QR code and the connection page of [SPEC-86](SPEC-86-installer-wizard.md).
-- An update keeps the ports. **Change address** can change them, also when the address stays the same. Other computers then need a step too: see the table for separate computers. The connection page is printed again when the web client's port changed, because its QR code did.
+- The chosen ports go in the settings, the firewall rules, the installation record, the QR codes and the connection page of [SPEC-86](SPEC-86-installer-wizard.md).
+- An update keeps the ports. **Change address** can change them, also when the address stays the same. Other computers then need a step too: see the table for separate computers. The connection page is printed again when a port of the web client host changed, because its QR codes did.
 
 ## Certificates
 
@@ -174,6 +178,9 @@ This row can take several pull requests. Each one leaves an engine that works an
 - With a venue certificate, changing to an address the certificate does not name, without the root's key, changes nothing and says what is missing. Changing to one it already names works without the key.
 - After **Change address**, the Management application uses the new address for every user of the computer, also for those who had saved another one.
 - A failure at any step leaves the computer as it was before the run.
+- After a run that was cut short, the next start of the engine brings the computer back to what it was before that run.
+- After a restart of the computer, the web client works again with nobody touching the server.
+- The web client host's user cannot read the backend's settings, media or certificate key, or PostgreSQL's data.
 - Installing twice changes nothing the second time.
 - The command line can do everything the window can, and reports success or failure with its exit code.
 - Uninstalling with the default choices keeps all data, and a later installation finds and uses it.
@@ -191,6 +198,8 @@ This row can take several pull requests. Each one leaves an engine that works an
 - The set-up with separate computers is tried with two machines or containers on one network: installing, updating in both orders, changing the address and the port of each, a new IP address behind the same DNS name, renewing both certificates, and starting on the wrong computer. A third one with only the Management application installs and changes its address through the web client host. The Management application is also installed on each of the two: on the backend's computer an administrator signs in before the web client is installed, and again after the backend's address and port have changed.
 - Tests cover each default port taken, and chosen ports in every place that uses them.
 - A test changes the address with a registered device: with a new IP address it must register again, and with the same DNS name it stays registered.
+- A test kills the engine while it replaces the programs, during `db-apply` and during a restore, restarts the computer, and recovers each time with the data of before. It also kills the engine while it undoes such a run.
+- A test restarts a computer with everything installed, one starts PostgreSQL after the backend, and one kills each service and finds it running again.
 - A test updates, repairs and uninstalls with the Management application open.
 - Tests cover a computer set to UTC, whose time zone the plan shows, and Let's Encrypt without internet and with wrong credentials, which change nothing.
 - A test chooses an IP address for the players first and Let's Encrypt afterwards. The settings, the QR code, the connection page and the address for the Game Master computers then all hold the domain name, also after **Change address**.
@@ -209,4 +218,4 @@ This row can take several pull requests. Each one leaves an engine that works an
 - A test backs up an installed system, restores it into a fresh installation, and compares the data. It is repeated with a backup of an older version and with one of a newer version. It signs in with an account of the backup, and recovers one. With the venue root brought over and the same address, a client that trusts the root connects without a new trust step.
 - A test makes a backup and a restore fail, and finds the services running again and the data as before.
 - CI runs install, update, back up, restore, repair and uninstall with the command line on a runner of each platform, and on each Linux distribution version of SPEC-07 (a virtual machine, or a container with systemd), and a forced failure at each step on at least one.
-- Firewall, service and file rights, those of the backups and private keys among them, are checked on the real system, not only in the plan.
+- Firewall, service and file rights, those of the backups and private keys among them, are checked on the real system, not only in the plan. The check reads the backend's files and PostgreSQL's data as the web client host's user, and is refused.

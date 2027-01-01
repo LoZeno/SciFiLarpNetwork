@@ -22,6 +22,15 @@ Requested by the user on 2027-01-01, during the backlog grooming before Phase H.
 - In `Manual` mode the backend checks the schema at start-up with `AssertDatabaseMatchesConfigurationAsync()`. When it differs, the backend does not start, and the message names the `db-apply` command to run. It does not print connection details.
 - `--bootstrap-admin` and `--recover-admin` follow the same mode: they apply changes only in `Automatic` mode, and otherwise check and stop.
 
+## Waiting for the database
+
+After a restart of the computer the backend can start before PostgreSQL. Today `EventStoreSchemaInitializer` makes one attempt, and the backend ends when it fails.
+
+- Outside `Development`, in both modes, the backend waits while the database server cannot be reached or says that it is still starting. It tries again with a growing delay of at most 30 seconds, for as long as it takes, and logs that it is waiting, without connection details.
+- While it waits it answers no calls, so the web client shows "server not reachable". The system's service manager counts the service as started and does not end it.
+- Another error, such as a wrong password, a missing database or a schema that differs, stops it at once as before.
+- In `Development`, and for the commands, one failed attempt ends the program with a clear message.
+
 ## Separate user for schema changes
 
 - An optional connection string, `ConnectionStrings:EventStoreMaintenance`, is used only by the commands that read or change the schema: `db-apply`, `db-assert`, `db-patch`, `db-dump`, `db-list` and `resources`. Without it, they use `ConnectionStrings:EventStore`.
@@ -42,6 +51,7 @@ The product supports PostgreSQL 18 (confirmed by the user on 2027-01-01; newer v
 - The mode follows the environment by default, and the setting overrides it both ways.
 - In `Manual` mode, starting against an empty or outdated database changes nothing, stops, and names the command to run.
 - In `Manual` mode, `db-apply` with the maintenance user prepares an empty database; the backend then starts and works with the runtime user.
+- A backend started before PostgreSQL works, without being started again, once PostgreSQL answers. One with a wrong password stops at once.
 - The runtime user cannot create, alter or drop a table.
 - After a second `db-apply` that adds a table, the runtime user can use that table without a new grant.
 - `db-apply` works from the published program as well as through `dotnet run -- db-apply`.

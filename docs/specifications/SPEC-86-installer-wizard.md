@@ -27,10 +27,11 @@ Steps that do not apply are skipped.
 7. **Administrator**: name and password of the first administrator account. Skipped when a kept database is used again.
 8. **Summary**: the computer's time zone and local time, to confirm when the backend is installed, the address players will use, and everything that will change, including services, ports, folders and, for an update, where the backup goes.
 9. **Progress**: the current step, and a log that can be opened and saved.
-10. **Done**: the web client's address with its QR code, a button for the connection page, the file for the web client's computer when it is a separate one, where the root's private key is, with the advice to move it to offline storage and to keep it, its public certificate and its password for the next renewal or a new computer, what is still to do on other computers, the backup's folder after an update, and buttons to open the applications.
+10. **Done**: the web client's address and the QR codes of the connection page, a button for the connection page, the file for the web client's computer when it is a separate one, where the root's private key is, with the advice to move it to offline storage and to keep it, its public certificate and its password for the next renewal or a new computer, what is still to do on other computers, the backup's folder after an update, and buttons to open the applications.
 
-- The **connection page** is one page to print for the organizers. It has the web client's address with its QR code, says that Game Master computers use the same address, and, with a venue certificate, the certificate page's address and every fingerprint of the root that the scripts of [SPEC-23](SPEC-23-venue-https-certificates.md) print, each labelled with the systems that show it. It can be opened again at any time from step 2, and the command line can save it as a file.
+- The **connection page** is one page to print for the organizers. With a venue certificate it has two QR codes, each with its address as text, in this order: **1. New device**, which opens the certificate page over plain HTTP, and **2. Device that already trusts the certificate**, which opens the web client. A new device that starts with the second would meet a browser warning. With Let's Encrypt there is only the web client's code. The page says that Game Master computers use the web client's address, and, with a venue certificate, it has every fingerprint of the root that the scripts of [SPEC-23](SPEC-23-venue-https-certificates.md) print, each labelled with the systems that show it. It can be opened again at any time from step 2, and the command line can save it as a file.
 - **Back** keeps what was typed. **Cancel** during the work undoes this run, after a question.
+- When the engine finds a run that was cut short, the wizard opens with that and the offer to undo it, before step 2.
 - An error says what happened and what to do next, and offers **Retry** when that makes sense.
 
 ## Unsigned installer
@@ -52,6 +53,7 @@ The user decided on 2027-01-01 to release 1.0.0 without signed files ([SPEC-87](
 - An installation succeeds from the window with each default port taken.
 - The conditions of Let's Encrypt are shown before its questions, and a missing one is found before the first change.
 - With Let's Encrypt, the Summary, the last page and the connection page show the domain name, whatever address was chosen in step 5.
+- With a venue certificate, a new device that starts from the first QR code reaches registration without a browser warning. With Let's Encrypt, one code is enough.
 - The connection page shows the same fingerprints as the scripts, for every system of [SPEC-82](SPEC-82-certificate-page.md), also when it is opened again later.
 - All steps work with the keyboard alone, and with a screen reader where Avalonia supports it.
 - No password is shown, logged or kept after the wizard closes.

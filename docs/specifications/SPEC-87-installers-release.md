@@ -10,7 +10,7 @@ Requested by the user on 2027-01-01.
 
 - The release workflow ([SPEC-83](SPEC-83-versions-and-release-workflow.md)) builds one installer for each of `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64` and `osx-arm64`. File names follow [SPEC-16](SPEC-16-ci-build-and-packaging.md), with `installer` as the application.
 - The download format keeps the installer runnable after a browser saved it: an `.exe` on Windows, an app in a `.dmg` on macOS, and a `.tar.gz` on Linux. A bare program file would lose its right to run on macOS and Linux.
-- Each installer holds everything it needs: the three applications, PostgreSQL, the two certificate tools of [SPEC-23](SPEC-23-venue-https-certificates.md) and the licence notices. It downloads nothing.
+- Each installer holds everything it needs: the three applications, PostgreSQL, the two certificate tools of [SPEC-23](SPEC-23-venue-https-certificates.md), every library these need that is not part of the system, such as the Visual C++ runtime on Windows, and the licence notices. It downloads nothing.
 - Every release with installers still has all the `.zip` and `.tar.gz` archives of SPEC-16 (user decision of 2027-01-01). Users choose between the installer, which also updates, and doing everything by hand. The archives are a full way to install, not a fallback, and keep their own instructions for installing and updating.
 
 ## Unsigned files
@@ -46,4 +46,5 @@ The checksum file covers the Linux installers. Package repositories are outside 
 - CI installs, starts, updates and uninstalls with each installer on its own platform. The release page names the lowest supported versions. The Linux installers are tested on every distribution version of [SPEC-07](SPEC-07-cross-platform-support.md), in a virtual machine or a container with systemd.
 - The check of the read models is shown to fail for a projection that was changed on purpose and not named for a rebuild.
 - A test updates an installation from the 1.0.0-rc.1 archives to the 1.0.0 archives, and another starts the installer beside one and finds its data unchanged.
+- Before `release:final`, the Windows installer is tried on a clean Windows without the Visual C++ runtime, and a computer with everything installed is restarted on each system: the web client works again with nobody touching the server.
 - The user installs the last release candidate by hand on at least one computer before `release:final` is set.

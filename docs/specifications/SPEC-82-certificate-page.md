@@ -29,7 +29,7 @@ No web page can install a root certificate by itself. The user of the device alw
 - When the venue uses Let's Encrypt, the page says that no certificate is needed and shows only the link.
 - When no certificate is set up yet, the page says so.
 - Only the public root certificate is ever served. The host refuses to start when the configured file contains a private key.
-- Plain HTTP cannot prove who sent the certificate, so the fingerprint matters. The documentation tells organizers to show it on paper beside the address or its QR code.
+- Plain HTTP cannot prove who sent the certificate, so the fingerprint matters. The documentation tells organizers to show it on paper beside this page's address and its QR code. That code is for new devices and is separate from the web client's. The documentation says how to make both for an installation from the archives, and the installer prints them ([SPEC-86](SPEC-86-installer-wizard.md)).
 - For each system this row records where the fingerprint is shown, whether that is before the certificate is trusted, and which hash it uses. The scripts of [SPEC-23](SPEC-23-venue-https-certificates.md) print those same hashes for the paper, and this row adds to them any form that is missing. Where a system shows none before trusting, the steps give another check, or the documentation states the remaining risk and recommends Let's Encrypt.
 - The documentation tells organizers how a player removes the certificate after the event, and recommends Let's Encrypt when players use their own phones.
 
