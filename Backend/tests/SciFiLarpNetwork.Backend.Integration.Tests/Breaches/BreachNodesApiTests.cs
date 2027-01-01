@@ -200,19 +200,21 @@ public sealed class BreachNodesApiTests(AdministratorAuthenticationFactory facto
     public async Task NodeLostAfterItWasListedDoesNotOpen(NodeLoss loss)
     {
         var target = await TargetAsync("raven");
-        var node = await NodeToLoseAsync(target, loss);
+        var node = await NodeToLoseAsync(target, loss, level: 0);
         await LoseAsync(target, loss);
 
         Assert.Equal(Missing, await _data.OpenRefusalAsync(_hacker, node));
     }
 
-    [Fact]
-    public async Task NodeLostAfterItWasListedTakesNoChallenge()
+    [Theory]
+    [MemberData(nameof(Losses))]
+    public async Task NodeLostAfterItWasListedTakesNoChallenge(NodeLoss loss)
     {
         var target = await TargetAsync("raven", level: 1);
-        await LoseAsync(target, NodeLoss.InboxClosed);
+        var node = await NodeToLoseAsync(target, loss, level: 1);
+        await LoseAsync(target, loss);
 
-        Assert.Equal(Missing, await StartRefusalAsync(_hacker, InboxOf(target), "inbox"));
+        Assert.Equal(Missing, await StartRefusalAsync(_hacker, node, KindOf(loss)));
     }
 
     [Fact]
@@ -273,6 +275,8 @@ public sealed class BreachNodesApiTests(AdministratorAuthenticationFactory facto
             ? value.GetInt32()
             : null;
 
+    private static string KindOf(NodeLoss loss) => loss == NodeLoss.StorageEmptied ? "storage" : "inbox";
+
     private Task<CharacterSummary> TargetAsync(string? inbox = null, int level = 0) =>
         _data.TargetAsync(_network.NetworkId, inbox, level: level);
 
@@ -299,8 +303,8 @@ public sealed class BreachNodesApiTests(AdministratorAuthenticationFactory facto
         return await response.Content.ReadAsStringAsync(Token);
     }
 
-    private async Task<Guid> NodeToLoseAsync(CharacterSummary target, NodeLoss loss) =>
-        loss == NodeLoss.StorageEmptied ? await _data.FilledStorageAsync(OwnerOf(target)) : InboxOf(target);
+    private async Task<Guid> NodeToLoseAsync(CharacterSummary target, NodeLoss loss, int level) =>
+        loss == NodeLoss.StorageEmptied ? await _data.FilledStorageAsync(OwnerOf(target), level) : InboxOf(target);
 
     private async Task LoseAsync(CharacterSummary target, NodeLoss loss)
     {

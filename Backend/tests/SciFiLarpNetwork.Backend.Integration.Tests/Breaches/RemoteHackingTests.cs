@@ -140,13 +140,15 @@ public sealed class RemoteHackingTests(AdministratorAuthenticationFactory factor
         Assert.Equal(network.NetworkId, (await _data.NetworksAsync(_hacker)).Property("openNetworkId").GetGuid());
     }
 
-    [Fact]
-    public async Task NetworkIsHarderByTheBonus()
+    [Theory]
+    [InlineData(0, 2)]
+    [InlineData(1, 3)]
+    public async Task NetworkIsHarderByTheBonus(int level, int difficulty)
     {
         _hacker = await _data.SignedInAsync();
-        var network = await BridgedNetworkAsync(level: 1);
+        var network = await BridgedNetworkAsync(level);
 
-        Assert.Equal(3, await _data.DifficultyAsync(_hacker, network.NetworkId, "network"));
+        Assert.Equal(difficulty, await _data.DifficultyAsync(_hacker, network.NetworkId, "network"));
     }
 
     [Fact]

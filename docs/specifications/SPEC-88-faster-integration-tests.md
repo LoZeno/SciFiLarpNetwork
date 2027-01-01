@@ -142,11 +142,11 @@ Most of them start a second test host, which takes 4 to 5 seconds.
 
 ### Folders
 
-The number of tests, with every case of a theory counted.
+The number of tests, with every case of a theory counted. A test that the acceptance criteria of a specification ask for stays, also when another test proves the same: before tests of a folder are removed, they are compared with the specifications of its features.
 
 | Folder | Before | Rule, moved | Repeated, removed | Wiring | Database | Contract | After |
 | --- | --: | --: | --: | --: | --: | --: | --: |
-| `Breaches` | 595 | 25 | 25 | 78 | 308 | 159 | 545 |
+| `Breaches` | 595 | 19 | 11 | 82 | 324 | 159 | 565 |
 
 Times of the folder on the 18-processor computer:
 
@@ -154,7 +154,7 @@ Times of the folder on the 18-processor computer:
 | --- | --: |
 | Before step 3, one run | 142 s |
 | With the faster set-up, median of three runs | 104 s |
-| With the tests moved and removed, median of three runs | 96 s |
+| With the tests moved and removed, median of three runs | 98 s |
 
 The times of the same tests can differ by more than a tenth between runs made at different moments. The whole run on that computer, without coverage, took 276 s, after 371 s with steps 1 and 2.
 

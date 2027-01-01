@@ -20,6 +20,7 @@ public sealed class HackingSessionApiTests(AdministratorAuthenticationFactory fa
     private static readonly ErrorSnapshot Closed = new(HttpStatusCode.Unauthorized, "errors.breachEnded");
 
     private readonly BreachTestData _data = new(factory);
+    private readonly NetworkSignInTestData _signIn = new(factory);
 
     private SignedInCharacter _hacker = null!;
     private NetworkSummary _network = null!;
@@ -143,6 +144,38 @@ public sealed class HackingSessionApiTests(AdministratorAuthenticationFactory fa
     }
 
     [Fact]
+    public async Task TabClosedForTwoMinutesEndsTheSession()
+    {
+        factory.Clock.Advance(TimeSpan.FromMinutes(2));
+
+        Assert.Equal(Closed, await SessionRefusalAsync());
+    }
+
+    [Fact]
+    public async Task LeavingEndsTheSession()
+    {
+        await _data.LeaveAsync(_hacker);
+
+        Assert.Equal(Closed, await SessionRefusalAsync());
+    }
+
+    [Fact]
+    public async Task EndOfTheGameDayEndsTheSession()
+    {
+        _data.Characters.EndGameDay();
+
+        Assert.Equal(Closed, await SessionRefusalAsync());
+    }
+
+    [Fact]
+    public async Task SignInScreenOnTheDeviceEndsTheSession()
+    {
+        await _data.SendAsync(_hacker, HttpMethod.Delete, $"{DevicePath}/character-session");
+
+        Assert.Equal(Closed, await SessionRefusalAsync());
+    }
+
+    [Fact]
     public async Task NewHackingAccessOnTheDeviceEndsTheSession()
     {
         await _data.IdentifiedAsync(_hacker, _network);
@@ -155,6 +188,31 @@ public sealed class HackingSessionApiTests(AdministratorAuthenticationFactory fa
     {
         (await _data.SendAsync(_hacker, HttpMethod.Post, $"{DevicePath}/networks/{_network.NetworkId:D}/sign-in",
             new { accessCode = _hacker.CardCode })).Dispose();
+
+        Assert.Equal(Closed, await SessionRefusalAsync());
+    }
+
+    [Fact]
+    public async Task RetiredCharacterLosesTheSession()
+    {
+        await _signIn.ChangeAsync(_hacker.Summary, definition => definition with { Status = CharacterStatus.Retired });
+
+        Assert.Equal(Closed, await SessionRefusalAsync());
+    }
+
+    [Fact]
+    public async Task CharacterUnregisteredFromTodayLosesTheSession()
+    {
+        await _signIn.UnregisterAsync(
+            new SignedUpCharacter(_hacker.Event!, _hacker.Summary, _hacker.CardCode!), dayIndex: 0);
+
+        Assert.Equal(Closed, await SessionRefusalAsync());
+    }
+
+    [Fact]
+    public async Task CardPrintedAgainEndsTheSession()
+    {
+        await _data.Characters.PrintCardAgainAsync(_hacker);
 
         Assert.Equal(Closed, await SessionRefusalAsync());
     }
@@ -194,6 +252,31 @@ public sealed class HackingSessionApiTests(AdministratorAuthenticationFactory fa
         await _data.SweepAsync();
 
         Assert.NotNull(factory.Clock.FirstReadBarrier);
+    }
+
+    [Fact]
+    public async Task ReplacedCredentialsEndTheSessionOpenedWithThem()
+    {
+        var hacker = await _data.HackingWithPasswordAsync(_network);
+        await _data.CreateCredentialsAsync(hacker, "second-password");
+
+        Assert.Equal(Closed, await _data.RefusalAsync(hacker, HttpMethod.Get, BreachTestData.SessionPath));
+    }
+
+    [Fact]
+    public async Task DisabledNetworkEndsTheSession()
+    {
+        await _data.DisableAsync(_network);
+
+        Assert.Equal(Closed, await SessionRefusalAsync());
+    }
+
+    [Fact]
+    public async Task DeviceThatLosesTheNetworkEndsTheSession()
+    {
+        await _data.TakeNetworkFromDeviceAsync(_network);
+
+        Assert.Equal(Closed, await SessionRefusalAsync());
     }
 
     [Fact]

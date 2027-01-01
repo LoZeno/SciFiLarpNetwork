@@ -57,6 +57,15 @@ public sealed class BreachApiTests(AdministratorAuthenticationFactory factory) :
         Assert.Equal(Closed, await _data.RefusalAsync(character, HttpMethod.Get, BreachTestData.BreachPath));
     }
 
+    [Fact]
+    public async Task ReloadWithinTwoMinutesGoesOn()
+    {
+        var hacker = await _data.BreachedAsync();
+        factory.Clock.Advance(TimeSpan.FromSeconds(119));
+
+        Assert.Equal(HttpStatusCode.OK, await _data.StatusAsync(hacker, BreachTestData.BreachPath));
+    }
+
     public static TheoryData<BreachEnding, HackingSessionEndReason> Endings => new()
     {
         { BreachEnding.Leave, HackingSessionEndReason.Left },
