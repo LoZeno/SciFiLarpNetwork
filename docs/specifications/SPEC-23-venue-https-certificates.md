@@ -17,7 +17,7 @@ The options are alternatives, not prerequisites for each other. The operator cho
 
 ## Venue certificate
 
-- The server certificate names every address clients use: the host's LAN address, and any names the operator adds within the root's limits below.
+- The server certificate names every address clients use: the host's LAN address, and any names the operator adds within the root's limits below. It may also name addresses that are not in use yet, such as the next venue's.
 - The root certificate lasts for years, so devices trust it once. The server certificate is shorter-lived, within the limits browsers and Apple systems accept; the limit used is recorded in this file.
 - A new LAN address needs a new server certificate, not a new root. Devices keep their trust.
 - Renewing and changing the address sign with the root's private key. The scripts ask for its location and password, and check that it belongs to the venue's root before they change anything. Without the key they stop and say so; they never make a new root instead.
@@ -29,7 +29,7 @@ The options are alternatives, not prerequisites for each other. The operator cho
 ## Scripts
 
 - Scripts for both options cover set-up, issuing, renewing, showing status and expiry, and making the host use the new certificate. They print the root certificate's fingerprints in every form that the devices of [SPEC-82](SPEC-82-certificate-page.md) show, SHA-256 always among them.
-- Windows uses PowerShell scripts that run on the PowerShell included in Windows. Linux and macOS use shell scripts. Both have the same names and options, and can run without questions, because the installer calls them ([SPEC-85](SPEC-85-installer-engine.md)).
+- Windows uses PowerShell scripts that run on the PowerShell included in Windows. Linux and macOS use shell scripts. The documentation gives the exact command that runs a PowerShell script for that one process, because Windows does not run script files by default. Both have the same names and options, and can run without questions, because the installer calls them ([SPEC-85](SPEC-85-installer-engine.md)).
 - `step` ships with the release, so nothing is downloaded at the venue. Its licence is in the notices file ([SPEC-59](SPEC-59-licences-of-shipped-packages.md)).
 - The tool for Let's Encrypt with DNS-01 is chosen in this row, with its licence, platforms and DNS providers recorded. It ships with the release like `step`, and its licence is in the notices file too.
 

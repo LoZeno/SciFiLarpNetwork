@@ -34,6 +34,7 @@ Requested by the user on 2027-01-01. The separate program was approved the same 
 ## Listening addresses
 
 - Until a certificate is configured ([SPEC-23](SPEC-23-venue-https-certificates.md)), the host listens on `http://localhost:8080` only, and says in the log that other computers cannot connect before certificates are set up.
+- The device and session cookies are always `Secure`, and some Safari versions are reported not to keep such cookies from `http://localhost` (WebKit bug 232088). Registration and sign-in on that address are tried in Safari on the macOS versions the release supports. Where they fail, the start guide and the installer name the limit, and advise another browser or setting up certificates first. The cookies stay `Secure`.
 - With a certificate, it listens for HTTPS on all addresses, on port `8443` by default. The plain HTTP port then serves only the certificate page of [SPEC-82](SPEC-82-certificate-page.md); it never forwards `/api`.
 - Addresses and ports are settings. The installer may use the standard ports 443 and 80 ([SPEC-85](SPEC-85-installer-engine.md)).
 - A new certificate file is picked up without rebuilding, and the documentation says whether a restart is needed.

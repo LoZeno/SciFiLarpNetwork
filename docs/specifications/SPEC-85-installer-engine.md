@@ -13,7 +13,7 @@ The five platforms of [SPEC-07](SPEC-07-cross-platform-support.md). On Linux: th
 ## Typical set-ups
 
 - **One computer with everything**: the default.
-- **Game Master computers**: only the Management application, pointing to the main server.
+- **Game Master computers**: only the Management application, pointing to the main server. The main server's address is always the **web client host's** address, also when the backend is on another computer: the host forwards the API calls and serves the certificate page.
 - **Web client and backend on separate computers**: supported, with the backend installed first (see below).
 
 ## Installing
@@ -37,12 +37,13 @@ The five platforms of [SPEC-07](SPEC-07-cross-platform-support.md). On Linux: th
 
 - When it installs the backend or the web client host, the engine lists the computer's LAN addresses and suggests one. The user confirms or types another, because VPNs, Docker and second network cards add addresses of their own.
 - On one computer the web client host reaches the backend through `localhost`. The LAN address is used for the certificate and for the address shown to players.
-- Without the backend on the same computer, the engine asks for the main server's address, checks that it answers and that its version matches, and writes it in the settings. With a venue certificate, the trust step under Certificates comes before this check.
-- **Change address** is a separate action, for a venue with other addresses. It issues a new server certificate and updates the settings. The root certificate stays, so devices keep their trust.
-- **Renew certificate** is a separate action too.
+- Without the backend on the same computer, the engine asks for the address it needs: the main server's for a computer with only the Management application, the backend's for a computer with the web client. It checks that the address answers and that its version matches, and writes it in the settings. With a venue certificate, the trust step under Certificates comes before this check.
+- **Change address** is a separate action, for a venue with other addresses. It updates the settings, and issues a new server certificate when the present one does not name the new address. The root certificate stays, so devices keep their trust.
+- **Renew certificate** is a separate action too. It can add addresses that are not in use yet, such as the next venue's, so the root's key need not travel there.
 - **Set up or change certificates** is for an installation without certificates, and for changing between a venue certificate and Let's Encrypt (see Certificates).
-- With a venue certificate, changing the address and renewing ask for the location and password of the root's private key, which may be in offline storage, and check them before the first change. Without the key they stop, and never make a new root.
+- With a venue certificate, **Change address** first checks whether the present certificate, or one the user gives, was signed by the venue's root, is in date and names the new address. If so, it needs no key. Otherwise, and always when renewing, the engine asks for the location and password of the root's private key, which may be in offline storage, and checks them before the first change. Without the key it stops, and never makes a new root.
 - With Let's Encrypt there is no root key. **Renew certificate** runs the renewal script of SPEC-23. **Change address** keeps the certificate, updates the settings, and reminds the user to point the venue's DNS name at the new address.
+- The Management application keeps its settings per user, and a saved address would hide a new one. The engine therefore writes the address in a settings file for the whole computer, which only administrators can change, with a number that goes up at each change. At its start, the application takes that address when the number is higher than the last one this user's settings saw, saves it and says so. An address the user types later is kept until the next change by the engine. This row adds that to the application.
 
 ## Certificates
 
@@ -50,6 +51,7 @@ The five platforms of [SPEC-07](SPEC-07-cross-platform-support.md). On Linux: th
 - With Let's Encrypt it also sets up a daily task that renews the certificate when it is due and the internet can be reached. Without internet the task ends quietly, and the product's expiry warning still applies. The DNS provider's credentials are kept in the administrators-only file described under Passwords. A venue certificate is not renewed by itself, because its root key may be offline.
 - **Set up or change certificates** offers the same choices as a first installation and updates the settings, the firewall and the daily renewal task to match. A venue root that already exists is used again, with its key. The old certificate stays in use until the new one is ready. At the end the action says what changes for others: the address players use, the devices that must trust a root, and the other computers that need a step.
 - Certificates can be left for later only when the web client and the backend are on one computer, because HTTPS between two computers needs them.
+- The engine looks for the certificate page on ports 8080 and 80 of the main server. When neither answers, it asks for the page's address, which the connection page of [SPEC-86](SPEC-86-installer-wizard.md) shows.
 - A computer with only the Management application must trust the main server's root certificate, in this order:
   1. the engine fetches the root certificate from the page of [SPEC-82](SPEC-82-certificate-page.md) and shows the fingerprint it works out from that certificate itself;
   2. the user confirms that it matches the one on the main server. The command line takes the expected fingerprint as an option, and stops when it differs or is missing;
@@ -81,7 +83,9 @@ An engine changes only its own computer, so these actions take a step on each, t
 
 When an address changes with Let's Encrypt, the certificates and the file are left out of these steps; the settings, the firewall rule and the DNS names still change. Each computer renews its own Let's Encrypt certificate. The root's private key never goes to the web client's computer.
 
-At the end of the first step the engine names the step still to do on the other computer. Started on the web client's computer first, it says that the backend's computer comes first. Game Master computers then get a new server address with **Change address** too, which includes trusting the root when it is new to them.
+Certificates that already name the new addresses are kept: nothing is signed and no file is exported or imported. The installation record on the backend's computer holds the names in both certificates, so the engine can tell.
+
+At the end of the first step the engine names the step still to do on the other computer. Started on the web client's computer first, it says that the backend's computer comes first. When the web client's address changed, Game Master computers then get the new one with **Change address** too, which includes trusting the root when it is new to them.
 
 ## Firewall
 
@@ -120,7 +124,8 @@ At the end of the first step the engine names the step still to do on the other 
 - Each set-up above installs, updates and uninstalls on every supported platform with no internet access.
 - After installing everything on one computer, the web client opens from another computer after the steps of SPEC-82, with nothing else to configure.
 - With the web client on its own computer, players behind it have separate rate limits, and API calls work without any setting made by hand.
-- With a venue certificate, changing the address without the root's key changes nothing and says what is missing.
+- With a venue certificate, changing to an address the certificate does not name, without the root's key, changes nothing and says what is missing. Changing to one it already names works without the key.
+- After **Change address**, the Management application uses the new address for every user of the computer, also for those who had saved another one.
 - A failure at any step leaves the computer as it was before the run.
 - Installing twice changes nothing the second time.
 - The command line can do everything the window can, and reports success or failure with its exit code.
@@ -133,7 +138,9 @@ At the end of the first step the engine names the step still to do on the other 
 
 - Unit tests cover the plan for every set-up, update and removal.
 - Tests cover a wrong and a missing fingerprint, a missing root key, and importing a file with a wrong password.
-- The set-up with separate computers is tried with two machines or containers on one network: installing, updating in both orders, changing the address of each, renewing both certificates, and starting on the wrong computer.
+- The set-up with separate computers is tried with two machines or containers on one network: installing, updating in both orders, changing the address of each, renewing both certificates, and starting on the wrong computer. A third one with only the Management application installs and changes its address through the web client host.
+- Tests cover changing the address with a certificate prepared for it, on one computer and on two.
+- A test connects once with the Management application, runs **Change address**, and starts the application again as the same user and as another one.
 - Renewing with Let's Encrypt is tried against its staging service.
 - A test uninstalls with the default choices, installs again and runs `db-apply` on the kept database, with the product's own PostgreSQL server and with one that was already there.
 - Changing from a venue certificate to Let's Encrypt and back is tried, also against the staging service.

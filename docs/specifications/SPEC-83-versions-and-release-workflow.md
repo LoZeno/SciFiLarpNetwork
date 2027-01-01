@@ -29,7 +29,9 @@ Versions follow semantic versioning. A release candidate is written `1.0.0-rc.1`
 - `release:rc` also combines with `release:minor` and `release:patch`. Without a size label it needs a base version that is already a release candidate.
 - Any other combination fails the check, with a message that lists the valid ones.
 - The workflow commits the new version to the pull request's branch. Removing the labels puts the base version back. Without a release label a pull request changes no version.
-- A labelled pull request cannot be merged while the version on `master` has no tag, `0.1.0` excepted: the label check fails, and says to wait for that release, or to fix or retry it. A failed version is therefore never skipped. The check also runs on pull requests without a label, where it passes, and is a required check of `master`.
+- A labelled pull request cannot be merged while the version on `master` has no tag, `0.1.0` excepted: the label check fails, and says to wait for that release, or to fix or retry it. A failed version is therefore never skipped.
+- The label check is a required check of `master`. It runs on every pull request, and again when labels change, and compares the version the merge would give. Without a release label it must equal the version on `master`; with labels it must equal the one worked out from them. A version edited by hand, or left behind after a label was removed, therefore cannot be merged.
+- On a pull request from a fork the workflow cannot commit the version. With a release label, the check fails there and says that a maintainer must move the change to a branch of this repository. Without one, the pull request is checked like any other.
 - When a release is published, the workflow works out the version of every open labelled pull request again. Two pull requests labelled `release:patch` on `1.0.0` then become `1.0.1` and `1.0.2`, instead of both becoming `1.0.1`. It first merges `master` into the branch, taking `master`'s version line, and then commits the new version; otherwise the two changes to that line would conflict. When other files conflict, it leaves the branch as it is and says so on the pull request.
 - A push made by a workflow starts no other workflow, so this one starts the checks on the version commit itself. `ci.yml` needs a manual trigger for that.
 
@@ -49,6 +51,7 @@ Versions follow semantic versioning. A release candidate is written `1.0.0-rc.1`
 
 - Every row of the label table gives its result, and every other combination fails clearly.
 - Merging a pull request without a release label makes no tag and no release when the version on `master` is already released.
+- A pull request without a release label that changes the version cannot be merged.
 - After a failed release is fixed by a later pull request without a label, the same version is released.
 - After a failed release, a labelled pull request cannot be merged until that version is released.
 - After a failed upload, the next run releases the same version, with one tag and one release.
@@ -59,6 +62,6 @@ Versions follow semantic versioning. A release candidate is written `1.0.0-rc.1`
 
 ## Verification
 
-- Unit tests cover the version script: the table, removed labels, invalid combinations and invalid base versions.
+- Unit tests cover the version script: the table, removed labels, a version edited without a label, a version that does not fit its labels, invalid combinations and invalid base versions.
 - The workflow is tried on a fork or a scratch repository before the first real release, including a failed release that a later pull request fixes, a failed upload followed by a successful run, a labelled pull request during a failed release, and two labelled pull requests open together, where the second can be merged without editing anything by hand. The handoff links the runs.
 - The README explains to maintainers how to make a release.
