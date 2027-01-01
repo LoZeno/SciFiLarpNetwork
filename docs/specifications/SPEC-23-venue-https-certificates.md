@@ -22,7 +22,8 @@ The options are alternatives, not prerequisites for each other. The operator cho
 - A new LAN address needs a new server certificate, not a new root. Devices keep their trust.
 - Renewing and changing the address sign with the root's private key. The scripts ask for its location and password, and check that it belongs to the venue's root before they change anything. Without the key they stop and say so; they never make a new root instead.
 - The root's private key is encrypted with a password the operator chooses, is readable only by administrators, and is not needed while the product runs, only to sign certificates. The documentation advises moving it to offline storage after the set-up, and bringing it, or issuing the certificate beforehand, when the next venue has another address or the certificate runs out. It is never copied to a client, and is never in a log.
-- Whoever holds that key could imitate any website to the devices that trust the root. The root is therefore limited (name constraints), when a trial shows that the supported browsers respect the limit. The documentation states the remaining risk.
+- The private key of each server certificate stays on its computer. Only administrators and the user of the service that needs it can read it. Every issue, import and renewal, by either option, sets those rights again.
+- Whoever holds the root's key could imitate any website to the devices that trust the root. The root is therefore limited (name constraints), when a trial shows that the supported browsers respect the limit. The documentation states the remaining risk.
 - The limit is fixed when the root is made, so it leaves room for later changes: one DNS ending that the operator chooses for the venue, such as `mylarp.internal`, with every name below it, and all private IPv4 and IPv6 ranges. Another address, another computer or another name below the ending then needs no new root. Before signing, the scripts refuse a name or address outside the limit, and say which ones are allowed.
 - The same root can sign a certificate for a second computer, such as a backend on its own computer. The scripts export it, with its private key and the public root certificate, as one file protected by a password, to carry over.
 
@@ -30,6 +31,7 @@ The options are alternatives, not prerequisites for each other. The operator cho
 
 - Scripts for both options cover set-up, issuing, renewing, showing status and expiry, and making the host use the new certificate. They print the root certificate's fingerprints in every form that the devices of [SPEC-82](SPEC-82-certificate-page.md) show, SHA-256 always among them.
 - Windows uses PowerShell scripts that run on the PowerShell included in Windows. Linux and macOS use shell scripts. The documentation gives the exact command that runs a PowerShell script for that one process, because Windows does not run script files by default. Both have the same names and options, and can run without questions, because the installer calls them ([SPEC-85](SPEC-85-installer-engine.md)).
+- The scripts never take a password or other secret as an argument, because other users of the computer can see the arguments of running programs. They take it from a hidden question, from standard input, or from a file only administrators can read. They pass it to `step` and the Let's Encrypt tool in the same way.
 - `step` ships with the release, so nothing is downloaded at the venue. Its licence is in the notices file ([SPEC-59](SPEC-59-licences-of-shipped-packages.md)).
 - The tool for Let's Encrypt with DNS-01 is chosen in this row, with its licence, platforms and DNS providers recorded. It ships with the release like `step`, and its licence is in the notices file too.
 
@@ -46,7 +48,7 @@ The options are alternatives, not prerequisites for each other. The operator cho
 
 ## Verification
 
-- Tests or scripted checks cover the generated settings, the names and dates in the certificate, renewal, a changed address, a name added later, a second computer, a name outside the root's limit, a missing or wrong root key, a rerun, trust by a client and work without internet, on each platform.
+- Tests or scripted checks cover the generated settings, the names and dates in the certificate, renewal, a changed address, a name added later, a second computer, a name outside the root's limit, a missing or wrong root key, a rerun, the rights on the private keys after each issue, import and renewal, the arguments of the programs started, trust by a client and work without internet, on each platform.
 - Let's Encrypt is tried against its staging service. What could not be tried is named in the handoff.
 - The README and wiki instructions ([SPEC-17](SPEC-17-configuration-readme.md)) cover both options, their prerequisites, set-up, renewal, problems and offline limits.
 

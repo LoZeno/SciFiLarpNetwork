@@ -25,8 +25,12 @@ Versions follow semantic versioning. A release candidate is written `1.0.0-rc.1`
 | `release:major` and `release:rc` | `0.1.0` | `1.0.0-rc.1` |
 | `release:rc` | `1.0.0-rc.1` | `1.0.0-rc.2` |
 | `release:final` | `1.0.0-rc.2` | `1.0.0` |
+| `release:patch`, `release:minor` or `release:major`, with or without `release:rc` | `1.0.0-rc.1` | refused |
+| `release:final` | `1.0.0` | refused |
 
 - `release:rc` also combines with `release:minor` and `release:patch`. Without a size label it needs a base version that is already a release candidate.
+- While the base version is a release candidate, only `release:rc` alone and `release:final` are valid. A size label fails the check with a message that names those two, so no final version can be skipped.
+- Labels that were valid can stop being so after another release, such as a second `release:final`. That pull request then fails the check, keeps its version line as it is, and waits for other labels.
 - Any other combination fails the check, with a message that lists the valid ones.
 - The workflow commits the new version to the pull request's branch. Removing the labels puts the base version back. Without a release label a pull request changes no version.
 - A labelled pull request cannot be merged while the version on `master` has no tag, `0.1.0` excepted: the label check fails, and says to wait for that release, or to fix or retry it. A failed version is therefore never skipped.
@@ -56,13 +60,13 @@ Versions follow semantic versioning. A release candidate is written `1.0.0-rc.1`
 - After a failed release is fixed by a later pull request without a label, the same version is released.
 - After a failed release, a labelled pull request cannot be merged until that version is released.
 - After a failed upload, the next run releases the same version, with one tag and one release.
-- Two open pull requests with the same label give two versions and two releases, whatever their order.
+- Two open pull requests with the same label give two versions and two releases, whatever their order, as long as the label is still valid after the first release. Otherwise the second fails the check and says why.
 - Merging a labelled one makes exactly one tag and one release, with all files attached.
 - A failed build of any platform stops the whole release.
 - The About page and the three programs show the released version.
 
 ## Verification
 
-- Unit tests cover the version script: the table, removed labels, a version edited without a label, a version that does not fit its labels, invalid combinations and invalid base versions.
+- Unit tests cover the version script: the table, removed labels, a version edited without a label, a version that does not fit its labels, invalid combinations, a size label on a release candidate, and invalid base versions.
 - The workflow is tried on a fork or a scratch repository before the first real release, including a failed release that a later pull request fixes, a failed upload followed by a successful run, a labelled pull request during a failed release, one labelled while a release runs and merged after it without being touched, and two labelled pull requests open together, where the second can be merged without editing anything by hand. The handoff links the runs.
 - The README explains to maintainers how to make a release.

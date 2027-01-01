@@ -31,7 +31,9 @@ The five platforms of [SPEC-07](SPEC-07-cross-platform-support.md). On Linux: th
 
 - The running backend's connection string is in its settings file, readable only by the backend's user and administrators.
 - The maintenance and superuser passwords, and the DNS credentials for Let's Encrypt, are in a separate file that only administrators (Windows) or root (Linux, macOS) can read. The services' user cannot read it. They are not kept in environment variables or the Windows registry, which more programs can read.
+- The private key of a server certificate can be read only by administrators and the user of the service that needs it, as SPEC-23 says. The daily renewal keeps those rights.
 - No password appears in the log, the plan or the installation record.
+- No secret is ever a program argument, neither of the engine's own command line nor of a program or script it starts. The command line takes secrets from a hidden question, from standard input, or from a file only administrators can read, and refuses a file that others can read.
 
 ## Addresses
 
@@ -87,7 +89,7 @@ When an address changes with Let's Encrypt, the certificates and the file are le
 
 Certificates that already name the new addresses are kept: nothing is signed and no file is exported or imported. The installation record on the backend's computer holds the names in both certificates, so the engine can tell.
 
-At the end of the first step the engine names the step still to do on the other computer. Started on the web client's computer first, it says that the backend's computer comes first. When the web client's address or the root changed, **Change address** is run on the Game Master computers too. It includes trusting the root when it is new to them, also when the address stays the same.
+At the end of the first step the engine names the step still to do on the other computer. Started on the web client's computer first, it says that the backend's computer comes first. When the web client's address or the root changed, **Change address** is run on the Game Master computers too. It includes trusting the root when it is new to them, also when the address stays the same. Once the new root is confirmed, it removes the previous one, named in the installation record, from the computer's trusted list. When the server has moved to Let's Encrypt, it offers to remove the old root.
 
 ## Firewall
 
@@ -97,6 +99,7 @@ At the end of the first step the engine names the step still to do on the other 
 
 ## Updating
 
+- The installer updates only what an installer set up. It does not take over an installation made from the archives, which has no installation record. When it meets the database of one, it changes nothing, says so, and points to the update steps for the archives.
 - The engine finds installed applications and their versions. Applications older than the installer are all updated together: versions on one computer must not differ. The user chooses only which missing ones to add.
 - It refuses to replace a newer version with an older one.
 - It stops the services, backs up the database and the media folder, replaces the programs, runs `db-apply`, rebuilds the read models the release names ([SPEC-18](SPEC-18-self-hosted-deployment.md)) and starts the services. When this fails, it puts back the programs and the backup.
@@ -118,7 +121,7 @@ At the end of the first step the engine names the step still to do on the other 
 - The user chooses which applications to remove. Services, scheduled tasks, firewall rules and programs are removed with them.
 - The database, media, settings, backups and certificates stay unless the user ticks their removal and confirms it a second time.
 - What a later installation needs to use the kept things stays with them, and is removed with them: the administrators-only password file, and the parts of the installation record about the PostgreSQL server, the database, the folders and the certificates. The engine says where they are.
-- A later installation finds that record, checks that the database answers with the kept passwords, and offers to use it again. It then makes no new database, users or administrator account, and runs `db-apply`. It refuses a database last used by a newer version.
+- A later installation finds that record, checks that the database answers with the kept passwords, and offers to use it again. It then makes no new database, users or administrator account, and runs `db-apply`. It refuses a database last used by a newer version. When an older version used it last, the data steps of Updating apply: back up the database and the media folder, run `db-apply`, rebuild the read models the releases name, and put the backup back on failure.
 - The product's own PostgreSQL server is removed only together with the database. A server that was already there is never removed, and the product's database on it only on request.
 - To remove that database, the engine asks for the server's administrator login again, uses it once, and removes the product's two users as well. Without that login it can remove only the database. It then says that the two users remain, and keeps their passwords and their part of the installation record, so a later installation can use them again.
 - It offers to remove the root certificate from the computer's trusted list.
@@ -135,7 +138,7 @@ At the end of the first step the engine names the step still to do on the other 
 - The command line can do everything the window can, and reports success or failure with its exit code.
 - Uninstalling with the default choices keeps all data, and a later installation finds and uses it.
 - An operator without the root's key can replace the root from the installer, and devices that trust the new root then connect.
-- An ordinary user of the computer cannot read a backup.
+- An ordinary user of the computer cannot read a backup or the private key of a certificate, and the services still serve HTTPS after a renewal.
 - Repair brings back a deleted service, program file and firewall rule, and leaves the data unchanged.
 - An installation that left certificates for later can set them up afterwards, and other computers can then connect.
 - Renewing with the web client on its own computer renews both certificates, and the root's key stays off the web client's computer.
@@ -147,11 +150,13 @@ At the end of the first step the engine names the step still to do on the other 
 - The set-up with separate computers is tried with two machines or containers on one network: installing, updating in both orders, changing the address of each, renewing both certificates, and starting on the wrong computer. A third one with only the Management application installs and changes its address through the web client host.
 - Tests cover changing the address with a certificate prepared for it, on one computer and on two.
 - A test connects once with the Management application, runs **Change address**, and starts the application again as the same user and as another one. It is repeated after uninstalling with the settings and installing with another address.
-- Tests cover replacing a root whose key is lost, on one computer and on two.
+- Tests cover replacing a root whose key is lost, on one computer and on two. Afterwards a computer with only the Management application, once **Change address** has run there, refuses a certificate signed by the old root.
+- A test reads the arguments of every program the engine and the scripts start, and finds no secret in them.
+- A test uninstalls one version with the default choices, installs a newer one whose projection changed, and checks the values. It also makes a step fail, and checks that the kept data is as before.
 - An update from an older database whose projection has changed shows the right values afterwards.
 - A test removes the database from a server that was already there, with and without its administrator login, and installs again.
 - Renewing with Let's Encrypt is tried against its staging service.
 - A test uninstalls with the default choices, installs again and runs `db-apply` on the kept database, with the product's own PostgreSQL server and with one that was already there.
 - Changing from a venue certificate to Let's Encrypt and back is tried, also against the staging service.
 - CI runs install, update, repair and uninstall with the command line on a runner of each platform, and on each Linux distribution version of SPEC-07 (a virtual machine, or a container with systemd), and a forced failure at each step on at least one.
-- Firewall, service and file rights, those of the backups among them, are checked on the real system, not only in the plan.
+- Firewall, service and file rights, those of the backups and private keys among them, are checked on the real system, not only in the plan.
