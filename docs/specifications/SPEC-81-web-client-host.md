@@ -34,6 +34,7 @@ Requested by the user on 2027-01-01. The separate program was approved the same 
 ## Listening addresses
 
 - Until a certificate is configured ([SPEC-23](SPEC-23-venue-https-certificates.md)), the host listens on `http://localhost:8080` only, and says in the log that other computers cannot connect before certificates are set up.
+- The published backend listens on `http://localhost:5080` only by default, so other computers reach it only through the host. It listens for other computers only when the web client is on one of them, and then over HTTPS. Set to listen for them over plain HTTP, it logs a warning that names the setting. This does not count on a firewall, because many computers have none that is active.
 - The device and session cookies are always `Secure`, and some Safari versions are reported not to keep such cookies from `http://localhost` (WebKit bug 232088). Registration and sign-in on that address are tried in Safari on the macOS versions the release supports. Where they fail, the start guide and the installer name the limit, and advise another browser or setting up certificates first. The cookies stay `Secure`.
 - With a certificate, it listens for HTTPS on all addresses, on port `8443` by default. The plain HTTP port then serves only the certificate page of [SPEC-82](SPEC-82-certificate-page.md); it never forwards `/api`.
 - Addresses and ports are settings. The installer lets the user choose others, such as the standard ports 443 and 80 ([SPEC-85](SPEC-85-installer-engine.md)).
@@ -43,6 +44,7 @@ Requested by the user on 2027-01-01. The separate program was approved the same 
 
 - On a computer without Node.js or a web server, the published host and backend give a working web client, including live updates.
 - Registering a device, signing in and receiving live updates work through the host from another computer over HTTPS.
+- With the default settings and no firewall, another computer cannot connect to the backend's port.
 - Two clients behind the host have separate rate limits.
 - A video close to the backend's 100 MB limit uploads through the host, and one above the limit gets the backend's own error.
 - A remote administrator over plain HTTP is refused, also through a host on the backend's computer.

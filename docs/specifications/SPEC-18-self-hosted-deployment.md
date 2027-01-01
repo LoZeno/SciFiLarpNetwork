@@ -36,6 +36,7 @@ An operator can run the web client, the backend and the database on a normal com
 - Each program stops cleanly when asked, and writes log files with a size limit besides the console.
 - The documentation covers start, stop, update, logs, and what to check when something fails.
 - The documentation says to keep the server's LAN address the same, with a reserved address in the router or a fixed one, because the certificate, the QR code and the registered devices depend on it.
+- The documentation says to keep the server's computers from going to sleep, because neither the programs nor players' requests keep them awake.
 - The documentation says the host's time zone must be the venue's: the game day of network sign-in ([SPEC-43](SPEC-43-network-sign-in.md)) follows it, and the backend logs the zone it uses at start-up.
 
 ## Updating from the archives

@@ -27,11 +27,12 @@ Steps that do not apply are skipped.
 7. **Administrator**: name and password of the first administrator account. Skipped when a kept database is used again.
 8. **Summary**: the computer's time zone and local time, to confirm when the backend is installed, the address players will use, and everything that will change, including services, ports, folders and, for an update, where the backup goes.
 9. **Progress**: the current step, and a log that can be opened and saved.
-10. **Done**: the web client's address and the QR codes of the connection page, a button for the connection page, the file for the web client's computer when it is a separate one, where the root's private key is, with the advice to move it to offline storage and to keep it, its public certificate and its password for the next renewal or a new computer, what is still to do on other computers, the backup's folder after an update, and buttons to open the applications.
+10. **Done**: the web client's address and the QR codes of the connection page, a button for the connection page, the file for the web client's computer when it is a separate one, where the root's private key is, with the advice to move it to offline storage and to keep it, its public certificate and its password for the next renewal or a new computer, what is still to do on other computers, the backup's folder after an update, a warning when the computer can go to sleep, and buttons to open the applications. Where this computer's browser does not trust the root yet, the steps to trust it come before the web client's button.
 
 - The **connection page** is one page to print for the organizers. With a venue certificate it has two QR codes, each with its address as text, in this order: **1. New device**, which opens the certificate page over plain HTTP, and **2. Device that already trusts the certificate**, which opens the web client. A new device that starts with the second would meet a browser warning. With Let's Encrypt there is only the web client's code. The page says that Game Master computers use the web client's address, and, with a venue certificate, it has every fingerprint of the root that the scripts of [SPEC-23](SPEC-23-venue-https-certificates.md) print, each labelled with the systems that show it. It can be opened again at any time from step 2, and the command line can save it as a file.
 - **Back** keeps what was typed. **Cancel** during the work undoes this run, after a question.
 - When the engine finds a run that was cut short, the wizard opens with that and the offer to undo it, before step 2.
+- When undoing fails, the wizard shows the reason, the backup's folder and **Retry**, and then the two ways out of SPEC-85.
 - An error says what happened and what to do next, and offers **Retry** when that makes sense.
 
 ## Unsigned installer
@@ -43,6 +44,11 @@ The user decided on 2027-01-01 to release 1.0.0 without signed files ([SPEC-87](
   - macOS: open the `.dmg`, then the installer in it, then **System Settings → Privacy & Security → Open Anyway**;
   - Linux: unpack the `.tar.gz` and open the installer in it. Linux does not stop it, but the steps are given for the desktops of Ubuntu and Debian and for the terminal.
 - Inside the wizard, a macOS page explains what the user may still see when opening the installed Management application, and how to allow it.
+- Since macOS 15, a program that a user opens needs permission to reach other computers on the local network ([TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy), read on 2027-01-01). Services started by launchd, programs run as root and tools run from Terminal do not. The Management application on a Game Master's Mac needs it, and so may the wizard.
+  - Both carry a text that says why they ask (`NSLocalNetworkUsageDescription`), in English and Italian.
+  - The macOS page of the wizard names the question and the place to change the answer: **System Settings → Privacy & Security → Local Network**.
+  - On macOS, when the Management application or the wizard cannot reach a server on another computer, the message names this setting as a possible reason.
+- On a real Mac, the Management application is opened from Finder and connects to a server on another computer, with the permission given, refused, and after an update. Apple's note does not say whether the permission of an unsigned program outlives an update. A test from Terminal, as root or against `localhost` shows nothing.
 - Whether the installed applications are stopped too is checked on a real Mac and a real Windows computer, and the texts follow the result.
 
 ## Acceptance criteria

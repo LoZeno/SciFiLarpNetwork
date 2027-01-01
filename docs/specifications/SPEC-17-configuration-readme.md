@@ -13,6 +13,7 @@ The repository root `README.md` documents how to configure, build, run, and trou
 - Describe the usual set-ups: everything on one computer, Game Master computers with only the Management application, and the web client and backend on separate computers.
 - Say that the files are not signed yet, and how to allow them on Windows and macOS, including the tools and scripts in the archives ([SPEC-16](SPEC-16-ci-build-and-packaging.md)).
 - Tell operators to keep the server's LAN address the same, with a reserved address in the router or a fixed one, and that of a separate web client computer too.
+- Tell operators to keep the server awake during an event: how to turn off sleep on each system, to use mains power, and to leave a laptop's lid open or change what closing it does.
 - Document platform/architecture support, updates, and backup/restore.
 - Document that English is the default language, list supported languages (at least English and Italian), and explain how users or operators select/configure the language.
 - Document closed-intranet/offline installation and configuration, local network addressing, locally served frontend assets, offline dependencies, and how to verify operation without outbound internet access (SPEC-21).
