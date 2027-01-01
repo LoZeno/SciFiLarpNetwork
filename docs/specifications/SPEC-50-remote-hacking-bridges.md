@@ -50,7 +50,7 @@ There was no remote hacking.
 - The **Hacking** section of the Game settings gains **Remote difficulty bonus** (`remoteDifficultyBonus`, Italian: **Bonus di difficoltà remota**): a whole number from 0 to 10, 2 by default. It is added to the difficulty of every challenge made through a bridge: the network, nodes, messages, folders, files, changing a story, and planting one. So it raises both the hits needed and the cooldown.
 - A node, message, folder or file that needs no challenge stays open: the bonus never locks a level 0 thing.
 - The bonus is copied into the challenge's initiation event with the other settings.
-- **The default is provisional.** It is set by playtesting before this row is marked done: remote hacking must be clearly harder than local hacking, but not impossible for a character with a high hacking level. The playtest result and the chosen default are recorded in this specification and in [hacking-system-comparison.md](../references/hacking-system-comparison.md).
+- **The default was set by a playtest.** Remote hacking must be clearly harder than local hacking, but not impossible for a character with a high hacking level. The result is under [Playtest of the default bonus](#playtest-of-the-default-bonus).
 
 ### Alerts and tracking
 
@@ -92,4 +92,27 @@ Made while building it, on 2026-12-31:
 - While a breach is open, the section offers **Go back to {network}** (Italian **Torna a {network}**) in place of hacking it, also after a reload and when the bridge is gone.
 - **Leave** needs no skill, so that a hacker who loses the flag during a breach can still end it. The character session links the breach for the same reason, so a reload finds it without the flag.
 - A challenge inside a remote breach that is over is refused with `errors.breachEnded`, so the page goes back to the Computer screen at once.
-- **The default bonus of 2 has not been playtested yet.** The result and the chosen default go here and in [hacking-system-comparison.md](../references/hacking-system-comparison.md).
+
+## Playtest of the default bonus
+
+Made on 2027-01-01 on a real server with a temporary database. **The default stays 2.**
+
+The players were scripted browsers, not people: they pressed random keys at a steady 0.34 seconds per key, with the default hits and time and no cooldown. They hacked the same level 1 network from its own terminal (difficulty 1, 5 hits) and through a bridge (difficulty 3, 7 hits), 171 games in all. The formula is the exact chance for that typing speed.
+
+| Hacking level | Own terminal | Formula | Through a bridge | Formula |
+|---|---|---|---|---|
+| 1 | 11 of 21 (52%) | 48% | 1 of 21 (5%) | 17% |
+| 2 | 16 of 22 (73%) | 65% | 4 of 21 (19%) | 32% |
+| 4 | 18 of 22 (82%) | 87% | 12 of 22 (55%) | 62% |
+| 6 | 21 of 21 (100%) | 96% | 19 of 21 (90%) | 84% |
+
+With about 21 games per cell each share is rough, but the formula's value is inside the 95% range of every one. So the formula can also judge the bonuses next to 2, which were not played:
+
+| Hacking level | Bonus 1 | Bonus 2 | Bonus 3 |
+|---|---|---|---|
+| 1 | 31% | 17% | 9% |
+| 2 | 48% | 32% | 19% |
+| 4 | 76% | 62% | 48% |
+| 6 | 91% | 84% | 73% |
+
+A bonus of 2 is clearly harder for everyone and still leaves a skilled hacker a good chance. With 1, the difference nearly vanishes at high levels. With 3, a low-level hacker has almost no chance. People who type slower than 3 keys a second win less often in both places, so a playtest with real players may still change the default.
