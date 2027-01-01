@@ -8,7 +8,7 @@ Requested by the user on 2027-01-01. The user chose an own installer over the Wi
 
 ## Platforms
 
-The five platforms of [SPEC-07](SPEC-07-cross-platform-support.md). On Linux: the Ubuntu and Debian versions listed there. Fedora comes later. On another distribution, or an older version of Windows or macOS than listed there, the engine stops before changing anything and names the supported ones. On Windows 10 it goes on after a warning that the system gets no more security updates by default. On another Linux distribution it also points to the archives of [SPEC-16](SPEC-16-ci-build-and-packaging.md).
+The five platforms of [SPEC-07](SPEC-07-cross-platform-support.md). On Linux: the Ubuntu and Debian versions listed there. Fedora comes later. On another distribution, or an older version of Windows or macOS than listed there, the engine stops before changing anything and names the supported ones. When the system's version and edition no longer gets security updates by default, as with Windows 10 and with Windows 11 24H2 Home and Pro, it goes on after a warning. The end dates come with the installer, so this works offline. On another Linux distribution it also points to the archives of [SPEC-16](SPEC-16-ci-build-and-packaging.md).
 
 ## Typical set-ups
 
@@ -18,7 +18,7 @@ The five platforms of [SPEC-07](SPEC-07-cross-platform-support.md). On Linux: th
 
 ## Installing
 
-- The engine first makes a plan, which the user sees and accepts, and then carries it out. Checks that can fail run before the first change: rights, disk space, ports, versions and reachable addresses.
+- The engine first makes a plan, which the user sees and accepts, and then carries it out. Checks that can fail run before the first change: rights, disk space, ports, versions and reachable addresses. With Let's Encrypt, they include the internet connection and the DNS provider's credentials.
 - When a step fails, the engine undoes the steps of this run and says what failed. It never removes data that existed before.
 - Each installation leaves a record of its applications, versions, folders, services, users, firewall rules and certificates. Detection, updates and uninstalling use this record.
 - It installs, as chosen: PostgreSQL ([SPEC-84](SPEC-84-bundled-postgresql.md)), the backend, the web client host and the Management application.
@@ -44,6 +44,7 @@ The five platforms of [SPEC-07](SPEC-07-cross-platform-support.md). On Linux: th
 - **Change address** is a separate action, for a venue with other addresses. It updates the settings, and issues a new server certificate when the present one does not name the new address. The root certificate stays, so devices keep their trust.
 - The browser keeps a device's registration for one host name or IP address. When the players' address becomes another one, through **Change address** or a change of certificates, every device must register again. The plan says so before the user accepts it, and the last page says it again. The old registrations stay until an administrator removes them in the Management application, and a name is free again only then. A new port alone does not touch the registrations.
 - The engine therefore recommends a DNS name below the venue's ending (SPEC-23) as the players' address when the venue's DNS can resolve it. Such a name stays the same when the IP address changes, and so do the registrations.
+- The backend's computer decides the game day by its time zone ([SPEC-43](SPEC-43-network-sign-in.md)). The plan for installing the backend and for **Change address** shows the time zone and the local time, and asks the user to confirm that they are the venue's. When they are not, it says how to change them in the system, and that the backend must be restarted afterwards.
 - **Renew certificate** is a separate action too. It can add addresses that are not in use yet, such as the next venue's, so the root's key need not travel there.
 - **Set up or change certificates** is for an installation without certificates, and for changing between a venue certificate and Let's Encrypt (see Certificates).
 - With a venue certificate, **Change address** first checks whether the present certificate, or one the user gives, was signed by the venue's root, is in date and names the new address. If so, it needs no key. Otherwise, and always when renewing, the engine asks for the location and password of the root's private key, which may be in offline storage, and checks them before the first change. Without the key it stops, never makes a new root by itself, and names the choice to replace the root described under Certificates.
@@ -151,6 +152,15 @@ At the end of the first step the engine names the step still to do on the other 
 - To remove that database, the engine asks for the server's administrator login again, uses it once, and removes the product's two users as well. Without that login it can remove only the database. It then says that the two users remain, and keeps their passwords and their part of the installation record, so a later installation can use them again.
 - It offers to remove the root certificate from the computer's trusted list.
 
+## Order of the work
+
+This row can take several pull requests. Each one leaves an engine that works and is tested on every platform, and the row is ticked in the last one:
+
+1. installing, updating and uninstalling everything on one computer, and the computer with only the Management application, with a new venue certificate or none;
+2. Let's Encrypt, **Renew certificate**, **Change address** and **Set up or change certificates** on one computer;
+3. the web client and the backend on separate computers, with all their steps;
+4. backing up, restoring and repairing.
+
 ## Acceptance criteria
 
 - Each set-up above installs, updates and uninstalls on every supported platform with no internet access.
@@ -177,7 +187,8 @@ At the end of the first step the engine names the step still to do on the other 
 - Tests cover each default port taken, and chosen ports in every place that uses them.
 - A test changes the address with a registered device: with a new IP address it must register again, and with the same DNS name it stays registered.
 - A test updates, repairs and uninstalls with the Management application open.
-- Tests cover a system version that is not supported, and an address given automatically.
+- Tests cover a computer set to UTC, whose time zone the plan shows, and Let's Encrypt without internet and with wrong credentials, which change nothing.
+- Tests cover a system version that is not supported, one without security updates, and an address given automatically.
 - A test makes a Let's Encrypt renewal fail, and finds its reason in the Management application.
 - Tests cover changing the address with a certificate prepared for it, on one computer and on two.
 - A test connects once with the Management application, runs **Change address**, and starts the application again as the same user and as another one. It is repeated after uninstalling with the settings and installing with another address.
