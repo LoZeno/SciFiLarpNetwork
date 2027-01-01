@@ -113,6 +113,16 @@ The times before were measured again on 2027-01-01, on commit `12a47ec9`, on the
 | `ProjectionFailureTests` in that run | 81 s | 18 s |
 | `AdministratorSignInRateLimitTests` in that run | 32 s | 5 s |
 
+### Coverage
+
+| CI run | Lines covered | Branches covered |
+| --- | --: | --: |
+| `master` before the parts | 42,129 (95.5%) | 13,940 (83.8%) |
+| `master` with the parts | 42,129 (95.5%) | 13,892 (83.5%) |
+| With `Breaches` done | 42,129 (95.5%) | 13,892 (83.5%) |
+
+The branches fell when CI was split into parts, in code that no moved test touches, such as Substances and Players. The likely cause is that each report holds only the number of covered branches of a line, so branches of one line covered in different parts cannot be added up. Later folders are compared with the numbers of `master` with the parts.
+
 ### Tests of 3 seconds or more
 
 Most of them start a second test host, which takes 4 to 5 seconds.
