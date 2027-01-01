@@ -93,25 +93,25 @@ public sealed class BreachNodeOpeningTests(AdministratorAuthenticationFactory fa
     }
 
     [Theory]
-    [InlineData(1, 0, true)]
-    [InlineData(1, 2, false)]
-    public async Task OnlyARaisedLevelClosesAnOpenInbox(int before, int after, bool isOpen)
+    [InlineData(0, true)]
+    [InlineData(2, false)]
+    public async Task OnlyARaisedLevelClosesAnOpenInbox(int after, bool isOpen)
     {
-        var target = await TargetAsync("raven", level: before);
-        await OpenAsync(InboxOf(target), "inbox", before);
+        var target = await TargetAsync("raven", level: 1);
+        await _data.WinAsync(_hacker, InboxOf(target));
         await _data.SetInboxAsync(target, level: after);
 
         Assert.Equal(isOpen, await _data.IsOpenAsync(_hacker, InboxOf(target)));
     }
 
     [Theory]
-    [InlineData(1, 0, true)]
-    [InlineData(1, 2, false)]
-    public async Task OnlyARaisedLevelClosesAnOpenStorage(int before, int after, bool isOpen)
+    [InlineData(0, true)]
+    [InlineData(2, false)]
+    public async Task OnlyARaisedLevelClosesAnOpenStorage(int after, bool isOpen)
     {
         var owner = OwnerOf(await TargetAsync());
-        var node = await _data.FilledStorageAsync(owner, before);
-        await OpenAsync(node, "storage", before);
+        var node = await _data.FilledStorageAsync(owner, level: 1);
+        await _data.WinAsync(_hacker, node, "storage");
         await _data.SetStorageLevelAsync(owner, after);
 
         Assert.Equal(isOpen, await _data.IsOpenAsync(_hacker, node));
@@ -233,9 +233,6 @@ public sealed class BreachNodeOpeningTests(AdministratorAuthenticationFactory fa
         _data.TargetAsync(_network.NetworkId, inbox, level: level);
 
     private StorageOwner OwnerOf(CharacterSummary character) => new(character.CharacterId, _network.NetworkId);
-
-    private Task OpenAsync(Guid node, string target, int level) =>
-        level == 0 ? _data.OpenAsync(_hacker, node) : _data.WinAsync(_hacker, node, target);
 
     private async Task<Application.HackingLog.HackingLogEntry> OpeningAsync() =>
         Assert.Single(await _log.EntriesAsync(), entry => entry.Kind == HackingLogEntryKind.TargetOpened);
