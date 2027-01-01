@@ -20,7 +20,7 @@ The project's own licence, GPL-3.0-or-later, and the About page ([WEBFORM-37](le
 
 ## Acceptance criteria
 
-- Each archive of [SPEC-16](SPEC-16-ci-build-and-packaging.md), and later each installer of [SPEC-87](SPEC-87-signed-installers-release.md) and image of [SPEC-19](SPEC-19-container-deployment.md), includes a notices file with the name, version, licence and full licence text of every package it ships.
+- Each archive of [SPEC-16](SPEC-16-ci-build-and-packaging.md), and later each installer of [SPEC-87](SPEC-87-installers-release.md) and image of [SPEC-19](SPEC-19-container-deployment.md), includes a notices file with the name, version, licence and full licence text of every package it ships.
 - The file is made from the packages that were really restored for that release, not kept by hand.
 - The build fails, naming the package, when a shipped package has no licence text or a licence nobody has approved for the project.
 - The file can be read with no internet access ([SPEC-21](SPEC-21-offline-intranet-operation.md)).

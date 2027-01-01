@@ -1,0 +1,45 @@
+# SPEC-87: Installers and release 1.0.0
+
+## Requirement
+
+Each release offers an installer for every supported platform beside the archives. This row completes version 1.0.0.
+
+Requested by the user on 2027-01-01.
+
+## Installers in the release
+
+- The release workflow ([SPEC-83](SPEC-83-versions-and-release-workflow.md)) builds one installer for each of `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64` and `osx-arm64`. File names follow [SPEC-16](SPEC-16-ci-build-and-packaging.md).
+- Each installer holds everything it needs: the three applications, PostgreSQL, the certificate tool and the licence notices. It downloads nothing.
+- The archives of release candidate 1 stay available for people who prefer them.
+
+## Unsigned files
+
+Version 1.0.0 is released without signatures on Windows and macOS (user decision of 2027-01-01). Signing is future work in [SPEC-22](SPEC-22-implementation-order.md).
+
+- The steps to allow the installer are on the release page, in the README and in a text file beside the installer, in English and Italian, as [SPEC-86](SPEC-86-installer-wizard.md) describes.
+- On some Windows 11 computers, Smart App Control may block unsigned programs with no way to allow a single one. The documentation names this as a known limit. It does not tell people to turn the protection off.
+- What Windows and macOS really show is checked with the files of a release candidate, and the texts follow the result.
+- The workflow is built so that signing can be added later without changing the other steps. An installation made with unsigned files can then be updated with signed ones.
+
+### Signing Windows files later
+
+- The [SignPath Foundation](https://signpath.org/terms) signs open source programs for free. Its form requires proof that the project is widely used or trusted, such as download numbers, articles or community discussions (seen by the user on 2027-01-01). The user applies once releases have been used and there is something to show.
+- Its conditions known on 2027-01-01: an open source licence for all components, an automated build from the repository, a manual approval of each signed release, multi-factor sign-in for the team, a published signing policy, and an uninstaller for programs that install. The certificate names SignPath Foundation as the publisher.
+
+## Linux
+
+The checksum file covers the Linux installers. Package repositories are outside this row.
+
+## Acceptance criteria
+
+- All five installers are made, tested and published by the workflow.
+- A person can allow and start the installer on Windows and macOS with only the steps on the release page.
+- On every platform, the installer completes an installation with outbound internet blocked ([SPEC-21](SPEC-21-offline-intranet-operation.md)).
+- An installation made from the 1.0.0-rc.1 archives can move to 1.0.0 with its data, by documented steps.
+- The README and the wiki describe the installer as the normal way to install, in the form [SPEC-17](SPEC-17-configuration-readme.md) asks, and say that the files are not signed.
+- `docs/architecture/platform-support-matrix.md` records the evidence for each platform.
+
+## Verification
+
+- CI installs, starts, updates and uninstalls each installer on its own platform.
+- The user installs the last release candidate by hand on at least one computer before `release:final` is set.

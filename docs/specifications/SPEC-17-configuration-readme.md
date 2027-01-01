@@ -2,7 +2,7 @@
 
 ## Requirement
 
-The repository root `README.md` documents how to configure, build, run, and troubleshoot each product component and supported hosting mode. This row completes the documentation of the first release candidate, `1.0.0-rc.1`. The installer rows add their own part later ([SPEC-87](SPEC-87-signed-installers-release.md)), and so does the container row ([SPEC-19](SPEC-19-container-deployment.md)).
+The repository root `README.md` documents how to configure, build, run, and troubleshoot each product component and supported hosting mode. This row completes the documentation of the first release candidate, `1.0.0-rc.1`. The installer rows add their own part later ([SPEC-87](SPEC-87-installers-release.md)), and so does the container row ([SPEC-19](SPEC-19-container-deployment.md)).
 
 ## Acceptance criteria
 

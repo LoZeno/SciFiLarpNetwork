@@ -32,13 +32,15 @@ Steps that do not apply are skipped.
 - **Back** keeps what was typed. **Cancel** during the work undoes this run, after a question.
 - An error says what happened and what to do next, and offers **Retry** when that makes sense.
 
-## Apple computers
+## Unsigned installer
 
-The user decided on 2027-01-01 not to pay for the Apple developer membership yet, so macOS blocks the first start of the installer.
+The user decided on 2027-01-01 to release 1.0.0 without signed files ([SPEC-87](SPEC-87-installers-release.md)), so Windows and macOS stop the first start of the installer.
 
-- macOS blocks it before it can show a window. The steps to allow it (**System Settings → Privacy & Security → Open Anyway**) are therefore on the release page, in the README and in a text file beside the installer, in English and Italian.
+- They stop it before it can show a window. The steps to allow it are therefore on the release page, in the README and in a text file beside the installer, in English and Italian:
+  - Windows: **More info → Run anyway**;
+  - macOS: **System Settings → Privacy & Security → Open Anyway**.
 - Inside the wizard, a macOS page explains what the user may still see when opening the installed Management application, and how to allow it.
-- Whether the installed applications are blocked too is checked on a real Mac, and the texts follow the result.
+- Whether the installed applications are stopped too is checked on a real Mac and a real Windows computer, and the texts follow the result.
 
 ## Acceptance criteria
 

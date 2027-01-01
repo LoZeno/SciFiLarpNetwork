@@ -193,7 +193,7 @@ After the identification wait, the rows deliver the configurable hacking rules w
 | 119 |  [ ]   | [SPEC-84 PostgreSQL for the installer](SPEC-84-bundled-postgresql.md) | After a trial on every platform, set up PostgreSQL 18 offline or use an existing server, with its two users. |
 | 120 |  [ ]   | [SPEC-85 Installer engine](SPEC-85-installer-engine.md) | Install, update and uninstall the applications, services, certificates and firewall rules the same way on every platform, with a command line. |
 | 121 |  [ ]   | [SPEC-86 Installer wizard](SPEC-86-installer-wizard.md) | Guide the user through the engine's work with one Avalonia window that looks the same everywhere. |
-| 122 |  [ ]   | [SPEC-87 Signed installers and release 1.0.0](SPEC-87-signed-installers-release.md) | Build, sign, test and publish the installers. **`1.0.0` can be released after this row.** |
+| 122 |  [ ]   | [SPEC-87 Installers and release 1.0.0](SPEC-87-installers-release.md) | Build, test and publish the installers, with clear steps to allow unsigned files. **`1.0.0` can be released after this row.** |
 | 123 |  [ ]   | [SPEC-19 Container-based hosting](SPEC-19-container-deployment.md) | Add optional redistributable containers/deployment artifacts without replacing self-hosting. |
 
 ## Continuous requirements (not separate queue entries)
@@ -214,7 +214,8 @@ Ideas for later, not part of the canonical sequence. They have no row number and
 | Galactic banking | Add a banking feature to the game. Its rules are not defined yet. The [domain language and scope guide](../architecture/domain-language-and-scope.md) leaves banking, accounts and balances out of the initial scope and allows them as a later feature, so that guide changes together with the new specification. |
 | Stats to replace Skills for software features | Rework the Character stats screen in the Management application so that stats can be created in that screen, not only in the character creation screen. Allow defining specific values (or minimum values, for number stats) that grant the same effects as the game flags, like "Grants access to hacking" and "Improves hacking". For "Improves hacking", the numeric values of all the stats that improve hacking are summed to get the hacker value. To brainstorm first: whether it is a good idea to have both skills and stats influence these features, and whether they collaborate or contrast with each other. |
 | Fedora | Support Fedora in the installer and the release tests, beside Ubuntu and Debian ([SPEC-85](SPEC-85-installer-engine.md)). |
-| Signed macOS files | Pay for the Apple developer membership, then sign and notarize the macOS files, so that macOS opens them without extra steps ([SPEC-87](SPEC-87-signed-installers-release.md)). |
+| Signed Windows files | Apply to the SignPath Foundation once releases are in use, then sign the Windows files, so that Windows names the publisher and warns less ([SPEC-87](SPEC-87-installers-release.md)). |
+| Signed macOS files | Pay for the Apple developer membership, then sign and notarize the macOS files, so that macOS opens them without extra steps ([SPEC-87](SPEC-87-installers-release.md)). |
 | Starfaring card game | A card game for two players signed in to the same network, which game masters can switch on or off, rename and give their own cards. Specifications are proposed and wait for the user's approval; they are listed below. |
 
 Starfaring specifications ([overview and choices to confirm](starfaring-game/README.md)):

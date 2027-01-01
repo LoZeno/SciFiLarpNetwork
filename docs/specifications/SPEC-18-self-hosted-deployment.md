@@ -4,7 +4,7 @@
 
 An operator can run the web client, the backend and the database on a normal computer acting as the host server, without a separately installed web server such as IIS or Apache. This row makes the published programs runnable from a plain folder, with settings, data, logs and backups in known places.
 
-> **Narrowed on 2027-01-01** (backlog grooming before Phase H). Parts of this specification moved out: schema changes to [SPEC-80](SPEC-80-production-schema-changes.md), serving the web client to [SPEC-81](SPEC-81-web-client-host.md), certificates to [SPEC-23](SPEC-23-venue-https-certificates.md), archives to [SPEC-16](SPEC-16-ci-build-and-packaging.md), and the installer to [SPEC-84](SPEC-84-bundled-postgresql.md)–[SPEC-87](SPEC-87-signed-installers-release.md).
+> **Narrowed on 2027-01-01** (backlog grooming before Phase H). Parts of this specification moved out: schema changes to [SPEC-80](SPEC-80-production-schema-changes.md), serving the web client to [SPEC-81](SPEC-81-web-client-host.md), certificates to [SPEC-23](SPEC-23-venue-https-certificates.md), archives to [SPEC-16](SPEC-16-ci-build-and-packaging.md), and the installer to [SPEC-84](SPEC-84-bundled-postgresql.md)–[SPEC-87](SPEC-87-installers-release.md).
 
 ## Starting point
 
