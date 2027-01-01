@@ -752,6 +752,9 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
             services.AddSingleton(SampleCharacterFeatures.NeedsASkill);
             DeviceLookups.Decorate(services);
             PasswordChecks.Decorate(services);
+
+            // Nearly every test signs an administrator in, and a hash at full strength takes 50 ms.
+            services.Configure<PasswordHasherOptions>(options => options.IterationCount = 1); // NOSONAR S5344: only test passwords
             AccessCardRenderer.Decorate(services);
             PlugCardRenderer.Decorate(services);
             HackingTargets.Register(services);

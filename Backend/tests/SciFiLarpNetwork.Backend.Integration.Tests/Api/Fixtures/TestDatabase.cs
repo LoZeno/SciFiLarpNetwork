@@ -15,9 +15,11 @@ public sealed class TestDatabase
     private TestDatabase(string connectionString) => ConnectionString = connectionString;
 
     /// <summary>The base test database, from <c>ConnectionStrings__EventStore</c>; it must already exist.</summary>
+    /// <remarks>The default is an address and not <c>localhost</c>, for which Windows first tries IPv6: with PostgreSQL in
+    /// Docker on IPv4 only, each new connection then waits two seconds.</remarks>
     public static string BaseConnectionString =>
         Environment.GetEnvironmentVariable("ConnectionStrings__EventStore") ??
-        "Host=localhost;Port=5432;Database=scifilarnetwork_tests;Username=postgres;Password=postgres"; // NOSONAR S2068: local throwaway test database default
+        "Host=127.0.0.1;Port=5432;Database=scifilarnetwork_tests;Username=postgres;Password=postgres"; // NOSONAR S2068: local throwaway test database default
 
     public string ConnectionString { get; }
 

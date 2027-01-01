@@ -104,7 +104,21 @@ internal sealed class HackingChallengeTestData(AdministratorAuthenticationFactor
         return answer!;
     }
 
-    public Task<HttpResponseMessage> WinAsync(SignedInCharacter hacker, ChallengeSnapshot challenge) =>
+    /// <summary>Wins by one key sent over the API. The hits before it are appended as the one group of keys they could have
+    /// been.</summary>
+    /// <returns>The answer to the winning key.</returns>
+    public async Task<HttpResponseMessage> WinAsync(SignedInCharacter hacker, ChallengeSnapshot challenge)
+    {
+        if (challenge.RequiredHits > 1)
+        {
+            await AppendHitsAsync(hacker, challenge, (int)challenge.RequiredHits - 1);
+        }
+
+        return await HitAsync(hacker, challenge, hits: 1);
+    }
+
+    /// <summary>Wins with every key sent over the API, as a player does.</summary>
+    public Task<HttpResponseMessage> WinKeyByKeyAsync(SignedInCharacter hacker, ChallengeSnapshot challenge) =>
         HitAsync(hacker, challenge, challenge.RequiredHits);
 
     public Task<HttpResponseMessage> GetAsync(SignedInCharacter hacker, ChallengeSnapshot challenge) =>
@@ -165,6 +179,20 @@ internal sealed class HackingChallengeTestData(AdministratorAuthenticationFactor
             document.Property("nextKey").GetInt32(),
             document.Property("secondsLeft").GetInt32(),
             document.Property("outcome").GetString()!);
+    }
+
+    private async Task AppendHitsAsync(SignedInCharacter hacker, ChallengeSnapshot challenge, int hits)
+    {
+        factory.Clock.Advance(TimeSpan.FromSeconds(hits));
+        var characterId = hacker.Summary.CharacterId;
+        var now = factory.Clock.GetUtcNow();
+        var before = await ProgressAsync(hacker);
+        var after = new ChallengeProgress(before.NextKey + hits, before.Hits + hits,
+            ChallengeCharacters.Draw(before.Characters.Penalties.Length), now);
+        await using var session = factory.Services.GetRequiredService<IDocumentStore>().LightweightSession();
+        session.Events.Append(HackingChallengeRules.StreamId(characterId),
+            new HackingChallengeKeysPlayed(challenge.Id, characterId, before.NextKey, after.NextKey - 1, after, now));
+        await session.SaveChangesAsync(Token);
     }
 
     private async Task<ChallengeProgress> ProgressAsync(SignedInCharacter hacker) =>

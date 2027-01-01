@@ -1,4 +1,6 @@
+using System.Buffers.Binary;
 using Marten;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.EventSourcing;
@@ -29,6 +31,18 @@ public sealed class DependencyInjectionTests
         Assert.Equal(
             new { RequiresAuthenticatedActor = false, ActorId = (string?)null },
             new { actorContext.RequiresAuthenticatedActor, actorContext.ActorId });
+    }
+
+    /// <remarks>The integration tests hash at a lower strength, so they would not notice a weaker one here. A stored hash
+    /// holds its iteration count in the four bytes after the format and the algorithm.</remarks>
+    [Fact]
+    public void PasswordsAreHashedWithAHundredThousandIterations()
+    {
+        using var provider = CreateProvider();
+
+        var hash = provider.GetRequiredService<IPasswordHasher<object>>().HashPassword(new object(), "local-password-1");
+
+        Assert.Equal(100_000u, BinaryPrimitives.ReadUInt32BigEndian(Convert.FromBase64String(hash).AsSpan(5, 4)));
     }
 
     private static ServiceProvider CreateProvider()
