@@ -37,6 +37,13 @@ An operator can run the web client, the backend and the database on a normal com
 - The documentation covers start, stop, update, logs, and what to check when something fails.
 - The documentation says the host's time zone must be the venue's: the game day of network sign-in ([SPEC-43](SPEC-43-network-sign-in.md)) follows it, and the backend logs the zone it uses at start-up.
 
+## Updating stored read models
+
+- `db-apply` changes tables. It does not change read models that are already stored, so a release that changes what a projection stores must bring them up to date.
+- Such a release does one of two things: it carries a start-up step that fills in the old records, as `DeviceRegistrationBackfill` does, or it names the projections to rebuild. A file in the backend's archive lists those projections by version, so an update that skips versions rebuilds them all.
+- They are rebuilt after `db-apply` and before the backend starts, with the command and the database user recorded in [SPEC-80](SPEC-80-production-schema-changes.md). The update steps for the archives name the command.
+- From the second release on, CI updates a database made by the release before, and compares the stored read models with freshly rebuilt ones. A difference fails the run, so a forgotten rebuild is found before the release.
+
 ## Backup and restore
 
 - Uploaded bytes are kept in two places: the database (event history and card templates) and the media folder `Media:RootPath` (pictures and videos, one subfolder per feature; see [SPEC-30](SPEC-30-uploaded-file-storage-review.md)). The documentation names both, and the backup and restore steps cover both together.

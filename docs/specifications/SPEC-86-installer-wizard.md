@@ -25,9 +25,9 @@ Steps that do not apply are skipped.
 5. **Network**: the address players will use, or the address of another computer, named by what runs on it. A computer with only the Management application is asked for the web client's address, never the backend's. One with the web client but not the backend is asked for the backend's, and the backend's computer for that of a separate web client.
 6. **Certificates**: a venue certificate (the default), a certificate file from the other computer, Let's Encrypt, or later. A computer with only the Management application confirms the main server's fingerprint here instead. "Later" is offered only with the web client and the backend on one computer. It says that only this computer can open the web client until **Set up or change certificates** is used. On a Mac it also names the limit of Safari when the check of [SPEC-81](SPEC-81-web-client-host.md) finds one.
 7. **Administrator**: name and password of the first administrator account. Skipped when a kept database is used again.
-8. **Summary**: everything that will change, including services, ports and folders.
+8. **Summary**: everything that will change, including services, ports, folders and, for an update, where the backup goes.
 9. **Progress**: the current step, and a log that can be opened and saved.
-10. **Done**: the web client's address with its QR code, a button for the connection page, the file for the web client's computer when it is a separate one, what is still to do on other computers, and buttons to open the applications.
+10. **Done**: the web client's address with its QR code, a button for the connection page, the file for the web client's computer when it is a separate one, what is still to do on other computers, the backup's folder after an update, and buttons to open the applications.
 
 - The **connection page** is one page to print for the organizers. It has the web client's address with its QR code, says that Game Master computers use the same address, and, with a venue certificate, the certificate page's address and every fingerprint of the root that the scripts of [SPEC-23](SPEC-23-venue-https-certificates.md) print, each labelled with the systems that show it. It can be opened again at any time from step 2, and the command line can save it as a file.
 - **Back** keeps what was typed. **Cancel** during the work undoes this run, after a question.
@@ -47,7 +47,7 @@ The user decided on 2027-01-01 to release 1.0.0 without signed files ([SPEC-87](
 ## Acceptance criteria
 
 - The same steps, texts and order appear on every platform. Differences are only those the system forces, and are listed in this file.
-- Every set-up and action of SPEC-85 can be completed from the window, including "Later" followed by **Set up or change certificates**.
+- Every set-up and action of SPEC-85 can be completed from the window, including "Later" followed by **Set up or change certificates**, and replacing the venue root.
 - The connection page shows the same fingerprints as the scripts, for every system of [SPEC-82](SPEC-82-certificate-page.md), also when it is opened again later.
 - All steps work with the keyboard alone, and with a screen reader where Avalonia supports it.
 - No password is shown, logged or kept after the wizard closes.

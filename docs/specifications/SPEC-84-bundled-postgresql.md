@@ -32,7 +32,7 @@ The results, the chosen source, the licence and the added download size are reco
 - The installer asks for its address, port and an administrator login, uses the login once and never stores it.
 - It checks the version first. Anything but version 18 is refused with a clear message.
 - It creates only the product's database and two users. It never deletes or renames `postgres` or any other user, and changes no setting of the server.
-- When the database or a user with that name exists, it stops and asks. It never overwrites. The exception is a database that the computer's installation record names as the product's own: it is used again, as [SPEC-85](SPEC-85-installer-engine.md) describes.
+- When the database or a user with that name exists, it stops and asks. It never overwrites. The exception is a database or users that the computer's installation record names as the product's own: they are used again, as [SPEC-85](SPEC-85-installer-engine.md) describes.
 
 ## Updates
 

@@ -41,15 +41,16 @@ The five platforms of [SPEC-07](SPEC-07-cross-platform-support.md). On Linux: th
 - **Change address** is a separate action, for a venue with other addresses. It updates the settings, and issues a new server certificate when the present one does not name the new address. The root certificate stays, so devices keep their trust.
 - **Renew certificate** is a separate action too. It can add addresses that are not in use yet, such as the next venue's, so the root's key need not travel there.
 - **Set up or change certificates** is for an installation without certificates, and for changing between a venue certificate and Let's Encrypt (see Certificates).
-- With a venue certificate, **Change address** first checks whether the present certificate, or one the user gives, was signed by the venue's root, is in date and names the new address. If so, it needs no key. Otherwise, and always when renewing, the engine asks for the location and password of the root's private key, which may be in offline storage, and checks them before the first change. Without the key it stops, and never makes a new root.
+- With a venue certificate, **Change address** first checks whether the present certificate, or one the user gives, was signed by the venue's root, is in date and names the new address. If so, it needs no key. Otherwise, and always when renewing, the engine asks for the location and password of the root's private key, which may be in offline storage, and checks them before the first change. Without the key it stops, never makes a new root by itself, and names the choice to replace the root described under Certificates.
 - With Let's Encrypt there is no root key. **Renew certificate** runs the renewal script of SPEC-23. **Change address** keeps the certificate, updates the settings, and reminds the user to point the venue's DNS name at the new address.
-- The Management application keeps its settings per user, and a saved address would hide a new one. The engine therefore writes the address in a settings file for the whole computer, which only administrators can change, with a number that goes up at each change. At its start, the application takes that address when the number is higher than the last one this user's settings saw, saves it and says so. An address the user types later is kept until the next change by the engine. This row adds that to the application.
+- The Management application keeps its settings per user, and a saved address would hide a new one. The engine therefore writes the address in a settings file for the whole computer, which only administrators can change, with a new random identifier at each change. At its start, the application takes that address when the identifier differs from the last one this user's settings saw, saves both and says so. This also works after the product was uninstalled and installed again. An address the user types later is kept until the next change by the engine. This row adds that to the application.
 
 ## Certificates
 
 - The engine runs the scripts of [SPEC-23](SPEC-23-venue-https-certificates.md) with the user's answers.
 - With Let's Encrypt it also sets up a daily task that renews the certificate when it is due and the internet can be reached. Without internet the task ends quietly, and the product's expiry warning still applies. The DNS provider's credentials are kept in the administrators-only file described under Passwords. A venue certificate is not renewed by itself, because its root key may be offline.
-- **Set up or change certificates** offers the same choices as a first installation and updates the settings, the firewall and the daily renewal task to match. A venue root that already exists is used again, with its key. The old certificate stays in use until the new one is ready. At the end the action says what changes for others: the address players use, the devices that must trust a root, and the other computers that need a step.
+- **Set up or change certificates** offers the same choices as a first installation and updates the settings, the firewall and the daily renewal task to match. A venue root that already exists is used again, with its key, unless the user chooses to replace it. The old certificate stays in use until the new one is ready. At the end the action says what changes for others: the address players use, the devices that must trust a root, and the other computers that need a step.
+- **Replace the venue root** is a choice under that action, for a key that is lost or stolen, a forgotten password, a root that runs out, or a name outside its limits. It needs no old key, and a second confirmation that says every device must trust the new root. It makes a new root and signs all server certificates with it. The old root is removed from this computer's trusted list, and the connection page shows the new fingerprints. The engine says that devices should remove the old root, and must when its key was stolen.
 - Certificates can be left for later only when the web client and the backend are on one computer, because HTTPS between two computers needs them.
 - The engine looks for the certificate page on ports 8080 and 80 of the main server. When neither answers, it asks for the page's address, which the connection page of [SPEC-86](SPEC-86-installer-wizard.md) shows.
 - A computer with only the Management application must trust the main server's root certificate, in this order:
@@ -78,6 +79,7 @@ An engine changes only its own computer, so these actions take a step on each, t
 | The backend's address | Sign the backend's new certificate | Update `Backend:BaseUrl`, and check that the backend answers |
 | Both addresses | Both steps above, in one run | Import the file, update `Backend:BaseUrl`, and check that the backend answers |
 | The venue certificates are renewed | Sign both certificates, export a new file | Import the file |
+| The venue root is replaced | Make the new root, sign both certificates, export a new file | Import the file, trust the new root, remove the old one, and check that the backend answers |
 | From Let's Encrypt to a venue certificate | Make the root, or use the one that exists, sign both certificates, export a new file | Import the file, trust the root, update `Backend:BaseUrl`, and check that the backend answers |
 | From a venue certificate to Let's Encrypt | Get the backend's certificate | Get the web client's certificate, update `Backend:BaseUrl`, and check that the backend answers |
 
@@ -85,7 +87,7 @@ When an address changes with Let's Encrypt, the certificates and the file are le
 
 Certificates that already name the new addresses are kept: nothing is signed and no file is exported or imported. The installation record on the backend's computer holds the names in both certificates, so the engine can tell.
 
-At the end of the first step the engine names the step still to do on the other computer. Started on the web client's computer first, it says that the backend's computer comes first. When the web client's address changed, Game Master computers then get the new one with **Change address** too, which includes trusting the root when it is new to them.
+At the end of the first step the engine names the step still to do on the other computer. Started on the web client's computer first, it says that the backend's computer comes first. When the web client's address or the root changed, **Change address** is run on the Game Master computers too. It includes trusting the root when it is new to them, also when the address stays the same.
 
 ## Firewall
 
@@ -97,7 +99,8 @@ At the end of the first step the engine names the step still to do on the other 
 
 - The engine finds installed applications and their versions. Applications older than the installer are all updated together: versions on one computer must not differ. The user chooses only which missing ones to add.
 - It refuses to replace a newer version with an older one.
-- It stops the services, backs up the database and the media folder, replaces the programs, runs `db-apply` and starts the services. When this fails, it puts back the programs and the backup.
+- It stops the services, backs up the database and the media folder, replaces the programs, runs `db-apply`, rebuilds the read models the release names ([SPEC-18](SPEC-18-self-hosted-deployment.md)) and starts the services. When this fails, it puts back the programs and the backup.
+- Backups go in a `backups` folder of the data folder, which only administrators (Windows) or root (Linux, macOS) can read. The two newest update backups are kept, and older ones are removed only after a successful update. The check of the disk space counts the new backup. The plan and the last page show the folder.
 - Settings and data are kept.
 - With several computers, the backend's is updated first, then the web client's, then the Game Master computers. When the backend's update ends, the engine reminds the user of the others.
 - Before it updates a computer without the backend, the engine reads the backend's version from its public `/api/v1/about`. When the backend is older than the installer, it stops and asks to update the backend first. When the backend cannot be reached, it warns and lets the user decide.
@@ -117,6 +120,7 @@ At the end of the first step the engine names the step still to do on the other 
 - What a later installation needs to use the kept things stays with them, and is removed with them: the administrators-only password file, and the parts of the installation record about the PostgreSQL server, the database, the folders and the certificates. The engine says where they are.
 - A later installation finds that record, checks that the database answers with the kept passwords, and offers to use it again. It then makes no new database, users or administrator account, and runs `db-apply`. It refuses a database last used by a newer version.
 - The product's own PostgreSQL server is removed only together with the database. A server that was already there is never removed, and the product's database on it only on request.
+- To remove that database, the engine asks for the server's administrator login again, uses it once, and removes the product's two users as well. Without that login it can remove only the database. It then says that the two users remain, and keeps their passwords and their part of the installation record, so a later installation can use them again.
 - It offers to remove the root certificate from the computer's trusted list.
 
 ## Acceptance criteria
@@ -130,6 +134,8 @@ At the end of the first step the engine names the step still to do on the other 
 - Installing twice changes nothing the second time.
 - The command line can do everything the window can, and reports success or failure with its exit code.
 - Uninstalling with the default choices keeps all data, and a later installation finds and uses it.
+- An operator without the root's key can replace the root from the installer, and devices that trust the new root then connect.
+- An ordinary user of the computer cannot read a backup.
 - Repair brings back a deleted service, program file and firewall rule, and leaves the data unchanged.
 - An installation that left certificates for later can set them up afterwards, and other computers can then connect.
 - Renewing with the web client on its own computer renews both certificates, and the root's key stays off the web client's computer.
@@ -140,9 +146,12 @@ At the end of the first step the engine names the step still to do on the other 
 - Tests cover a wrong and a missing fingerprint, a missing root key, and importing a file with a wrong password.
 - The set-up with separate computers is tried with two machines or containers on one network: installing, updating in both orders, changing the address of each, renewing both certificates, and starting on the wrong computer. A third one with only the Management application installs and changes its address through the web client host.
 - Tests cover changing the address with a certificate prepared for it, on one computer and on two.
-- A test connects once with the Management application, runs **Change address**, and starts the application again as the same user and as another one.
+- A test connects once with the Management application, runs **Change address**, and starts the application again as the same user and as another one. It is repeated after uninstalling with the settings and installing with another address.
+- Tests cover replacing a root whose key is lost, on one computer and on two.
+- An update from an older database whose projection has changed shows the right values afterwards.
+- A test removes the database from a server that was already there, with and without its administrator login, and installs again.
 - Renewing with Let's Encrypt is tried against its staging service.
 - A test uninstalls with the default choices, installs again and runs `db-apply` on the kept database, with the product's own PostgreSQL server and with one that was already there.
 - Changing from a venue certificate to Let's Encrypt and back is tried, also against the staging service.
 - CI runs install, update, repair and uninstall with the command line on a runner of each platform, and on each Linux distribution version of SPEC-07 (a virtual machine, or a container with systemd), and a forced failure at each step on at least one.
-- Firewall, service and file rights are checked on the real system, not only in the plan.
+- Firewall, service and file rights, those of the backups among them, are checked on the real system, not only in the plan.
