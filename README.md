@@ -52,7 +52,7 @@ docker compose down -v
 docker compose up -d
 ```
 
-The product supports PostgreSQL 18. Until January 2027 `compose.yaml` used version 19, and version 18 cannot read a volume that version 19 created: its container stops at once. Reset such a volume with the two commands above; the local data is lost, and you create the local administrator again.
+Development and CI run on PostgreSQL 19. An installed product uses PostgreSQL 18, which is supported too.
 
 `docker compose down -v` permanently deletes the local database data. To stop the service while preserving data, use `docker compose down`.
 

@@ -66,7 +66,7 @@ It has no `CREATE`, `TEMPORARY` or `TRUNCATE`. The script also takes the rights 
 
 ## PostgreSQL version
 
-The product supports PostgreSQL 18 (confirmed by the user on 2027-01-01; newer versions may come in later releases). `compose.yaml` names `postgres:19.0` while CI uses `postgres:18.6`. This row puts `compose.yaml` back on 18 and stops Dependabot from proposing a new major version. A development volume created by version 19 cannot be read by 18, so the README says it must be recreated.
+The product supports PostgreSQL 18, because that is the version that can be downloaded for Windows x64 today. Development runs on PostgreSQL 19, which is already available as a Docker image: `compose.yaml` stays on `postgres:19.0`, and CI moves from `postgres:18.6` to the same version. Marten itself guarantees that it works with version 18, so this project does not test that again. Dependabot may keep proposing new versions of the image. (Decided by the user on 2027-01-01; it replaces the earlier plan to put `compose.yaml` back on 18.)
 
 ## Acceptance criteria
 
