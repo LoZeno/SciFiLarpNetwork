@@ -6,7 +6,9 @@ ALTER DATABASE :"database" OWNER TO :"maintenance_user";
 REVOKE ALL ON DATABASE :"database" FROM PUBLIC;
 GRANT CONNECT ON DATABASE :"database" TO :"runtime_user";
 
+-- On a server upgraded from PostgreSQL 14 or older, the schema can belong to another user than the database.
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
+GRANT USAGE, CREATE ON SCHEMA public TO :"maintenance_user";
 GRANT USAGE ON SCHEMA public TO :"runtime_user";
 
 -- What an earlier user created goes to the maintenance user, which could not update it otherwise. A sequence of a table

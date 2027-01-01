@@ -22,6 +22,9 @@
 \if :{?runtime_user} \else \set runtime_user scifilarp_runtime \endif
 \getenv maintenance_password SCIFILARP_MAINTENANCE_PASSWORD
 \getenv runtime_password SCIFILARP_RUNTIME_PASSWORD
+-- An empty password would delete the one a user has, so it counts as not given.
+\if :{?maintenance_password} \else \set maintenance_password '' \endif
+\if :{?runtime_password} \else \set runtime_password '' \endif
 
 SELECT :'maintenance_user' = :'runtime_user' AS same_user \gset
 \if :same_user
@@ -42,8 +45,9 @@ SELECT NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'maintenance_user') AS 
 \if :is_new
     CREATE ROLE :"maintenance_user" LOGIN;
 \endif
-SELECT rolpassword IS NULL AS needs_password FROM pg_authid WHERE rolname = :'maintenance_user' \gset
-\if :{?maintenance_password}
+SELECT :'maintenance_password' <> '' AS has_password, rolpassword IS NULL AS needs_password
+FROM pg_authid WHERE rolname = :'maintenance_user' \gset
+\if :has_password
     ALTER ROLE :"maintenance_user" PASSWORD :'maintenance_password';
 \elif :needs_password
     \echo Password of the maintenance user, :maintenance_user
@@ -56,8 +60,9 @@ SELECT NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'runtime_user') AS is_n
 \if :is_new
     CREATE ROLE :"runtime_user" LOGIN;
 \endif
-SELECT rolpassword IS NULL AS needs_password FROM pg_authid WHERE rolname = :'runtime_user' \gset
-\if :{?runtime_password}
+SELECT :'runtime_password' <> '' AS has_password, rolpassword IS NULL AS needs_password
+FROM pg_authid WHERE rolname = :'runtime_user' \gset
+\if :has_password
     ALTER ROLE :"runtime_user" PASSWORD :'runtime_password';
 \elif :needs_password
     \echo Password of the runtime user, :runtime_user

@@ -123,6 +123,19 @@ public sealed class ManualSchemaChangesTests : IAsyncLifetime
         Assert.Null(exception);
     }
 
+    /// <remarks>So it is on a server upgraded from PostgreSQL 14 or older.</remarks>
+    [Fact]
+    public async Task TheMaintenanceUserCanApplyTheSchemaWhenAnotherUserOwnsPublic()
+    {
+        await using var upgraded = await TwoUserDatabase.CreateWithOneUserAsync();
+        await DatabaseUsers.ExecuteAsync(upgraded.AdministratorConnection, "ALTER SCHEMA public OWNER TO CURRENT_USER");
+        await DatabaseUsers.GiveRightsAsync(upgraded.AdministratorConnection);
+
+        var exception = await Record.ExceptionAsync(() => TwoUserDatabase.ApplySchemaAsync(upgraded.MaintenanceConnection));
+
+        Assert.Null(exception);
+    }
+
     [Fact]
     public async Task ADatabaseOfOneUserCanMoveToTwo()
     {

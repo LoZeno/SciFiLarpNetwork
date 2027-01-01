@@ -18,7 +18,7 @@ prepare_database() {
 
 # Without a terminal, psql reads the passwords from its input.
 prepare_with_prompts() {
-  env -u SCIFILARP_MAINTENANCE_PASSWORD -u SCIFILARP_RUNTIME_PASSWORD setsid --wait \
+  env "$@" setsid --wait \
     psql -h localhost -U postgres -d postgres -v database=asked -v maintenance_user="asked Maintenance" \
     -v runtime_user="asked Runtime" -f "$repository/deployment/Database/prepare-database.sql"
 }
@@ -33,15 +33,18 @@ prepare_database
 # Names that SQL must quote.
 prepare_database -v database="Other Game" -v maintenance_user="Other Maintenance" -v runtime_user="Other Runtime"
 
-if printf 'one\nanother\n' | prepare_with_prompts; then
+not_given=(-u SCIFILARP_MAINTENANCE_PASSWORD -u SCIFILARP_RUNTIME_PASSWORD)
+empty=(SCIFILARP_MAINTENANCE_PASSWORD= SCIFILARP_RUNTIME_PASSWORD=)
+if printf 'one\nanother\n' | prepare_with_prompts "${not_given[@]}"; then
   echo "The script must stop when the two entries of a password differ."
   exit 1
 fi
-printf 'one\none\ntwo\ntwo\n' | prepare_with_prompts
+printf 'one\none\ntwo\ntwo\n' | prepare_with_prompts "${not_given[@]}"
+prepare_with_prompts "${empty[@]}" < /dev/null
 without_password=$(psql -h localhost -U postgres -d postgres -At \
   -c "SELECT rolname FROM pg_authid WHERE rolname LIKE 'asked%' AND rolpassword IS NULL")
 if [[ -n "$without_password" ]]; then
-  echo "The script must ask again after a mistyped password. Without a password: $without_password"
+  echo "The script must ask again after a mistyped password, and ignore an empty one. Without a password: $without_password"
   exit 1
 fi
 
