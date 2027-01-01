@@ -3,7 +3,7 @@ import { AboutLink } from '../about/AboutLink';
 import { HudButton } from '../hud/HudButton';
 import { useLocale } from '../i18n/LocaleProvider';
 import { NavigationPane, type NavigationArea } from '../navigation/NavigationPane';
-import type { DeviceNetwork } from '../networks/deviceNetworks';
+import type { NetworkLook } from '../networks/deviceNetworks';
 import { NetworkBackground } from '../themes/NetworkBackground';
 import { Clock } from './Clock';
 import { ConnectionStatus } from './ConnectionStatus';
@@ -44,7 +44,7 @@ export function SignedInScreen({
   exit,
   children,
 }: {
-  readonly network: DeviceNetwork;
+  readonly network: NetworkLook;
   readonly controls?: SignedInControls | undefined;
   readonly offersAbout: boolean;
   readonly notice?: ReactNode;

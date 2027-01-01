@@ -28,5 +28,8 @@ public enum GameFlag
     GivesChemicalIdentification,
     GivesToxinIdentification,
     GivesMedicalAnalysis,
-    GivesExtraTalent
+    GivesExtraTalent,
+
+    /// <summary>Lets a hacker breach other networks through a bridge (SPEC-50). It counts only with <see cref="AccessHacking"/>.</summary>
+    GivesRemoteHacking
 }

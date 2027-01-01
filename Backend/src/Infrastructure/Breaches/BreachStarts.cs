@@ -61,6 +61,6 @@ internal sealed class BreachStarts(
         var level = await gameFlags.GetLevelWithAccessAsync(hacking.CharacterId, GameFlag.ImprovesHacking, cancellationToken);
         var settings = (await hackingSettings.GetAsync(cancellationToken)).Values;
         return new BreachWatch(hacking.EventId, hacking.GameDay, level ?? 1, device.Name, settings.AlertIntervalMinutes,
-            settings.AlertChancePerLevel, IsRemote: false);
+            settings.AlertChancePerLevel, IsRemote: hacking.CharacterSessionId is not null);
     }
 }

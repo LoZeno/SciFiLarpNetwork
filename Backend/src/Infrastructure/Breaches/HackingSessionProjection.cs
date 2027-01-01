@@ -25,5 +25,8 @@ public partial class HackingSessionProjection : SingleStreamProjection<HackingSe
     internal static HackingSessionDocument ToDocument(HackingSessionStarted started) =>
         new(started.SessionId, started.TokenHash, started.CharacterId, started.NetworkId, started.DeviceId,
             started.EventId, started.AccessCodeId, started.AccessCodeVersion, started.CredentialsId, started.GameDay,
-            started.ExpiresAtUtc);
+            started.ExpiresAtUtc)
+        {
+            CharacterSessionId = started.CharacterSessionId
+        };
 }

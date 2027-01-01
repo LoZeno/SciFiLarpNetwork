@@ -41,8 +41,8 @@ function newArrivalsText(
 
 /**
  * Tells the player, on every page, how many news stories and messages came in since the page frame opened or the
- * notice was last closed, and are still unread (SPEC-61). The counts live here, so a page change keeps them, and a
- * reload or the end of the session drops them. Before them come the breach alerts the character has not seen, which
+ * notice was last closed, and are still unread (SPEC-61). What was there before is in the session's memory, so a page change
+ * keeps the counts, and a reload or the end of the session drops them. Before them come the breach alerts the character has not seen, which
  * the server remembers (SPEC-70).
  */
 export function NewArrivalsNotice({

@@ -7,6 +7,7 @@ using SciFiLarpNetwork.Backend.Api.Media;
 using SciFiLarpNetwork.Backend.Application.Breaches;
 using SciFiLarpNetwork.Backend.Application.Datapads;
 using SciFiLarpNetwork.Backend.Application.Media;
+using SciFiLarpNetwork.Backend.Application.Networks;
 using SciFiLarpNetwork.Backend.Localization.Text;
 using SciFiLarpNetwork.Common.Siren;
 
@@ -22,6 +23,7 @@ public sealed class BreachController(
     IBreachDatapadService datapads,
     IBreachCopyService copies,
     IBreachMediaService media,
+    INetworkBackgroundImageService backgroundImages,
     IApplicationText text) : ControllerBase
 {
     private BreachResources Resources => new(text, Request.PathBase);
@@ -33,7 +35,12 @@ public sealed class BreachController(
     [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<ActionResult<SirenEntity<BreachProperties>>> GetBreach(CancellationToken cancellationToken) =>
-        Ok(Resources.Breach(Current.Network, await datapads.FindChosenAsync(Breach, cancellationToken)));
+        Ok(Resources.Breach(Current.Session, Current.Network, await datapads.FindChosenAsync(Breach, cancellationToken)));
+
+    /// <summary>The background of the breached network, for a remote breach: its device may not open the network.</summary>
+    [HttpGet("background-image")]
+    public Task<IActionResult> GetBackgroundImage(CancellationToken cancellationToken) =>
+        backgroundImages.ServeAsync(this, Current.Network, cancellationToken);
 
     /// <summary>Chooses the datapad that takes the copies, by the code of WEBFORM-17, or changes it.</summary>
     [HttpPost("datapad")]
@@ -44,7 +51,9 @@ public sealed class BreachController(
         var result = await datapads.ChooseAsync(Breach, request.AccessCode, cancellationToken);
         await AccessCodeGuessing.RecordAsync(HttpContext, Current.Session.CharacterId, Current.Session.CharacterName,
             result.RetryAfter, cancellationToken);
-        return result.Value is { } datapad ? Ok(Resources.Breach(Current.Network, datapad)) : Refused(result.Outcome);
+        return result.Value is { } datapad
+            ? Ok(Resources.Breach(Current.Session, Current.Network, datapad))
+            : Refused(result.Outcome);
     }
 
     /// <summary><b>Copy to datapad</b>, for whatever is open in the breach.</summary>

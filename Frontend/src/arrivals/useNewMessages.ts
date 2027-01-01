@@ -25,7 +25,7 @@ export function useNewMessages(
 ): NewArrivals {
   const [attempt, setAttempt] = useState(0);
   const [top, setTop] = useState<InboxTop | null>(null);
-  const [baseline, reset] = useBaseline(top);
+  const [baseline, reset] = useBaseline('arrivals.messages', top);
   const latestBaseline = useRef(baseline);
   latestBaseline.current = baseline;
   const readAgain = () => setAttempt((count) => count + 1);

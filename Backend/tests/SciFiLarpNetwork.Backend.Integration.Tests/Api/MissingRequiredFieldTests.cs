@@ -28,6 +28,7 @@ public sealed class MissingRequiredFieldTests(AdministratorAuthenticationFactory
         "\"minimumPlantingLevel\":3",
         "\"plantingBonus\":2",
         "\"plantedStoryHours\":4",
+        "\"remoteDifficultyBonus\":2",
         "\"showLevelsToHackers\":false"
     ];
 

@@ -137,8 +137,9 @@ internal sealed class HackingChallengeService(
     private async Task<ChallengeOutcome> OpenAsync(IDocumentSession session, HackingChallengeDocument challenge, ChallengeActor actor,
         CancellationToken cancellationToken)
     {
+        var player = actor.In(challenge.Target);
         if (targets.FirstOrDefault(target => target.Kind == challenge.Target) is not { } target
-            || await target.FindAsync(session, actor, challenge.TargetId, cancellationToken) is not { } targetNow
+            || await target.FindAsync(session, player, challenge.TargetId, cancellationToken) is not { } targetNow
             || (!HackingChallengeRules.IsTracking(challenge.Target)
                 && HackingChallengeRules.Difficulty(targetNow.Level, challenge.Bonus) > challenge.Difficulty))
         {
@@ -150,8 +151,8 @@ internal sealed class HackingChallengeService(
             return refusal == ChallengeRefusal.NothingToTrack ? ChallengeOutcome.NothingLeft : ChallengeOutcome.TargetChanged;
         }
 
-        await target.OpenAsync(session, actor, challenge.TargetId, targetNow,
-            new WonChallenge(challenge.ChallengeId, challenge.Difficulty), cancellationToken);
+        await target.OpenAsync(session, player, challenge.TargetId, targetNow,
+            new WonChallenge(challenge.ChallengeId, challenge.Difficulty - challenge.RemoteBonus), cancellationToken);
         return ChallengeOutcome.Succeeded;
     }
 
@@ -172,8 +173,12 @@ internal sealed class HackingChallengeService(
     }
 
     private async Task<ChallengeAnswer> ReadAsync(ChallengeActor actor, Guid challengeId, CancellationToken cancellationToken) =>
-        await LoadAsync(actor, cancellationToken) is not { } challenge || !challenge.IsOpenTo(actor, challengeId)
+        await LoadAsync(actor, cancellationToken) is not { } challenge || challenge.ChallengeId != challengeId
             ? new ChallengeAnswer(ChallengeRefusal.ChallengeNotFound)
+        : !challenge.IsOpenTo(actor, challengeId)
+            ? new ChallengeAnswer(actor.LacksBreachFor(challenge.Target)
+                ? ChallengeRefusal.BreachEnded
+                : ChallengeRefusal.ChallengeNotFound)
         : challenge.Outcome == ChallengeOutcome.TargetChanged ? new ChallengeAnswer(ChallengeRefusal.TargetChanged)
         : challenge.Outcome == ChallengeOutcome.NothingLeft ? new ChallengeAnswer(ChallengeRefusal.NothingToTrack)
         : new ChallengeAnswer(null, challenge.ForPlayer(timeProvider.GetUtcNow()));

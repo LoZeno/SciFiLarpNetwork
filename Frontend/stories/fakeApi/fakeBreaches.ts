@@ -1,4 +1,5 @@
 import {
+  backgroundImageRelation,
   breachNewsRelation,
   breachFilesRelation,
   breachNodesRelation,
@@ -27,6 +28,9 @@ import {
   sirenResponse,
 } from './sirenResources';
 
+export const remoteNetworksPath = `${devicePath}/computer/remote-networks`;
+export const remoteBreachPath = `${devicePath}/remote-breach`;
+
 const nodesPath = `${breachPath}/nodes`;
 const nodePageSize = 20;
 
@@ -46,6 +50,16 @@ export interface FakeBreachNode extends FakeBreachTree {
   readonly cooldownSeconds?: number;
 }
 
+/** A network that the signed-in one bridges to (SPEC-50). */
+export interface FakeRemoteNetwork {
+  readonly networkId: string;
+  readonly name: string;
+  readonly theme?: string;
+  readonly level?: number;
+  /** The address of its uploaded background image; absent when it uses the image of its theme. */
+  readonly backgroundImageHref?: string;
+}
+
 export interface FakeBreachesOptions {
   /** What every network needs to open; at 0 it opens with no challenge. */
   readonly level?: number;
@@ -53,6 +67,10 @@ export interface FakeBreachesOptions {
   readonly showsLevels?: boolean;
   /** The session this device already has, such as after a browser reload. */
   readonly session?: { readonly networkId: string; readonly isBreached?: boolean };
+  /** The networks that a signed-in character reaches through a bridge, by name. */
+  readonly remoteNetworks?: readonly FakeRemoteNetwork[];
+  /** The one of them that is breached before the page is loaded. */
+  readonly remoteSession?: string;
   /** The datapads that take copies, by the code that chooses them, or the refusal of that code. */
   readonly datapads?: Readonly<Record<string, string>>;
   /** The datapad chosen before the page was loaded. */
@@ -74,6 +92,8 @@ interface CopyBody {
 interface Session {
   readonly sessionId: string;
   readonly networkId: string;
+  /** The breached network, when a bridge leads to it. */
+  readonly remote: FakeRemoteNetwork | null;
   isBreached: boolean;
   datapadName: string | null;
 }
@@ -82,6 +102,7 @@ interface Session {
 export class FakeBreaches {
   readonly news: FakeBreachNews;
   private session: Session | null = null;
+  private readonly bridgesRemoved = new Set<string>();
   private sessionCount = 0;
   private contacts = 0;
   private readonly interruptions = new Map<string, Interruption[]>();
@@ -136,6 +157,9 @@ export class FakeBreaches {
       this.start(options.session.networkId, options.session.isBreached ?? false);
       this.session!.datapadName = options.datapadName ?? null;
     }
+    if (options.remoteSession !== undefined) {
+      this.breach(options.remoteSession);
+    }
   }
 
   /** Interrupts the next request with this method and address after the device's, such as `POST /breach/datapad`. */
@@ -145,7 +169,12 @@ export class FakeBreaches {
   }
 
   handles(path: string): boolean {
-    return path === hackingSessionPath || path.startsWith(breachPath) || accessPattern.test(path);
+    return (
+      [hackingSessionPath, remoteNetworksPath, remoteBreachPath].includes(path) ||
+      path === breachPath ||
+      path.startsWith(`${breachPath}/`) ||
+      accessPattern.test(path)
+    );
   }
 
   get isOpen(): boolean {
@@ -159,8 +188,11 @@ export class FakeBreaches {
 
   /** A challenge on the network, or on something inside it, was won. */
   breach(targetId: string): void {
+    const remote = this.options.remoteNetworks?.find(({ networkId }) => networkId === targetId);
     if (this.session?.networkId === targetId) {
       this.session.isBreached = true;
+    } else if (remote !== undefined) {
+      this.start(targetId, true, remote);
     }
     if (this.findNode(targetId) !== undefined) {
       this.openNodes.add(targetId);
@@ -180,12 +212,18 @@ export class FakeBreaches {
     this.session = null;
   }
 
+  /** The last bridge to the network is gone. */
+  removeBridge(networkId: string): void {
+    this.bridgesRemoved.add(networkId);
+  }
+
   /** Lets another hacker in on this device, as another tab does. */
-  start(networkId: string, isBreached = false): void {
+  start(networkId: string, isBreached = false, remote: FakeRemoteNetwork | null = null): void {
     this.sessionCount += 1;
     this.session = {
       sessionId: `hacking-session-${this.sessionCount}`,
       networkId,
+      remote,
       isBreached: isBreached || this.level === 0,
       datapadName: null,
     };
@@ -222,6 +260,15 @@ export class FakeBreaches {
     if (request === 'DELETE /hacking-session') {
       this.end();
       return new Response(null, { status: 204 });
+    }
+    if (request === 'DELETE /remote-breach') {
+      if (this.session?.remote != null) {
+        this.end();
+      }
+      return new Response(null, { status: 204 });
+    }
+    if (request === 'GET /computer/remote-networks') {
+      return sirenResponse(this.remoteNetworksEntity());
     }
     const { session } = this;
     if (session === null) {
@@ -420,7 +467,27 @@ export class FakeBreaches {
     return this.options.level ?? 1;
   }
 
-  private sessionEntity({ sessionId, networkId, isBreached }: Session) {
+  private remoteNetworksEntity() {
+    const open = this.session?.remote;
+    return {
+      class: ['remote-networks', 'collection'],
+      properties: open == null ? {} : { openNetworkId: open.networkId, openNetworkName: open.name },
+      entities: (this.options.remoteNetworks ?? [])
+        .filter(({ networkId }) => !this.bridgesRemoved.has(networkId))
+        .map(({ networkId, name, level = 1 }) => ({
+          class: ['remote-network'],
+          rel: ['item'],
+          properties: {
+            networkId,
+            name,
+            ...(this.options.showsLevels === true ? { protectionLevel: level } : {}),
+          },
+        })),
+      links: [{ rel: ['self'], href: remoteNetworksPath }],
+    };
+  }
+
+  private sessionEntity({ sessionId, networkId, remote, isBreached }: Session) {
     return {
       class: ['hacking-session'],
       properties: {
@@ -428,16 +495,38 @@ export class FakeBreaches {
         networkId,
         networkCode: networkId,
         isBreached,
+        isRemote: remote !== null,
         expiresAtUtc: '2027-05-02T04:00:00Z',
         ...(this.options.showsLevels === true ? { protectionLevel: this.level } : {}),
       },
+      ...(remote === null
+        ? {}
+        : {
+            entities: [
+              {
+                class: ['device-network'],
+                rel: ['urn:scifilarnetwork:rels:network'],
+                properties: {
+                  networkId,
+                  code: networkId,
+                  name: remote.name,
+                  theme: remote.theme ?? 'red',
+                },
+                ...(remote.backgroundImageHref === undefined
+                  ? {}
+                  : {
+                      links: [{ rel: [backgroundImageRelation], href: remote.backgroundImageHref }],
+                    }),
+              },
+            ],
+          }),
       links: [
         { rel: ['self'], href: hackingSessionPath },
         { rel: [deviceRelation], href: devicePath },
         { rel: [hackingChallengesRelation], href: hackingChallengesPath },
         ...(isBreached ? [{ rel: [breachRelation], href: breachPath }] : []),
       ],
-      actions: [leaveAction],
+      actions: [leaveActionOf(remote)],
     };
   }
 }
@@ -446,15 +535,17 @@ function nodeHref({ nodeId }: FakeBreachNode): string {
   return `${nodesPath}/${encodeURIComponent(nodeId)}`;
 }
 
-const leaveAction = {
-  name: 'leave',
-  href: hackingSessionPath,
-  method: 'DELETE',
-  type: 'application/json',
-  title: 'Leave',
-};
+function leaveActionOf(remote: FakeRemoteNetwork | null) {
+  return {
+    name: 'leave',
+    href: remote === null ? hackingSessionPath : remoteBreachPath,
+    method: 'DELETE',
+    type: 'application/json',
+    title: 'Leave',
+  };
+}
 
-function breachEntity({ networkId, datapadName }: Session) {
+function breachEntity({ networkId, remote, datapadName }: Session) {
   return {
     class: ['breach'],
     properties: {
@@ -477,7 +568,7 @@ function breachEntity({ networkId, datapadName }: Session) {
         title: 'Choose datapad',
         fields: [{ name: 'accessCode', type: 'text' }],
       },
-      leaveAction,
+      leaveActionOf(remote),
     ],
   };
 }

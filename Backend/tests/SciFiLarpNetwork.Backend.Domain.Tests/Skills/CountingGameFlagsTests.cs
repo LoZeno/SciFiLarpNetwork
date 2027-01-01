@@ -4,24 +4,25 @@ namespace SciFiLarpNetwork.Backend.Tests.Domain.Skills;
 
 public sealed class CountingGameFlagsTests
 {
-    public static TheoryData<GameFlag, GameFlag> ImprovementsWithTheirAccess => new()
+    public static TheoryData<GameFlag, GameFlag> FlagsWithTheirAccess => new()
     {
         { GameFlag.ImprovesHacking, GameFlag.AccessHacking },
         { GameFlag.ImprovesCybersecurity, GameFlag.AccessCybersecurity },
         { GameFlag.ImprovesMedicalChemistry, GameFlag.AccessMedicalChemistryLab },
         { GameFlag.ImprovesBiochemistry, GameFlag.AccessBiochemistryLab },
-        { GameFlag.ImprovesItemCreation, GameFlag.AccessTechnicalWorkbench }
+        { GameFlag.ImprovesItemCreation, GameFlag.AccessTechnicalWorkbench },
+        { GameFlag.GivesRemoteHacking, GameFlag.AccessHacking }
     };
 
     [Theory]
-    [MemberData(nameof(ImprovementsWithTheirAccess))]
-    public void ImprovementCountsWithItsOwnedAccessFlag(GameFlag improvement, GameFlag access) =>
-        Assert.Contains(improvement, CountingGameFlags.Of([improvement, access], Waived()));
+    [MemberData(nameof(FlagsWithTheirAccess))]
+    public void FlagCountsWithItsOwnedAccessFlag(GameFlag flag, GameFlag access) =>
+        Assert.Contains(flag, CountingGameFlags.Of([flag, access], Waived()));
 
     [Theory]
-    [MemberData(nameof(ImprovementsWithTheirAccess))]
-    public void ImprovementCountsWithItsWaivedAccessFlag(GameFlag improvement, GameFlag access) =>
-        Assert.Contains(improvement, CountingGameFlags.Of([improvement], Waived(access)));
+    [MemberData(nameof(FlagsWithTheirAccess))]
+    public void FlagCountsWithItsWaivedAccessFlag(GameFlag flag, GameFlag access) =>
+        Assert.Contains(flag, CountingGameFlags.Of([flag], Waived(access)));
 
     [Fact]
     public void ImprovementDoesNotCountAlone() =>

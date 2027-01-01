@@ -3,7 +3,10 @@ namespace SciFiLarpNetwork.Backend.Domain.Breaches;
 /// <summary>Why a hacking session ended, and with it the breach made in it.</summary>
 public enum HackingSessionEndReason
 {
-    /// <summary>The hacker pressed <b>Leave</b>, or a sign-in screen was opened on the device.</summary>
+    /// <summary>
+    /// The hacker pressed <b>Leave</b>, or a sign-in screen was opened on the device. A remote breach also ends as this when
+    /// the hacker signs out or opens another network.
+    /// </summary>
     Left,
 
     /// <summary>Somebody signed in, or opened a new hacking access, on the device.</summary>

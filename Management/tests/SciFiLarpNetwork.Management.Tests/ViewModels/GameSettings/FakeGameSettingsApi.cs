@@ -68,6 +68,7 @@ internal sealed class FakeGameSettingsApi : IManagementApiClient
             ["minimumPlantingLevel"] = 3,
             ["plantingBonus"] = 2,
             ["plantedStoryHours"] = 4,
+            ["remoteDifficultyBonus"] = 2,
             ["showLevelsToHackers"] = false
         },
         new JsonObject
@@ -87,7 +88,8 @@ internal sealed class FakeGameSettingsApi : IManagementApiClient
             ["alertChancePerLevel"] = Limits(0, 100),
             ["minimumPlantingLevel"] = Limits(1, 20),
             ["plantingBonus"] = Limits(0, 10),
-            ["plantedStoryHours"] = Limits(1, 72)
+            ["plantedStoryHours"] = Limits(1, 72),
+            ["remoteDifficultyBonus"] = Limits(0, 10)
         });
 
     /// <summary>Holds back the answer to every preview asked for while it is set.</summary>

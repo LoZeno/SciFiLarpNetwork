@@ -14,6 +14,9 @@ export interface DeviceNetwork {
   readonly backgroundImageUrl?: string;
 }
 
+/** How a network looks on screen, also one that this device may not open itself (SPEC-50). */
+export type NetworkLook = Omit<DeviceNetwork, 'href'>;
+
 export const networkSelectionPath = '/networks';
 /** The device check refuses the network: it was disabled or taken off this device. */
 export const networkNotAllowedCode = 'errors.deviceNetworkNotAllowed';
@@ -26,6 +29,11 @@ export function createCredentialsPath(code: string): string {
   return `${networkSelectionPath}/${encodeURIComponent(code)}/create-credentials`;
 }
 
+/** The network that a character signed in to `code` breached through a bridge (SPEC-50). */
+export function remoteHackingPath(code: string): string {
+  return `${networkSelectionPath}/${encodeURIComponent(code)}/remote-hacking`;
+}
+
 export function hackingAccessPath(code: string): string {
   return `${networkSelectionPath}/${encodeURIComponent(code)}/hacking-access`;
 }
@@ -35,13 +43,12 @@ function stringProperty(entity: SirenEntity, name: string): string | null {
   return typeof value === 'string' ? value : null;
 }
 
-function readNetwork(entity: SirenEntity): DeviceNetwork | null {
+export function readNetworkLook(entity: SirenEntity): NetworkLook | null {
   const networkId = stringProperty(entity, 'networkId');
   const code = stringProperty(entity, 'code');
   const name = stringProperty(entity, 'name');
   const theme = stringProperty(entity, 'theme');
-  const href = entity.href;
-  if (networkId === null || code === null || name === null || theme === null || !href) {
+  if (networkId === null || code === null || name === null || theme === null) {
     return null;
   }
 
@@ -53,9 +60,13 @@ function readNetwork(entity: SirenEntity): DeviceNetwork | null {
     code,
     name,
     theme,
-    href,
     ...(backgroundImageUrl === null ? {} : { backgroundImageUrl }),
   };
+}
+
+function readNetwork(entity: SirenEntity): DeviceNetwork | null {
+  const look = readNetworkLook(entity);
+  return look === null || !entity.href ? null : { ...look, href: entity.href };
 }
 
 /**

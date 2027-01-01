@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 HOME = "/networks/core-planets/home"
 TYPED_KEYS = "accessgranted"
+REMOTE_NETWORK = "Frontier Relay"
 
 
 @dataclass(frozen=True)
@@ -254,6 +255,20 @@ def computer_hacking(stage):
     stage.pause(4)
 
 
+def computer_remote_hacking(stage):
+    stage.pause(0.8)
+    stage.scroll_to("computer.remoteHacking")
+    stage.pause(0.6)
+    name = stage.text("computer.hackNetwork").replace("{0}", REMOTE_NETWORK)
+    stage.click(stage.page.get_by_role("button", name=name, exact=True))
+    win_hacking_challenge(stage)
+    stage.see(stage.heading("breach.nodes"))
+    stage.pause(2)
+    stage.click(stage.button("breach.leave"))
+    stage.see(stage.heading("computer.remoteHacking"))
+    stage.pause(1.5)
+
+
 def be_hacked(stage):
     """A hacker reads a file on another device, and stays inside until the character gets the alert."""
     stage.open("/networks/free-traders/home")
@@ -493,6 +508,7 @@ SCENES = {
     "web-computer": Scene(computer, page_of("computer"), "Vex Tarn", prepare=ask_for_encryption),
     "web-computer-datapad-encryption": Scene(computer_datapad_encryption, page_of("computer"), "Jade Moro"),
     "web-computer-hacking": Scene(computer_hacking, page_of("computer"), "Odo Rell"),
+    "web-computer-remote-hacking": Scene(computer_remote_hacking, page_of("computer"), "Cass Orlan"),
     # A network that the hacker does not have, and that no other scene breaks into.
     "web-computer-breach-alerts": Scene(
         computer_breach_alerts, "/networks/free-traders/home", "Tomas Ferro", prepare=be_hacked, network=1

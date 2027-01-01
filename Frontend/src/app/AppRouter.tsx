@@ -3,6 +3,7 @@ import { matchPath, Navigate, Route, Routes, type Location } from 'react-router-
 import { AboutPage } from '../about/AboutPage';
 import { aboutPath } from '../about/serverAbout';
 import { HackingAccessPage } from '../breaches/HackingAccessPage';
+import { RemoteHackingPage } from '../breaches/RemoteHackingPage';
 import { ContactsPage } from '../contacts/ContactsPage';
 import { DatapadsPage } from '../datapads/DatapadsPage';
 import { MailboxPage } from '../mailbox/MailboxPage';
@@ -63,6 +64,7 @@ const signedInPages = [
   },
   { path: `${networkSelectionPath}/:code/${myProductsPath}`, element: <MyProductsPage /> },
   { path: `${networkSelectionPath}/:code/computer`, element: <ComputerPage /> },
+  { path: `${networkSelectionPath}/:code/remote-hacking`, element: <RemoteHackingPage /> },
   { path: aboutPath, element: <AboutPage /> },
 ];
 

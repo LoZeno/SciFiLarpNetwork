@@ -12,7 +12,7 @@ import {
 } from './FakeApiScenario';
 import { noteAnswer, prepareArrivals } from './fakeArrivals';
 import { breachAlertsPath, FakeBreachAlerts } from './fakeBreachAlerts';
-import { FakeBreaches } from './fakeBreaches';
+import { FakeBreaches, remoteBreachPath, remoteNetworksPath } from './fakeBreaches';
 import { characterProductsPath, FakeCharacterProducts } from './fakeCharacterProducts';
 import {
   biochemistryLabFeature,
@@ -431,6 +431,8 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
     ),
     http.post(`*${networksPath}/:code/hacking-access`, ({ request }) => answerBreaches(request)),
     http.all(`*${hackingSessionPath}`, ({ request }) => answerBreaches(request)),
+    http.all(`*${remoteNetworksPath}`, ({ request }) => answerBreaches(request)),
+    http.all(`*${remoteBreachPath}`, ({ request }) => answerBreaches(request)),
     http.all(`*${breachPath}`, ({ request }) => answerBreaches(request)),
     http.all(`*${breachPath}/*`, ({ request }) => answerBreaches(request)),
     http.all(`*${breachAlertsPath}`, ({ request }) => answerBreachAlerts(request)),

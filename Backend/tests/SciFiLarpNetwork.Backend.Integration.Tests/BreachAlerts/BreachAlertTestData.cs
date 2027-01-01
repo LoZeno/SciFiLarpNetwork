@@ -177,24 +177,16 @@ internal sealed class BreachAlertTestData(AdministratorAuthenticationFactory fac
         return await AlertOfAsync(defender);
     }
 
-    /// <summary>Ends the hacker's breach and starts one through a bridge, as SPEC-50 will.</summary>
+    /// <summary>The hacker signs in to another network, and breaches this one again through a bridge (SPEC-50), which ends the
+    /// first breach.</summary>
     public async Task GoRemoteAsync()
     {
-        await using var session = Store.LightweightSession();
-        var streamId = BreachRules.StreamId(Hacker.Summary.CharacterId, Network.NetworkId);
-        var started = (await session.Events.FetchStreamAsync(streamId, token: Token))
-            .Select(stored => stored.Data).OfType<BreachStarted>().Last();
-        var now = factory.Clock.GetUtcNow();
-        session.Events.Append(streamId,
-            new BreachEnded(started.BreachId, started.CharacterId, started.NetworkId, started.NetworkName, started.DeviceId,
-                HackingSessionEndReason.BreachedAgain, started.OccurredAtUtc, now),
-            started with
-            {
-                BreachId = Guid.NewGuid(),
-                OccurredAtUtc = now,
-                Watch = started.Watch! with { IsRemote = true }
-            });
-        await session.SaveChangesAsync(Token);
+        var remote = new RemoteHackingTestData(factory, Breaches);
+        await GiveSkillsAsync(Hacker.Summary, GameFlag.AccessHacking, GameFlag.GivesRemoteHacking);
+        await remote.BridgeAsync(Network);
+        Hacker = await Breaches.Characters.SignedInOnAsync(Hacker, Breaches.Characters.NetworkId);
+        await remote.OpenAtOnceAsync(Hacker, Network);
+        Files.Follow(Hacker);
     }
 
     public async Task<BreachDocument> BreachAsync()

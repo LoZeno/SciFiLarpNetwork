@@ -190,7 +190,7 @@ public sealed class BreachNodesApiTests(AdministratorAuthenticationFactory facto
         var node = InboxOf(await TargetAsync("raven", level: 1));
         var signedIn = await _data.Breaches.Challenges.HackerAsync("Vex");
 
-        Assert.Equal(Missing, await StartRefusalAsync(signedIn, node, "inbox"));
+        Assert.Equal(Closed, await StartRefusalAsync(signedIn, node, "inbox"));
     }
 
     public static TheoryData<NodeLoss> Losses => [.. Enum.GetValues<NodeLoss>()];

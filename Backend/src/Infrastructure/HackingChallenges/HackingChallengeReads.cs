@@ -13,7 +13,8 @@ internal static class HackingChallengeReads
         public bool IsRunning => challenge.Outcome == ChallengeOutcome.Running;
 
         public bool IsOpenTo(ChallengeActor actor, Guid challengeId) =>
-            challenge.ChallengeId == challengeId && challenge.CharacterSessionId == actor.CharacterSessionId;
+            challenge.ChallengeId == challengeId
+            && challenge.CharacterSessionId == actor.In(challenge.Target).CharacterSessionId;
 
         public TimeSpan? CooldownLeft(HackingTarget target, Guid targetId, DateTimeOffset now) =>
             challenge.Cooldowns

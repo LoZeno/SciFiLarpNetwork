@@ -23,6 +23,7 @@ public sealed record HackingPreviewRequest(
     [property: JsonRequired] int MinimumPlantingLevel,
     [property: JsonRequired] int PlantingBonus,
     [property: JsonRequired] int PlantedStoryHours,
+    [property: JsonRequired] int RemoteDifficultyBonus,
     [property: JsonRequired] bool ShowLevelsToHackers)
 {
     public HackingSettings ToValues() =>
@@ -30,5 +31,5 @@ public sealed record HackingPreviewRequest(
             DurationBaseSeconds, DurationSecondsPerLevel, CooldownSecondsPerDifficulty, EncryptionSecondsPerLevel,
             EncryptionGroupPercent, LimitsEncryptionTime, LongestEncryptionMinutes, EncryptionMinimumItems,
             AlertIntervalMinutes, AlertChancePerLevel, MinimumPlantingLevel, PlantingBonus, PlantedStoryHours,
-            ShowLevelsToHackers);
+            RemoteDifficultyBonus, ShowLevelsToHackers);
 }

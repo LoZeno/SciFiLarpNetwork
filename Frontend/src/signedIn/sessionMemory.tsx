@@ -48,9 +48,32 @@ const SessionMemoryContext = createContext<Memory | null>(null);
  * each session and drops it with everything in it whenever that session ends or the frame stops showing it, so the
  * next player on a shared device never sees it.
  */
-export function SessionMemory({ children }: { readonly children: ReactNode }) {
-  const [memory] = useState(() => new Memory());
-  return <SessionMemoryContext value={memory}>{children}</SessionMemoryContext>;
+export function SessionMemory({
+  memory,
+  children,
+}: {
+  /** One from `useMemoryOf`, when more than one place of the frame shows the session. */
+  readonly memory?: KeptMemory;
+  readonly children: ReactNode;
+}) {
+  const [own] = useState(() => new Memory());
+  return <SessionMemoryContext value={memory ?? own}>{children}</SessionMemoryContext>;
+}
+
+export type KeptMemory = Memory;
+
+/**
+ * The memory of the session, for a frame that shows the same session in more than one place. It is dropped as soon as
+ * `sessionId` changes, or is `null` because the frame shows no session.
+ */
+export function useMemoryOf(sessionId: string | null): KeptMemory {
+  const [kept, setKept] = useState(() => ({ sessionId, memory: new Memory() }));
+  if (kept.sessionId === sessionId) {
+    return kept.memory;
+  }
+  const next = { sessionId, memory: new Memory() };
+  setKept(next);
+  return next.memory;
 }
 
 export type SetSessionState<T> = (update: T | ((current: T) => T)) => void;

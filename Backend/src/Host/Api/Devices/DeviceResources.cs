@@ -128,17 +128,23 @@ internal sealed class DeviceResources(IApplicationText text, string pathBase)
         new SirenField { Name = "password", Type = "password", Title = text.GetLocalizedText("networkSignIn.password") }
     ];
 
+    /// <summary>The look of a network that the device itself may not open (SPEC-50).</summary>
+    /// <param name="backgroundImagePath">Where the player who was let in to the network gets its image.</param>
+    public static SirenSubEntity RemoteNetwork(NetworkSummary network, string backgroundImagePath) =>
+        new()
+        {
+            Rel = [SirenRelations.Network],
+            Class = ["device-network"],
+            Properties = SirenJson.ToElement(Properties(network)),
+            Links = BackgroundImageLinks(network, backgroundImagePath)
+        };
+
     private SirenLink[]? BackgroundImageLinks(NetworkSummary network) =>
+        BackgroundImageLinks(network, $"{NetworkPath(network.NetworkId)}/background-image");
+
+    private static SirenLink[]? BackgroundImageLinks(NetworkSummary network, string path) =>
         network.BackgroundImage is { } image
-            ?
-            [
-                new SirenLink
-                {
-                    Rel = [SirenRelations.BackgroundImage],
-                    Href = $"{NetworkPath(network.NetworkId)}/background-image",
-                    Type = image.MediaType
-                }
-            ]
+            ? [new SirenLink { Rel = [SirenRelations.BackgroundImage], Href = path, Type = image.MediaType }]
             : null;
 
     /// <summary>

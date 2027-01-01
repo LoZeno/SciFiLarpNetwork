@@ -8,9 +8,9 @@ public static class GameFlagKinds
         /// Whether the flag raises a level instead of opening a feature. It counts only with its access flag, so a
         /// feature is never opened by it.
         /// </summary>
-        public bool IsImprovement => flag.AccessFlag is not null;
+        public bool IsImprovement => flag.AccessFlag is not null && flag != GameFlag.GivesRemoteHacking;
 
-        /// <summary>The access flag an improvement flag counts with; <see langword="null"/> for every other flag.</summary>
+        /// <summary>The access flag without which the flag has no effect; <see langword="null"/> when it needs none.</summary>
         public GameFlag? AccessFlag => flag switch
         {
             GameFlag.ImprovesHacking => GameFlag.AccessHacking,
@@ -18,6 +18,7 @@ public static class GameFlagKinds
             GameFlag.ImprovesMedicalChemistry => GameFlag.AccessMedicalChemistryLab,
             GameFlag.ImprovesBiochemistry => GameFlag.AccessBiochemistryLab,
             GameFlag.ImprovesItemCreation => GameFlag.AccessTechnicalWorkbench,
+            GameFlag.GivesRemoteHacking => GameFlag.AccessHacking,
             _ => null
         };
     }

@@ -107,7 +107,11 @@ internal sealed partial class CharacterSessionService(
             CharacterSessionEndReason.SignInAttempt => HackingSessionEndReason.DeviceTakenOver,
             CharacterSessionEndReason.NetworkClosed => HackingSessionEndReason.NetworkClosed,
             CharacterSessionEndReason.DeviceUnregistered => HackingSessionEndReason.DeviceUnregistered,
-            _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "This reason ends one session, not a device's.")
+            CharacterSessionEndReason.Expired => HackingSessionEndReason.Expired,
+            CharacterSessionEndReason.Refused => HackingSessionEndReason.Refused,
+            CharacterSessionEndReason.CardPrintedAgain => HackingSessionEndReason.CardPrintedAgain,
+            CharacterSessionEndReason.CredentialsChanged => HackingSessionEndReason.CredentialsChanged,
+            _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "A session never ends for this reason.")
         };
 
     public static CharacterSession ToSession(CharacterSessionDocument session, CharacterDocument character) =>
@@ -115,32 +119,42 @@ internal sealed partial class CharacterSessionService(
             session.ExpiresAtUtc);
 
     /// <summary>
+    /// Ends the session, and then its remote breach (SPEC-50). A breach that starts at the same moment makes one of the two
+    /// lose its race and run again, so none outlives its session.
+    /// </summary>
+    /// <remarks>
     /// The end is attributed to the request's actor when there is one, such as an administrator unregistering the
     /// device; otherwise, for the device itself and the server's session check, to the session's own character.
-    /// </summary>
+    /// </remarks>
     private async Task EndAsync(
         CharacterSessionDocument deviceSession,
         CharacterSessionEndReason reason,
         SignInRefusal? refusal,
         CancellationToken cancellationToken)
     {
-        await using var session = sessions.OpenSession(deviceSession.CharacterId.ToString("D"));
-        var stream = await session.Events.FetchForWriting<CharacterSessionDocument>(deviceSession.Id, cancellationToken);
-        if (stream.Aggregate is null)
+        var isEndedHere = await LostRaces.RetriedAsync(async () =>
         {
-            return;
-        }
+            await using var session = sessions.OpenSession(deviceSession.CharacterId.ToString("D"));
+            var stream = await session.Events.FetchForWriting<CharacterSessionDocument>(deviceSession.Id, cancellationToken);
+            if (stream.Aggregate is null)
+            {
+                return false;
+            }
 
-        stream.AppendOne(new CharacterSessionEnded(deviceSession.Id, reason, refusal, timeProvider.GetUtcNow()));
+            stream.AppendOne(new CharacterSessionEnded(deviceSession.Id, reason, refusal, timeProvider.GetUtcNow()));
+            await session.SaveChangesAsync(cancellationToken);
+            return true;
+        });
 
         // A concurrent end of the same session already achieved the same outcome, and logged it.
-        if (await session.TrySaveChangesAsync(cancellationToken) &&
+        if (isEndedHere &&
             reason is not (CharacterSessionEndReason.SignedOut or CharacterSessionEndReason.SignInAttempt))
         {
             LogEndedByServer(deviceSession.Id, deviceSession.CharacterId, deviceSession.DeviceId,
                 refusal is null ? reason.ToString() : $"{reason} ({refusal})");
         }
 
+        await hackingSessions.EndRemoteAsync(deviceSession.Id, HackingReason(reason), refusal, cancellationToken);
         await hackingChallenges.EndIfOverAsync(deviceSession.CharacterId, cancellationToken);
     }
 

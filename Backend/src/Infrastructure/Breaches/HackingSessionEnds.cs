@@ -56,6 +56,22 @@ internal sealed class HackingSessionEnds(
         }
     }
 
+    /// <summary>Ends the remote breach of the character session, when it has one.</summary>
+    public async Task EndRemoteAsync(Guid characterSessionId, HackingSessionEndReason reason, SignInRefusal? refusal,
+        CancellationToken cancellationToken)
+    {
+        HackingSessionDocument? remote;
+        await using (var query = sessions.QuerySession())
+        {
+            remote = await query.FindRemoteSessionAsync(characterSessionId, cancellationToken);
+        }
+
+        if (remote is not null)
+        {
+            await EndAsync(remote, reason, refusal, cancellationToken);
+        }
+    }
+
     /// <returns>The live sessions that are over by themselves.</returns>
     public async Task<IReadOnlyList<HackingSessionDocument>> FindOverAsync(CancellationToken cancellationToken)
     {

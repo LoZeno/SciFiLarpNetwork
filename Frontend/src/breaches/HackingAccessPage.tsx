@@ -44,6 +44,7 @@ export function HackingAccessPage({ places }: { readonly places?: BreachedPlaces
       <HackedNetwork
         network={network}
         firstSession={session}
+        exitPath={networkSignInPath(network.code)}
         {...(places === undefined ? {} : { places })}
         onClosed={() => setVisit({ state: 'closed', network })}
       />

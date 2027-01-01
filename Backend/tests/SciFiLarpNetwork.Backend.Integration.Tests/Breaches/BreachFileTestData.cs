@@ -31,16 +31,20 @@ internal sealed class BreachFileTestData(AdministratorAuthenticationFactory fact
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    public async Task StartAsync()
+    /// <param name="breach">Opens the network to the hacker; by default a hacking access of the network does.</param>
+    public async Task StartAsync(Func<NetworkSummary, Task<SignedInCharacter>>? breach = null)
     {
         Network = await Nodes.Breaches.NetworkAsync(level: 0);
-        Hacker = await Nodes.Breaches.BreachedAsync(Network);
+        Hacker = await (breach ?? (network => Nodes.Breaches.BreachedAsync(network)))(Network);
         var breached = factory.Clock.GetUtcNow();
         Owner = new StorageOwner((await Nodes.TargetAsync(Network.NetworkId, "raven")).CharacterId, Network.NetworkId);
 
         // The new character set the clock back to noon, which would shorten the hacker's time inside.
         factory.Clock.Advance(breached - factory.Clock.GetUtcNow());
     }
+
+    /// <summary>Goes on with another breach of the network by the hacker.</summary>
+    public void Follow(SignedInCharacter hacker) => Hacker = hacker;
 
     /// <summary>Gives a folder or file its own level, as an approved encryption does.</summary>
     public async Task EncryptAsync(Guid itemId, int level)

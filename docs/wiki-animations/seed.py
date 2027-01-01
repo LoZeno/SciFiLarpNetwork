@@ -86,6 +86,7 @@ class Seed:
         self.add_news()
         self.teach_flagging("Nia Sol")
         self.teach_hacking("Odo Rell", "Sable Rin", "Mako Dray", "Lio Venn", "Rook Ansel", "Zara Quill", "Ivo Strand")
+        self.teach_remote_hacking("Cass Orlan")
         self.teach_planting("Zara Quill", "Ivo Strand")
         cards = self.add_items() | self.add_substances() | self.add_datapads()
         cards["blood"] = [self.character("Tomas Ferro")["qrIdentifier"]]
@@ -147,6 +148,7 @@ class Seed:
         self.add_character("Rook Ansel", core_planets)
         self.add_character("Zara Quill", core_planets)
         self.add_character("Ivo Strand", core_planets)
+        self.add_character("Cass Orlan", core_planets)
         guests = ("Kira Nox", "Vex Tarn", "Jade Moro", "Tomas Ferro", "Odo Rell", "Sable Rin", "Mako Dray", "Lio Venn")
         for name in guests:
             self.add_character(name, core_planets, networkIds=[free_traders])
@@ -204,6 +206,13 @@ class Seed:
         self.skills.append(self.add_skill("Hacking", "accessHacking"))
         for name in names:
             self.buy_every_skill(self.characters[name])
+
+    def teach_remote_hacking(self, name):
+        """Only this character's Computer offers it. Every device has all the networks, so each one is a bridge."""
+        remote_hacking = self.add_skill("Remote Hacking", "givesRemoteHacking")
+        self.skills.append(remote_hacking)
+        self.buy_every_skill(self.characters[name])
+        self.skills.remove(remote_hacking)
 
     def teach_planting(self, *names):
         """Only these characters reach the minimum level, so that the news offers the others no planting."""

@@ -10,7 +10,7 @@ const leaveToFrame = () => false;
 /** The news that started or was edited since the page frame opened or `reset`, and is still unread. */
 export function useNewStories(client: ApiClient, feedHref: string | null): NewArrivals {
   const headlines = useNewsFeed(client, feedHref, leaveToFrame).last?.headlines ?? null;
-  const [baseline, reset] = useBaseline(headlines);
+  const [baseline, reset] = useBaseline('arrivals.news', headlines);
   return {
     count: baseline === null || headlines === null ? 0 : countNewStories(baseline, headlines),
     reset,

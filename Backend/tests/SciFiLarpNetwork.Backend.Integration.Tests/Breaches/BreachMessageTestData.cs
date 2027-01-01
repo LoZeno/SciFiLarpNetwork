@@ -41,10 +41,11 @@ internal sealed class BreachMessageTestData(AdministratorAuthenticationFactory f
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    public async Task StartAsync()
+    /// <param name="breach">Opens the network to the hacker; by default a hacking access of the network does.</param>
+    public async Task StartAsync(Func<NetworkSummary, Task<SignedInCharacter>>? breach = null)
     {
         Network = await Nodes.Breaches.NetworkAsync(level: 0);
-        Hacker = await Nodes.Breaches.BreachedAsync(Network);
+        Hacker = await (breach ?? (network => Nodes.Breaches.BreachedAsync(network)))(Network);
         Raven = await Nodes.TargetAsync(Network.NetworkId, "raven");
         Kael = await Nodes.TargetAsync(Network.NetworkId, "kael", name: "Kael Two");
     }

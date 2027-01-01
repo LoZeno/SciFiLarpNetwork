@@ -30,14 +30,14 @@ import {
   type SignInArrival,
   type SignInLocationState,
 } from '../networks/characterSession';
-import { networkSignInPath } from '../networks/deviceNetworks';
+import { networkSignInPath, remoteHackingPath } from '../networks/deviceNetworks';
 import { useLastNetwork } from '../networks/lastNetworks';
 import { LoadFailure, PlayerShell } from '../networks/PlayerShell';
 import { useCharacterSession } from '../networks/useCharacterSession';
 import { useDeviceNetworks } from '../networks/useDeviceNetworks';
 import { NewArrivalsNotice } from '../arrivals/NewArrivalsNotice';
 import { PageStage } from './PageStage';
-import { SessionMemory } from './sessionMemory';
+import { SessionMemory, useMemoryOf } from './sessionMemory';
 import { SignedInScreen } from './SignedInScreen';
 import { SignedInCharacterContext } from './signedInCharacter';
 import { withoutAsking } from './unsavedText';
@@ -127,7 +127,8 @@ function PlainAbout({ children }: { readonly children: ReactNode }) {
  * are no longer shown, even when signing out fails; only About opened afterwards still is, because it holds nothing of
  * the character. A
  * new session on the same network starts with fresh `children`, without what the previous character typed or kept in
- * the session's memory, such as an unsent message.
+ * the session's memory, such as an unsent message. A remote breach has the look of the breached network and its own bar, so
+ * its page brings its own screen, while the session and its memory stay (SPEC-50).
  */
 function SignedInNetwork({
   code,
@@ -158,6 +159,14 @@ function SignedInNetwork({
     pathname,
   );
   const { signOut, send } = useSignOut(code);
+  const memory = useMemoryOf(
+    network !== undefined &&
+      session.state === 'loaded' &&
+      signOut.state !== 'sending' &&
+      !(signOut.state === 'failed' && signOut.sessionId === session.character.sessionId)
+      ? session.character.sessionId
+      : null,
+  );
   const elsewhereCode = session.state === 'elsewhere' ? session.networkCode : null;
   const failedCode =
     networks.state === 'failed' ? networks.code : session.state === 'failed' ? session.code : null;
@@ -248,26 +257,39 @@ function SignedInNetwork({
     ...readCharacterFeatures(character.links, featureRoutes, code),
   ];
   const liveAddress = characterLink(character, liveUpdatesRelation);
+  const always = (
+    <>
+      {liveAddress !== null && <LiveConnection address={liveAddress} checkSession={checkSession} />}
+      <DraftUnloadWarning />
+    </>
+  );
+  if (pathname === remoteHackingPath(code)) {
+    return (
+      <SessionMemory key={character.sessionId} memory={memory}>
+        {always}
+        <CharacterProvider character={character}>{children}</CharacterProvider>
+      </SessionMemory>
+    );
+  }
+
   return (
     <SignedInScreen
       network={network}
       offersAbout={!isAbout}
       controls={{ areas, onSignOut: startSignOut }}
       notice={
-        <NewArrivalsNotice
-          key={character.sessionId}
-          alertsHref={characterLink(character, breachAlertsRelation)}
-          newsHref={characterLink(character, newsFeedRelation)}
-          mailboxHref={characterLink(character, mailboxRelation)}
-          checkSession={checkSession}
-        />
+        <SessionMemory key={character.sessionId} memory={memory}>
+          <NewArrivalsNotice
+            alertsHref={characterLink(character, breachAlertsRelation)}
+            newsHref={characterLink(character, newsFeedRelation)}
+            mailboxHref={characterLink(character, mailboxRelation)}
+            checkSession={checkSession}
+          />
+        </SessionMemory>
       }
     >
-      <SessionMemory key={character.sessionId}>
-        {liveAddress !== null && (
-          <LiveConnection address={liveAddress} checkSession={checkSession} />
-        )}
-        <DraftUnloadWarning />
+      <SessionMemory key={character.sessionId} memory={memory}>
+        {always}
         <PageStage address={pathname}>
           <CharacterProvider character={character}>{children}</CharacterProvider>
         </PageStage>

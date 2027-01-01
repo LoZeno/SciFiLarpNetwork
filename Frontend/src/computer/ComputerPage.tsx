@@ -21,6 +21,8 @@ import { BreachAlertsSection } from './BreachAlertsSection';
 import { loadComputerScreen, type ComputerScreen } from './computer';
 import { DatapadEncryptionSection } from './DatapadEncryptionSection';
 import { DatapadHackingSection } from './DatapadHackingSection';
+import { RemoteBreachEnded } from './RemoteBreachEnded';
+import { RemoteHackingSection } from './RemoteHackingSection';
 import { EncryptionHelpPanel } from './EncryptionHelpPanel';
 
 const words = {
@@ -36,6 +38,7 @@ const nothingLoaded: ComputerScreen = {
   openDatapadToEncrypt: null,
   openDatapad: null,
   maximumDatapadCodeLength: undefined,
+  remoteNetworksHref: null,
 };
 
 /** Where characters skilled with computers work (WEBFORM-22), while the session offers it to the character. */
@@ -102,10 +105,12 @@ function Computer({
     openDatapad,
     requestCodeLength,
     maximumDatapadCodeLength,
+    remoteNetworksHref,
   } = load.state === 'loaded' ? load.value : nothingLoaded;
   return (
     <>
       <TitledPanel title={t('computer.title')} className="network-panel">
+        <RemoteBreachEnded />
         {load.state === 'loading' && <LoadingLine />}
         {load.state === 'failed' && (
           <LoadFailure code={load.code} onRetry={() => setAttempt((count) => count + 1)} />
@@ -149,6 +154,14 @@ function Computer({
             changes={changes}
             isLostAccess={isLostAccess}
             onChanged={onChanged}
+          />
+        )}
+        {remoteNetworksHref !== null && challengesHref !== null && (
+          <RemoteHackingSection
+            networksHref={remoteNetworksHref}
+            challengesHref={challengesHref}
+            networkCode={networkCode}
+            isLostAccess={isLostAccess}
           />
         )}
       </TitledPanel>
