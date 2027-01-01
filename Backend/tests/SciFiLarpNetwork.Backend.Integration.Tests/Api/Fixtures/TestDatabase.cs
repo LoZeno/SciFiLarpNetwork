@@ -1,3 +1,7 @@
+using Marten;
+using Marten.Events.Daemon.Coordination;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Api.Fixtures;
@@ -7,12 +11,27 @@ namespace SciFiLarpNetwork.Backend.Tests.Integration.Api.Fixtures;
 /// without sharing data or projection daemons. A database is named after the base test database and a number, is
 /// created when missing, and is kept for the next run, which empties it before its host starts.
 /// </summary>
+/// <remarks>
+/// With <c>SCIFILARP_TESTS_TWO_USERS</c> set to <c>true</c>, every host runs as in production: in <c>Manual</c> mode, as the
+/// runtime user, on a schema the maintenance user applied. Without it, the superuser does everything.
+/// </remarks>
 public sealed class TestDatabase
 {
     private static readonly SemaphoreSlim Creating = new(1, 1);
     private static int lastNumber;
 
-    private TestDatabase(string connectionString) => ConnectionString = connectionString;
+    private static readonly bool HasTwoUsers = Environment.GetEnvironmentVariable("SCIFILARP_TESTS_TWO_USERS") == "true";
+
+    private readonly string administratorConnection;
+    private ServiceProvider? maintenance;
+
+    private TestDatabase(string connectionString)
+    {
+        administratorConnection = HasTwoUsers
+            ? new NpgsqlConnectionStringBuilder(connectionString) { Pooling = false }.ConnectionString
+            : connectionString;
+        ConnectionString = HasTwoUsers ? DatabaseUsers.ConnectAs(DatabaseUsers.Runtime, connectionString) : connectionString;
+    }
 
     /// <summary>The base test database, from <c>ConnectionStrings__EventStore</c>; it must already exist.</summary>
     /// <remarks>The default is an address and not <c>localhost</c>, for which Windows first tries IPv6: with PostgreSQL in
@@ -32,7 +51,18 @@ public sealed class TestDatabase
         return new TestDatabase(builder.ConnectionString);
     }
 
-    private const int ConnectionBudget = 90;
+    /// <summary>Points a host at this database, as its environment would.</summary>
+    public void Configure(IWebHostBuilder builder)
+    {
+        builder.UseSetting("ConnectionStrings:EventStore", ConnectionString);
+        if (HasTwoUsers)
+        {
+            builder.UseSetting("EventStore:SchemaChanges", "Manual");
+        }
+    }
+
+    /// <summary>With two users, the rest is for the superuser and the maintenance user, who connect beside the hosts.</summary>
+    private static readonly int ConnectionBudget = HasTwoUsers ? 60 : 90;
 
     /// <summary>
     /// Hosts that can run beside one host per collection: <c>ApiApplicationFactory</c> and a host a test builds with
@@ -46,8 +76,8 @@ public sealed class TestDatabase
 
     /// <summary>
     /// Shares <see cref="ConnectionBudget"/>, under PostgreSQL's default limit of 100, among every host that can run at
-    /// once, whatever the core count: 6 each on up to 24 logical processors, fewer above, never below 3 (enough for a
-    /// host, as measured). Below 3, at more than 54 logical processors, lower <c>maxParallelThreads</c>.
+    /// once, whatever the core count: with one user 6 each on up to 20 logical processors, fewer above, never below 3
+    /// (enough for a host, as measured). Below 3, at more than 54 logical processors, lower <c>maxParallelThreads</c>.
     /// </summary>
     private static readonly int MaxConnections = Math.Clamp(ConnectionBudget / (ParallelCollections + ExtraHosts), 3, 6);
 
@@ -57,9 +87,58 @@ public sealed class TestDatabase
     /// the fixture empties the same tables, and PostgreSQL then stops one of the two (40P01). One database is handled at a
     /// time, because PostgreSQL refuses to copy its template database for two at once.
     /// </remarks>
-    public async Task CreateOrEmptyAsync()
+    /// <param name="configureServices">What the host adds to its services, when that can add to the schema.</param>
+    public async Task CreateOrEmptyAsync(Action<IServiceCollection>? configureServices = null)
     {
-        var name = new NpgsqlConnectionStringBuilder(ConnectionString).Database!;
+        if (!await CreateAsync(new NpgsqlConnectionStringBuilder(administratorConnection).Database!))
+        {
+            await EmptyAsync();
+        }
+
+        if (HasTwoUsers)
+        {
+            await DatabaseUsers.GiveRightsAsync(administratorConnection);
+            maintenance = TwoUserDatabase.Services(
+                new NpgsqlConnectionStringBuilder(DatabaseUsers.ConnectAs(DatabaseUsers.Maintenance, administratorConnection))
+                {
+                    Pooling = false
+                }.ConnectionString, configureServices);
+            await maintenance.GetRequiredService<IDocumentStore>().Storage.ApplyAllConfiguredChangesToDatabaseAsync();
+        }
+    }
+
+    /// <summary>Deletes all data while the host runs. The runtime user may not truncate a table, so the maintenance user does.</summary>
+    public async Task ResetAsync(IServiceProvider services)
+    {
+        if (maintenance is null)
+        {
+            await services.ResetAllMartenDataAsync();
+            return;
+        }
+
+        var projections = services.GetRequiredService<IProjectionCoordinator>();
+        await projections.PauseAsync();
+        await maintenance.GetRequiredService<IDocumentStore>().Advanced.ResetAllData();
+        await projections.ResumeAsync();
+    }
+
+    /// <summary>Rebuilds a projection while the host runs, as the user that may: rebuilding truncates its tables.</summary>
+    public async Task RebuildAsync<TProjection>(IServiceProvider services, CancellationToken cancellationToken)
+    {
+        if (maintenance is null)
+        {
+            await services.GetRequiredService<IProjectionCoordinator>().DaemonForMainDatabase()
+                .RebuildProjectionAsync<TProjection>(cancellationToken);
+            return;
+        }
+
+        using var daemon = await maintenance.GetRequiredService<IDocumentStore>().BuildProjectionDaemonAsync();
+        await daemon.RebuildProjectionAsync<TProjection>(cancellationToken);
+    }
+
+    /// <returns>Whether the database did not exist yet.</returns>
+    public static async Task<bool> CreateAsync(string name)
+    {
         await Creating.WaitAsync();
         try
         {
@@ -69,15 +148,14 @@ public sealed class TestDatabase
             {
                 Parameters = { new NpgsqlParameter { Value = name } }
             };
-            if (await exists.ExecuteScalarAsync() is null)
+            if (await exists.ExecuteScalarAsync() is not null)
             {
-                await using var create = new NpgsqlCommand($"CREATE DATABASE \"{name}\"", connection); // NOSONAR S2077: the name is built from the configured test database and a number
-                await create.ExecuteNonQueryAsync();
+                return false;
             }
-            else
-            {
-                await EmptyAsync();
-            }
+
+            await using var create = new NpgsqlCommand($"CREATE DATABASE \"{name}\"", connection); // NOSONAR S2077: the tests build the name
+            await create.ExecuteNonQueryAsync();
+            return true;
         }
         finally
         {
@@ -87,7 +165,7 @@ public sealed class TestDatabase
 
     private async Task EmptyAsync()
     {
-        await using var connection = new NpgsqlConnection(ConnectionString);
+        await using var connection = new NpgsqlConnection(administratorConnection);
         await connection.OpenAsync();
         await using var empty = new NpgsqlCommand(
             """

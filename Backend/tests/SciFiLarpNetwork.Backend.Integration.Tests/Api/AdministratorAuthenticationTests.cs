@@ -682,7 +682,7 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
     public async ValueTask InitializeAsync()
     {
         await database.CreateOrEmptyAsync();
-        await Services.ResetAllMartenDataAsync();
+        await database.ResetAsync(Services);
     }
 
     // Every host that takes a TestDatabase empties it in InitializeAsync, so nothing is cleaned here. Cleaning here
@@ -725,7 +725,7 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("PathBase", "/local");
-        builder.UseSetting("ConnectionStrings:EventStore", database.ConnectionString);
+        database.Configure(builder);
         builder.UseSetting("Media:RootPath", MediaRootPath);
         // A test may sign in and register devices more often than the production limits allow.
         foreach (var section in RateLimitSections)
@@ -854,12 +854,15 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
         RestoreSettings();
         UseNextClientAddresses();
         // Async projections are running, so the daemon must restart along with the data reset.
-        await Services.ResetAllMartenDataAsync();
+        await database.ResetAsync(Services);
         if (Directory.Exists(MediaRootPath))
         {
             Directory.Delete(MediaRootPath, recursive: true);
         }
     }
+
+    public Task RebuildProjectionAsync<TProjection>(CancellationToken cancellationToken) =>
+        database.RebuildAsync<TProjection>(Services, cancellationToken);
 
     private void UseNextClientAddresses()
     {

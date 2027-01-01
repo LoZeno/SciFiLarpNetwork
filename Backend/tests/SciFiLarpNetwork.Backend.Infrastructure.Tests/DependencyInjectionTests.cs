@@ -3,6 +3,8 @@ using Marten;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Hosting.Internal;
 using SciFiLarpNetwork.Backend.Application.EventSourcing;
 using SciFiLarpNetwork.Backend.Infrastructure;
 
@@ -53,7 +55,7 @@ public sealed class DependencyInjectionTests
                 "Host=localhost;Port=5432;Database=scifilarnetwork_tests;Username=postgres;Password=postgres"
         };
         var services = new ServiceCollection();
-        services.AddEventStore(configuration);
+        services.AddEventStore(configuration, new HostingEnvironment { EnvironmentName = Environments.Development });
         return services.BuildServiceProvider();
     }
 }

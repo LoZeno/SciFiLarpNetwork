@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
-using Marten;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -20,7 +19,7 @@ public sealed class ApiApplicationFactory : WebApplicationFactory<Program>, IAsy
     public async ValueTask InitializeAsync()
     {
         await database.CreateOrEmptyAsync();
-        await Services.ResetAllMartenDataAsync();
+        await database.ResetAsync(Services);
     }
 
     /// <summary>
@@ -30,13 +29,13 @@ public sealed class ApiApplicationFactory : WebApplicationFactory<Program>, IAsy
     public async Task<WebApplicationFactory<Program>> HostOnItsOwnDatabaseAsync(Action<IServiceCollection> configureServices)
     {
         var ownDatabase = TestDatabase.Next();
-        await ownDatabase.CreateOrEmptyAsync();
+        await ownDatabase.CreateOrEmptyAsync(configureServices);
         var host = WithWebHostBuilder(builder =>
         {
-            builder.UseSetting("ConnectionStrings:EventStore", ownDatabase.ConnectionString);
+            ownDatabase.Configure(builder);
             builder.ConfigureTestServices(configureServices);
         });
-        await host.Services.ResetAllMartenDataAsync();
+        await ownDatabase.ResetAsync(host.Services);
         return host;
     }
 
@@ -46,7 +45,7 @@ public sealed class ApiApplicationFactory : WebApplicationFactory<Program>, IAsy
         // Every test signs in from the same loopback address, so the per-address sign-in and device registration limits would refuse later tests.
         builder.UseSetting("AdministratorSignIn:RateLimit:PermitLimit", "1000000");
         builder.UseSetting("DeviceRegistration:RateLimit:PermitLimit", "1000000");
-        builder.UseSetting("ConnectionStrings:EventStore", database.ConnectionString);
+        database.Configure(builder);
         builder.ConfigureTestServices(services =>
         {
             services

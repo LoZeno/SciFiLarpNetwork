@@ -1,0 +1,189 @@
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+using SciFiLarpNetwork.Backend.Application.Administration;
+using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
+using SciFiLarpNetwork.Backend.Tests.Integration.Api.Fixtures;
+
+namespace SciFiLarpNetwork.Backend.Tests.Integration.SchemaChanges;
+
+/// <summary>The backend as in production: an operator applies the schema with one user, and it runs as another (SPEC-80).</summary>
+[Collection("SchemaChanges database")]
+public sealed class ManualSchemaChangesTests : IAsyncLifetime
+{
+    private TwoUserDatabase database = null!;
+
+    public async ValueTask InitializeAsync() => database = await TwoUserDatabase.CreateAsync();
+
+    public ValueTask DisposeAsync() => database.DisposeAsync();
+
+    [Fact]
+    public async Task AnEmptyDatabaseStopsTheServerWithTheCommandToRun()
+    {
+        var (exitCode, output) = await HostProgram.RunAsync(Settings(database.RuntimeConnection));
+
+        Assert.Equal((true, true), (exitCode != 0, output.Contains("run the command 'db-apply'", StringComparison.Ordinal)));
+    }
+
+    /// <remarks>The maintenance user could create the schema, so only the mode keeps the server from doing it.</remarks>
+    [Fact]
+    public async Task StartingChangesNothingInAnEmptyDatabase()
+    {
+        await HostProgram.RunAsync(Settings(database.MaintenanceConnection));
+
+        Assert.Empty(await database.SchemaObjectsAsync());
+    }
+
+    [Fact]
+    public async Task AnOutdatedDatabaseStopsTheServer()
+    {
+        await MakeOutdatedAsync();
+        await using var host = new ProductionHost(database.RuntimeConnection);
+
+        var exception = Assert.Throws<EventStoreStartException>(() => host.Services);
+
+        Assert.Contains("'db-apply'", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task StartingLeavesAnOutdatedDatabaseAsItIs()
+    {
+        await MakeOutdatedAsync();
+
+        await HostProgram.RunAsync(Settings(database.MaintenanceConnection));
+
+        Assert.DoesNotContain(await database.SchemaObjectsAsync(), schemaObject => schemaObject.Name == "mt_doc_playerdocument");
+    }
+
+    [Theory]
+    [InlineData("--bootstrap-admin")]
+    [InlineData("--recover-admin")]
+    public async Task AnAdministratorCommandStopsAtAnEmptyDatabase(string command)
+    {
+        var (exitCode, output) = await HostProgram.RunAsync(Settings(database.MaintenanceConnection), command);
+
+        Assert.Equal(
+            (1, true, 0),
+            (exitCode, output.Contains("'db-apply'", StringComparison.Ordinal), (await database.SchemaObjectsAsync()).Count));
+    }
+
+    [Fact]
+    public async Task TheServerWorksAsTheRuntimeUserAfterDbApplyAsTheMaintenanceUser()
+    {
+        var (exitCode, _) = await HostProgram.RunAsync(
+            new Dictionary<string, string?> { ["ConnectionStrings__EventStoreMaintenance"] = database.MaintenanceConnection },
+            "db-apply");
+        await using var host = new ProductionHost(database.RuntimeConnection);
+
+        var created = await CreateAdministratorAsync(host.Services);
+
+        Assert.Equal((0, AdministratorOperationResult.Succeeded, true), (exitCode, created, await host.IsReadyAsync()));
+    }
+
+    [Theory]
+    [InlineData("db-assert")]
+    [InlineData("db-list")]
+    public async Task ASchemaCommandUsesTheMaintenanceUser(string command)
+    {
+        await TwoUserDatabase.ApplySchemaAsync(database.MaintenanceConnection);
+
+        var (exitCode, output) = await HostProgram.RunAsync(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings__EventStore"] = "Host=127.0.0.1;Port=1;Database=not_used",
+            ["ConnectionStrings__EventStoreMaintenance"] = database.MaintenanceConnection
+        }, command);
+
+        Assert.True(exitCode == 0 && !output.Contains("not_used", StringComparison.Ordinal), output);
+    }
+
+    [Theory]
+    [InlineData("CREATE TABLE another (id int)")]
+    [InlineData("ALTER TABLE mt_events ADD COLUMN another int")]
+    [InlineData("DROP TABLE mt_events CASCADE")]
+    public async Task TheRuntimeUserMayNotChangeTheSchema(string statement)
+    {
+        await TwoUserDatabase.ApplySchemaAsync(database.MaintenanceConnection);
+
+        var exception = await Assert.ThrowsAsync<PostgresException>(
+            () => DatabaseUsers.ExecuteAsync(database.RuntimeConnection, statement));
+
+        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, exception.SqlState);
+    }
+
+    [Fact]
+    public async Task TheRuntimeUserCanUseATableOfALaterUpdate()
+    {
+        await TwoUserDatabase.ApplySchemaAsync(database.MaintenanceConnection);
+        await TwoUserDatabase.ApplySchemaAsync(
+            database.MaintenanceConnection, options => options.Schema.For<LaterDocument>().Identity(document => document.Name));
+
+        var exception = await Record.ExceptionAsync(() => DatabaseUsers.ExecuteAsync(
+            database.RuntimeConnection,
+            "INSERT INTO mt_doc_manualschemachangestests_laterdocument (id, data) VALUES ('first', '{}')"));
+
+        Assert.Null(exception);
+    }
+
+    [Fact]
+    public async Task ADatabaseOfOneUserCanMoveToTwo()
+    {
+        await using var oneUser = await TwoUserDatabase.CreateWithOneUserAsync();
+        await TwoUserDatabase.ApplySchemaAsync(oneUser.AdministratorConnection);
+
+        await DatabaseUsers.GiveRightsAsync(oneUser.AdministratorConnection);
+
+        await using var host = new ProductionHost(oneUser.RuntimeConnection);
+        var isReady = await host.IsReadyAsync();
+        var owners = (await oneUser.SchemaObjectsAsync()).Select(schemaObject => schemaObject.Owner).Distinct();
+        Assert.Equal((true, DatabaseUsers.Maintenance), (isReady, string.Join(", ", owners)));
+    }
+
+    [Fact]
+    public async Task TheServerWarnsAboutTheMaintenanceConnectionInItsConfiguration()
+    {
+        await TwoUserDatabase.ApplySchemaAsync(database.MaintenanceConnection);
+        await using var host = new ProductionHost(
+            database.RuntimeConnection, maintenanceConnection: database.MaintenanceConnection);
+
+        _ = host.Services;
+
+        Assert.Single(host.LogMessages.Messages, message => message.Contains("EventStoreMaintenance", StringComparison.Ordinal));
+    }
+
+    /// <summary>Rebuilding empties the tables of a projection first, a right the running backend does not have.</summary>
+    [Theory]
+    [InlineData(DatabaseUsers.Maintenance, true)]
+    [InlineData(DatabaseUsers.Runtime, false)]
+    public async Task OnlyTheMaintenanceUserCanRebuildProjections(string user, bool canRebuild)
+    {
+        await TwoUserDatabase.ApplySchemaAsync(database.MaintenanceConnection);
+        await using (var services = TwoUserDatabase.Services(database.RuntimeConnection))
+        {
+            await CreateAdministratorAsync(services);
+        }
+
+        var (_, output) = await HostProgram.RunAsync(
+            Settings(DatabaseUsers.ConnectAs(user, database.AdministratorConnection)),
+            "projections", "rebuild", "-p", "AdministratorAccountDocument");
+
+        Assert.True(canRebuild != output.Contains("permission denied", StringComparison.Ordinal), output);
+    }
+
+    private async Task MakeOutdatedAsync()
+    {
+        await TwoUserDatabase.ApplySchemaAsync(database.MaintenanceConnection);
+        await DatabaseUsers.ExecuteAsync(database.MaintenanceConnection, "DROP TABLE mt_doc_playerdocument CASCADE");
+    }
+
+    private static async Task<AdministratorOperationResult> CreateAdministratorAsync(IServiceProvider services)
+    {
+        var provisioning = services.GetRequiredService<IAdministratorProvisioningService>();
+        var credential = await provisioning.IssueBootstrapCredentialAsync(TestContext.Current.CancellationToken);
+        return await provisioning.BootstrapAsync(
+            credential, "local-admin", "local-admin-password-1", TestContext.Current.CancellationToken);
+    }
+
+    private static Dictionary<string, string?> Settings(string connectionString) =>
+        new() { ["ConnectionStrings__EventStore"] = connectionString };
+
+    private sealed record LaterDocument(string Name);
+}
