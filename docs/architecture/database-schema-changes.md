@@ -1,0 +1,73 @@
+# Database schema changes
+
+How the tables of the event store are created and updated ([SPEC-80](../specifications/SPEC-80-production-schema-changes.md)).
+
+## Who changes the schema
+
+The setting `EventStore:SchemaChanges` (environment variable `EventStore__SchemaChanges`) has two values. Without it, the environment decides.
+
+| Value | Default in | What happens at start-up |
+|---|---|---|
+| `Automatic` | `Development` | The backend creates and updates the schema. |
+| `Manual` | every other environment | The backend only checks the schema. When it differs, nothing is changed, the backend stops, and the message names `db-apply`. |
+
+`--bootstrap-admin` and `--recover-admin` follow the same setting.
+
+A new kind of stored document must be registered in `AddEventStore` (`Schema.For<T>()`, `RegisterDocumentTypes`, or a projection that creates it). Otherwise `db-apply` does not know its table. `EventStoreSettingsTests.EveryStoredDocumentIsPartOfTheSchema` checks this.
+
+## Two PostgreSQL users
+
+| User | Connection string | Used by | May |
+|---|---|---|---|
+| Runtime | `ConnectionStrings:EventStore` | The backend, `--bootstrap-admin`, `--recover-admin`, and every command not named below | Read and write data |
+| Maintenance | `ConnectionStrings:EventStoreMaintenance` | `db-apply`, `db-assert`, `db-patch`, `db-dump`, `db-list`, `resources` | Own and change the schema |
+
+Without `ConnectionStrings:EventStoreMaintenance`, those commands use `ConnectionStrings:EventStore`. Do not put the maintenance connection string in the backend's own settings: the backend never uses it, and logs a warning when it finds it in `Manual` mode. Set it only in the shell that runs the command.
+
+`deployment/Database/prepare-database.sql` creates both users and the database. It needs `psql` and a PostgreSQL superuser:
+
+```text
+psql -h localhost -U postgres -d postgres -f deployment/Database/prepare-database.sql
+```
+
+It asks for a password for each new user. To pass them in instead, set the environment variables `SCIFILARP_MAINTENANCE_PASSWORD` and `SCIFILARP_RUNTIME_PASSWORD`. The names are `scifilarp_maintenance`, `scifilarp_runtime` and `scifilarpnetwork`; change them with `-v maintenance_user=...`, `-v runtime_user=...` and `-v database=...`. Running it again is safe. `database-rights.sql` beside it holds the rights, and the integration tests run that same file.
+
+## Apply changes
+
+Stop the backend and make a backup first. From the folder of the published backend, in PowerShell:
+
+```powershell
+$env:ConnectionStrings__EventStoreMaintenance = "Host=localhost;Database=scifilarpnetwork;Username=scifilarp_maintenance;Password=..."
+./SciFiLarpNetwork.Backend db-apply
+Remove-Item Env:ConnectionStrings__EventStoreMaintenance
+```
+
+On Linux or macOS:
+
+```sh
+read -rs PASSWORD
+ConnectionStrings__EventStoreMaintenance="Host=localhost;Database=scifilarpnetwork;Username=scifilarp_maintenance;Password=$PASSWORD" ./SciFiLarpNetwork.Backend db-apply
+```
+
+From the source code the command is `dotnet run --project Backend/src/Host/SciFiLarpNetwork.Backend.csproj -- db-apply`. It is `db-apply`, never `--db-apply`, which starts the server. `db-assert` only tells whether the schema is up to date, and what differs.
+
+### Rebuild projections
+
+`projections rebuild` empties tables with `TRUNCATE`, which the runtime user may not do. It is not a schema command, so give it the maintenance user in `ConnectionStrings__EventStore`, in that one shell, with the backend stopped. `projections parked`, also with `--replay`, works with the runtime user.
+
+## Move from one user to two
+
+A table belongs to the user that created it, and only its owner can change it. To move a database from `Automatic` to `Manual`:
+
+1. Stop the backend and make a backup.
+2. Run `prepare-database.sql` with `-v database=` and the name of the database. It gives every table, sequence and function to the maintenance user, and the runtime user its rights.
+3. Run `db-apply` with the maintenance user.
+4. Give the backend the runtime user in `ConnectionStrings:EventStore`, and remove `EventStore:SchemaChanges` if it was set to `Automatic`.
+
+## A backend that starts before PostgreSQL
+
+Outside `Development`, the backend waits while the database server cannot be reached or is still starting. It tries again after 1, 2, 4, 8 and 16 seconds, then every 30 seconds, and logs each wait. It answers no calls until then. Any other problem, such as a wrong password, a missing database or a schema that differs, stops it at once. In `Development`, and for every command, one failed attempt ends the program.
+
+## Passwords in messages
+
+No message of the backend shows a password or a connection string. Marten's command `describe` prints every setting, so the backend refuses it.

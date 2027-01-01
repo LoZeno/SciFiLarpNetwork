@@ -42,6 +42,28 @@ After a restart of the computer the backend can start before PostgreSQL. Today `
 - Passwords are asked for or passed in, never written in the script.
 - Tables belong to the user that created them. The documentation explains how to move a database from one user to two when switching from `Automatic` to `Manual`.
 
+### Rights of the runtime user
+
+Found on 2027-01-01 by running the whole integration suite as the runtime user in `Manual` mode. `deployment/Database/database-rights.sql` grants them, on what exists and, as default privileges of the maintenance user, on what `db-apply` creates later.
+
+| On | Rights | Why |
+|---|---|---|
+| The database | `CONNECT` | |
+| Schema `public` | `USAGE` | |
+| Every table | `SELECT`, `INSERT`, `UPDATE`, `DELETE` | Events, documents and projection progress |
+| Every sequence | `USAGE`, `SELECT` | The async daemon reads the event sequence itself, which `USAGE` does not allow |
+| Every function | `EXECUTE` | Marten's own functions |
+
+It has no `CREATE`, `TEMPORARY` or `TRUNCATE`. The script also takes the rights that PostgreSQL gives every user (`PUBLIC`) on the database and the schema.
+
+- `projections rebuild` needs the maintenance user, because it empties tables with `TRUNCATE`. It is not one of the commands above, so the operator sets `ConnectionStrings:EventStore` to the maintenance user for that one command.
+- `projections parked --replay` works with the runtime user.
+
+### Found while building
+
+- Seven kinds of stored documents, such as uploaded card templates and the contacts of a hacker, were not registered with Marten. Their tables were created on first use, so in `Manual` mode they would never have existed. They are registered now, and a unit test fails when another one is forgotten.
+- Marten's command `describe` prints the whole configuration, with the database password. The backend refuses this command.
+
 ## PostgreSQL version
 
 The product supports PostgreSQL 18 (confirmed by the user on 2027-01-01; newer versions may come in later releases). `compose.yaml` names `postgres:19.0` while CI uses `postgres:18.6`. This row puts `compose.yaml` back on 18 and stops Dependabot from proposing a new major version. A development volume created by version 19 cannot be read by 18, so the README says it must be recreated.
@@ -62,3 +84,6 @@ The product supports PostgreSQL 18 (confirmed by the user on 2027-01-01; newer v
 - Unit tests cover the mode for each environment, each override and an invalid value.
 - Integration tests use two real PostgreSQL users and cover every criterion above.
 - The whole integration suite passes at least once with the runtime user in `Manual` mode, and CI keeps a representative part of it.
+- CI also runs the user script with `psql`, twice, and starts a published backend on the database it prepared.
+
+How to use all this is in [database schema changes](../architecture/database-schema-changes.md).

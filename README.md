@@ -52,6 +52,8 @@ docker compose down -v
 docker compose up -d
 ```
 
+The product supports PostgreSQL 18. Until January 2027 `compose.yaml` used version 19, and version 18 cannot read a volume that version 19 created: its container stops at once. Reset such a volume with the two commands above; the local data is lost, and you create the local administrator again.
+
 `docker compose down -v` permanently deletes the local database data. To stop the service while preserving data, use `docker compose down`.
 
 ## Run the backend
@@ -72,6 +74,8 @@ DOTNET_ENVIRONMENT=Development dotnet run --project Backend/src/Host/SciFiLarpNe
 ```
 
 The API discovery entry point is `http://localhost:5000/api`; the initial versioned entry point is `/api/v1`, and the OpenAPI document is `/openapi/v1.json`. The host loads `appsettings.json` and `appsettings.{Environment}.json`. Environment variables override JSON settings; for example, `ConnectionStrings__EventStore` overrides `ConnectionStrings:EventStore`. Production settings intentionally contain no database credentials and require an operator-provided connection string. Never point integration tests at development or production data.
+
+In Development the backend creates and updates its database schema when it starts. In every other environment an operator does that with the command `db-apply`, and the backend only checks the schema; see [database schema changes](docs/architecture/database-schema-changes.md).
 
 To create the first local administrator, run the interactive bootstrap command from the backend host after PostgreSQL is ready. In PowerShell, use the Development environment selected above and run:
 
@@ -169,6 +173,7 @@ See the [testing strategy](docs/architecture/testing-strategy.md) for test-proje
 - [Architecture and project layout](docs/architecture/project-layout.md)
 - [Product scope and domain language](docs/architecture/domain-language-and-scope.md)
 - [Backend API](docs/architecture/backend-api.md)
+- [Database schema changes](docs/architecture/database-schema-changes.md)
 - [Local administrator authentication](docs/architecture/administrator-authentication.md)
 - [React web client](docs/architecture/react-web-client.md)
 - [Avalonia management app](docs/architecture/avalonia-management-app.md)

@@ -21,6 +21,8 @@ Enter the account name and password when prompted; password input is hidden and 
 
 For a deployed framework-dependent host, run `dotnet SciFiLarpNetwork.Backend.dll --bootstrap-admin` from the directory containing the host's settings files, with the production connection configured. Use an actual interactive terminal; redirected input is rejected. Configure production credentials separately and do not reuse the development database credentials.
 
+Both administrator commands first prepare the database as the backend does ([database schema changes](database-schema-changes.md)): in `Development` they create or update the schema, and elsewhere they stop when it is not up to date and name the command to run, `db-apply`. They connect with `ConnectionStrings:EventStore`.
+
 ## Recovery and account roles
 
 If an account's credentials are lost, a trusted local operator can run the same command with `--recover-admin` instead of `--bootstrap-admin`. Enter the existing account name and a new confirmed password. Recovery uses a new one-use, 15-minute grant, preserves the account's role, and revokes all of that account's existing sessions. It does not create an account or elevate a reader to administrator.
