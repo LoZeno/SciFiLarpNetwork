@@ -13,7 +13,7 @@ export PGPASSWORD=postgres
 export SCIFILARP_MAINTENANCE_PASSWORD="maintenance'local" SCIFILARP_RUNTIME_PASSWORD="runtime'local"
 
 prepare_database() {
-  psql -h localhost -U postgres -d postgres -f "$repository/deployment/Database/prepare-database.sql"
+  psql -h localhost -U postgres -d postgres "$@" -f "$repository/deployment/Database/prepare-database.sql"
 }
 
 start_backend() {
@@ -23,6 +23,8 @@ start_backend() {
 
 prepare_database
 prepare_database
+# Names that SQL must quote.
+prepare_database -v database="Other Game" -v maintenance_user="Other Maintenance" -v runtime_user="Other Runtime"
 
 if output=$(start_backend 2>&1) || ! grep -q "db-apply" <<< "$output"; then
   echo "The backend must stop at an empty database and name db-apply. It said: $output"

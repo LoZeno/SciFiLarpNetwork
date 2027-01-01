@@ -11,6 +11,7 @@ public sealed class LateDatabaseServer : IAsyncDisposable
     private readonly NpgsqlConnectionStringBuilder server;
     private readonly int port;
     private TcpListener? listener;
+    private Task accepted = Task.CompletedTask;
 
     public LateDatabaseServer(string connectionString)
     {
@@ -32,31 +33,33 @@ public sealed class LateDatabaseServer : IAsyncDisposable
     {
         listener = new TcpListener(IPAddress.Loopback, port);
         listener.Start();
-        _ = AcceptAsync(listener);
+        accepted = AcceptAsync(listener);
     }
 
-    public ValueTask DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
-        stopping.Cancel();
+        await stopping.CancelAsync();
+        await accepted.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         listener?.Dispose();
-        return ValueTask.CompletedTask;
+        stopping.Dispose();
     }
 
     private async Task AcceptAsync(TcpListener accepting)
     {
-        while (!stopping.IsCancellationRequested)
+        var stop = stopping.Token;
+        while (!stop.IsCancellationRequested)
         {
-            _ = ForwardAsync(await accepting.AcceptTcpClientAsync(stopping.Token));
+            _ = ForwardAsync(await accepting.AcceptTcpClientAsync(stop), stop);
         }
     }
 
-    private async Task ForwardAsync(TcpClient client)
+    private async Task ForwardAsync(TcpClient client, CancellationToken stop)
     {
         using var incoming = client;
         using var outgoing = new TcpClient();
-        await outgoing.ConnectAsync(server.Host!, server.Port, stopping.Token);
+        await outgoing.ConnectAsync(server.Host!, server.Port, stop);
         await Task.WhenAny(
-            incoming.GetStream().CopyToAsync(outgoing.GetStream(), stopping.Token),
-            outgoing.GetStream().CopyToAsync(incoming.GetStream(), stopping.Token));
+            incoming.GetStream().CopyToAsync(outgoing.GetStream(), stop),
+            outgoing.GetStream().CopyToAsync(incoming.GetStream(), stop));
     }
 }

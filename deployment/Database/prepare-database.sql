@@ -1,4 +1,4 @@
--- Prepares PostgreSQL 18 for Sci-Fi LARP Network: two users, and the database they share.
+-- Prepares PostgreSQL for Sci-Fi LARP Network: two users, and the database they share.
 --
 --   * the maintenance user owns the database and everything in it. Only an operator uses it, for 'db-apply';
 --   * the runtime user is the one the backend runs with. It can read and write data, and change nothing else.
@@ -46,7 +46,8 @@ SELECT NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'maintenance_user') AS 
     ALTER ROLE :"maintenance_user" PASSWORD :'maintenance_password';
 \elif :is_new
     \echo Password of the maintenance user, :maintenance_user
-    \password :"maintenance_user"
+    SELECT quote_ident(:'maintenance_user') AS quoted_user \gset
+    \password :quoted_user
 \endif
 
 SELECT NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'runtime_user') AS is_new \gset
@@ -57,7 +58,8 @@ SELECT NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'runtime_user') AS is_n
     ALTER ROLE :"runtime_user" PASSWORD :'runtime_password';
 \elif :is_new
     \echo Password of the runtime user, :runtime_user
-    \password :"runtime_user"
+    SELECT quote_ident(:'runtime_user') AS quoted_user \gset
+    \password :quoted_user
 \endif
 
 SELECT NOT EXISTS (SELECT FROM pg_database WHERE datname = :'database') AS is_new \gset

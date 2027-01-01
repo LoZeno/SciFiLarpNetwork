@@ -25,7 +25,7 @@ BEGIN
         FROM pg_class relation
         WHERE relation.relnamespace = 'public'::regnamespace
             AND relation.relkind IN ('r', 'p', 'S', 'v', 'm')
-            AND relation.relowner <> maintenance_user::regrole
+            AND relation.relowner <> quote_ident(maintenance_user)::regrole
             AND NOT EXISTS (
                 SELECT FROM pg_depend dependency
                 WHERE dependency.classid = 'pg_class'::regclass AND dependency.objid = relation.oid
@@ -34,7 +34,7 @@ BEGIN
         SELECT format('ALTER ROUTINE %s OWNER TO %I', routine.oid::regprocedure, maintenance_user)
         FROM pg_proc routine
         WHERE routine.pronamespace = 'public'::regnamespace
-            AND routine.proowner <> maintenance_user::regrole
+            AND routine.proowner <> quote_ident(maintenance_user)::regrole
             AND NOT EXISTS (
                 SELECT FROM pg_depend dependency
                 WHERE dependency.classid = 'pg_proc'::regclass AND dependency.objid = routine.oid
