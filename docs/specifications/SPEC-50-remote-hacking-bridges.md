@@ -92,6 +92,7 @@ Made while building it, on 2026-12-31:
 - While a breach is open, the section offers **Go back to {network}** (Italian **Torna a {network}**) in place of hacking it, also after a reload and when the bridge is gone.
 - **Leave** needs no skill, so that a hacker who loses the flag during a breach can still end it. The character session links the breach for the same reason, so a reload finds it without the flag.
 - A challenge inside a remote breach that is over is refused with `errors.breachEnded`, so the page goes back to the Computer screen at once.
+- The Hacking log lists a challenge for a network under the network that is hacked, as at the hacking access, and not under the one the hacker is signed in to.
 
 ## Playtest of the default bonus
 

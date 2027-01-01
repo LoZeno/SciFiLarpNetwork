@@ -6,7 +6,9 @@ namespace SciFiLarpNetwork.Backend.Domain.Events.HackingChallengeEvents;
 
 /// <summary>A character started a challenge. Everything it is played by is fixed here, so later changes never reach it.</summary>
 /// <param name="CharacterSessionId">The only session that may play it: a character session or a hacking session.</param>
-/// <param name="NetworkId">The network the character was signed in to, when there was one.</param>
+/// <param name="NetworkId">
+/// The network that is hacked, or that the target is in; for any other target, the one the character was signed in to.
+/// </param>
 /// <param name="DeviceId">The device the character was signed in on, when there was one.</param>
 /// <param name="TargetName">What game masters know the target by, for the hacking log.</param>
 /// <param name="DatapadId">The datapad the target is, or is in, when there is one.</param>

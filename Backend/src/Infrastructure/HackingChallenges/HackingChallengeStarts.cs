@@ -183,9 +183,10 @@ internal sealed class HackingChallengeStarts(
             values.MaxKeystrokesPerSecond,
             values.PenaltyCharacterCount,
             now.AddSeconds(HackingRules.DurationSeconds(values, effectiveLevel)));
-        return new HackingChallengeStarted(challengeId, actor.CharacterId, actor.CharacterSessionId, actor.NetworkId,
-            actor.DeviceId, start.Target, start.TargetId, target.Name, target.DatapadId, target.Level, target.Bonus,
-            difficulty, characterLevel, effectiveLevel, plug?.PlugId, plug?.Name, values, settings.Version, terms,
+        var networkId = start.Target == HackingTarget.Network ? start.TargetId : actor.NetworkId;
+        return new HackingChallengeStarted(challengeId, actor.CharacterId, actor.CharacterSessionId, networkId, actor.DeviceId,
+            start.Target, start.TargetId, target.Name, target.DatapadId, target.Level, target.Bonus, difficulty,
+            characterLevel, effectiveLevel, plug?.PlugId, plug?.Name, values, settings.Version, terms,
             ChallengeCharacters.Draw(values.PenaltyCharacterCount), now)
         {
             BreachId = actor.BreachId,

@@ -1,14 +1,17 @@
 using System.Net;
+using SciFiLarpNetwork.Backend.Application.HackingLog;
 using SciFiLarpNetwork.Backend.Application.Networks;
 using SciFiLarpNetwork.Backend.Application.Storages;
 using SciFiLarpNetwork.Backend.Domain.Breaches;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterSessionEvents;
 using SciFiLarpNetwork.Backend.Domain.GameSettings;
+using SciFiLarpNetwork.Backend.Domain.HackingLog;
 using SciFiLarpNetwork.Backend.Domain.Skills;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Contacts;
 using SciFiLarpNetwork.Backend.Tests.Integration.Datapads;
 using SciFiLarpNetwork.Backend.Tests.Integration.Devices;
+using SciFiLarpNetwork.Backend.Tests.Integration.HackingLog;
 using SciFiLarpNetwork.Backend.Tests.Integration.HackingPlugs;
 using SciFiLarpNetwork.Backend.Tests.Integration.Networks;
 using SciFiLarpNetwork.Common.Siren;
@@ -184,6 +187,20 @@ public sealed class RemoteHackingTests(AdministratorAuthenticationFactory factor
         var started = await _data.LastStartAsync(_hacker);
 
         Assert.Equal((6, 5, 5), (started.Difficulty, started.RemoteBonus, started.Settings.RemoteDifficultyBonus));
+    }
+
+    [Fact]
+    public async Task ChallengeThroughABridgeIsLoggedUnderTheHackedNetwork()
+    {
+        _hacker = await _data.SignedInAsync();
+        var network = await BridgedNetworkAsync(level: 1);
+        await _data.DifficultyAsync(_hacker, network.NetworkId, "network");
+
+        var page = await new HackingLogTestData(factory)
+            .PageAsync(new HackingLogQuery(AllEvents: true, NetworkId: network.NetworkId));
+
+        Assert.Equal([HackingLogEntryKind.ChallengeStarted, HackingLogEntryKind.ChallengeFailed],
+            page.Entries.Select(entry => entry.Kind).Order());
     }
 
     [Fact]
