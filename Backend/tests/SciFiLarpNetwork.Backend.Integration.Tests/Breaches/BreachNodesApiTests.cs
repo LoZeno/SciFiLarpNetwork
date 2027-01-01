@@ -217,14 +217,13 @@ public sealed class BreachNodesApiTests(AdministratorAuthenticationFactory facto
         Assert.Equal(Missing, await StartRefusalAsync(_hacker, node, KindOf(loss)));
     }
 
-    [Theory]
-    [MemberData(nameof(Losses))]
-    public async Task OpenNodeThatIsLostIsNoLongerShown(NodeLoss loss)
+    [Fact]
+    public async Task OpenNodeThatIsLostIsNoLongerShown()
     {
         var target = await TargetAsync("raven");
-        var node = await NodeToLoseAsync(target, loss, level: 0);
+        var node = InboxOf(target);
         await _data.OpenAsync(_hacker, node);
-        await LoseAsync(target, loss);
+        await LoseAsync(target, NodeLoss.InboxClosed);
 
         Assert.Equal(Missing,
             await _data.Breaches.RefusalAsync(_hacker, HttpMethod.Get, $"{BreachNodeTestData.NodesPath}/{node:D}"));

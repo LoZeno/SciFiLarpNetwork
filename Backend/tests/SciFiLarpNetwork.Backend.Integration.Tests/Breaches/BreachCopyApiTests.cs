@@ -1,6 +1,9 @@
 using System.Net;
+using Marten;
+using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.Datapads;
 using SciFiLarpNetwork.Backend.Domain.ContentTrees;
+using SciFiLarpNetwork.Backend.Domain.Events.DatapadEvents;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Contacts;
 using SciFiLarpNetwork.Backend.Tests.Integration.Devices;
@@ -174,11 +177,7 @@ public sealed class BreachCopyApiTests(AdministratorAuthenticationFactory factor
     public async Task FullDatapadTakesNoCopy()
     {
         var datapad = await ChosenAsync();
-        for (var index = 0; index < ContentTree.MaximumNodes; index++)
-        {
-            await _datapads.Datapads.Tree.AddFolderAsync(datapad.DatapadId, Guid.NewGuid(),
-                new DatapadFolderDefinition(null, $"Folder {index}", 0), DatapadTestData.Token);
-        }
+        await FillAsync(datapad);
 
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.Conflict, "errors.datapadFull"),
             await CopyRefusalAsync(factory.StolenSources.Add()));
@@ -202,6 +201,16 @@ public sealed class BreachCopyApiTests(AdministratorAuthenticationFactory factor
 
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.Gone, "errors.datapadNoLongerWorks"),
             await CopyRefusalAsync(factory.StolenSources.Add()));
+    }
+
+    /// <summary>Adds as many folders as a datapad can hold.</summary>
+    private async Task FillAsync(DatapadDetails datapad)
+    {
+        await using var session = factory.Services.GetRequiredService<IDocumentStore>().LightweightSession();
+        session.Events.Append(datapad.DatapadId, Enumerable.Range(0, ContentTree.MaximumNodes).Select(index =>
+            new DatapadFolderAdded(datapad.DatapadId, Guid.NewGuid(), null, $"Folder {index}",
+                ContentTree.Normalize($"Folder {index}"), 0, factory.Clock.GetUtcNow())));
+        await session.SaveChangesAsync(DatapadTestData.Token);
     }
 
     private async Task<DatapadDetails> ChosenAsync()

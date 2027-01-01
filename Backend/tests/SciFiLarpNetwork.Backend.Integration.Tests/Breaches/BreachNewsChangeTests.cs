@@ -134,12 +134,10 @@ public sealed class BreachNewsChangeTests(AdministratorAuthenticationFactory fac
         Assert.Equal(BreachNewsTestData.HackedTitle, (await _data.ChangedAsync(easier)).Title);
     }
 
-    [Theory]
-    [InlineData(30, 60)]
-    [InlineData(-60, -30)]
-    public async Task StoryThatIsNotActiveHasNoChallenge(int startsIn, int endsIn)
+    [Fact]
+    public async Task StoryThatIsNotActiveHasNoChallenge()
     {
-        var story = await _data.StoryAsync(startsIn: startsIn, endsIn: endsIn);
+        var story = await _data.StoryAsync(startsIn: -60, endsIn: -30);
 
         Assert.Equal(HttpStatusCode.NotFound, (await _data.ChallengeRefusalAsync(story)).Status);
     }
@@ -176,9 +174,7 @@ public sealed class BreachNewsChangeTests(AdministratorAuthenticationFactory fac
 
     [Theory]
     [InlineData(" ", BreachNewsTestData.HackedBody, "errors.invalidNewsTitle")]
-    [InlineData(null, BreachNewsTestData.HackedBody, "errors.invalidNewsTitle")]
     [InlineData(BreachNewsTestData.HackedTitle, " ", "errors.invalidNewsBody")]
-    [InlineData(BreachNewsTestData.HackedTitle, null, "errors.invalidNewsBody")]
     [InlineData(BreachNewsTestData.HackedTitle, "![Map](https://example.org/map.png)", "errors.playerMediaNotAllowed")]
     public async Task InvalidTextIsRefused(string? title, string? body, string expected)
     {

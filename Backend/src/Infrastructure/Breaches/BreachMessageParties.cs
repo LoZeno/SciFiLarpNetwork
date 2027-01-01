@@ -1,4 +1,3 @@
-using System.Globalization;
 using Marten;
 using SciFiLarpNetwork.Backend.Domain.Breaches;
 using SciFiLarpNetwork.Backend.Domain.Hacking;
@@ -13,8 +12,6 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Breaches;
 /// </summary>
 internal sealed class BreachMessageParties(TimeProvider timeProvider)
 {
-    private const int NamedRecipients = 3;
-
     /// <returns>The addresses of each message, by its place.</returns>
     public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<string>>> AddressesAsync(IQuerySession session,
         IReadOnlyList<BreachMessageAccess> messages, CancellationToken cancellationToken)
@@ -36,12 +33,8 @@ internal sealed class BreachMessageParties(TimeProvider timeProvider)
         CancellationToken cancellationToken)
     {
         var addresses = (await AddressesAsync(session, [message], cancellationToken))[message.PlaceId];
-        var others = string.Join(", ", addresses.Take(NamedRecipients));
-        var more = addresses.Count > NamedRecipients ? $" +{addresses.Count - NamedRecipients}" : "";
-        var arrow = IsReceived(message) ? "←" : "→";
-        var sentAt = TimeZoneInfo.ConvertTime(message.Message.SentAtUtc, timeProvider.LocalTimeZone)
-            .ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
-        var name = $"{arrow} {others}{more} · {sentAt}";
+        var name = BreachedMessageNames.Format(IsReceived(message), addresses,
+            TimeZoneInfo.ConvertTime(message.Message.SentAtUtc, timeProvider.LocalTimeZone));
         return new BreachedItem(HackingTarget.Message, message.PlaceId, message.Node.NodeId, message.Node.Label, name,
             $"{message.Node.TargetName} {name}", message.Message.EncryptionLevel);
     }

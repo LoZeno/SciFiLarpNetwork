@@ -39,7 +39,7 @@ public sealed class HackingChallengePlayTests(AdministratorAuthenticationFactory
         var hacker = await _data.HackerAsync();
         var targetId = _data.Targets.Add(1);
 
-        using var response = await _data.WinAsync(hacker, await _data.StartedAsync(hacker, targetId));
+        using var response = await _data.WinKeyByKeyAsync(hacker, await _data.StartedAsync(hacker, targetId));
 
         Assert.Equal(("succeeded", true), ((await SnapshotAsync(response)).Outcome, await _data.IsOpenAsync(targetId)));
     }
@@ -522,7 +522,7 @@ public sealed class HackingChallengePlayTests(AdministratorAuthenticationFactory
     public async Task EventsOfAChallengeAreLinkedByItsId()
     {
         var (hacker, challenge) = await StartedAsync();
-        (await _data.WinAsync(hacker, challenge)).Dispose();
+        (await _data.WinKeyByKeyAsync(hacker, challenge)).Dispose();
 
         var events = await factory.LoadStreamEventsAsync(HackingChallengeRules.StreamId(hacker.Summary.CharacterId));
 

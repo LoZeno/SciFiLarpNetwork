@@ -29,7 +29,7 @@ Measured on 2027-01-01, on commit `58c39bd4`:
 
 ## Kinds of tests
 
-Every integration test is read and put in one of these groups:
+Every integration test of the folders in step 3 is read and put in one of these groups:
 
 | Group | What it checks | What happens |
 | --- | --- | --- |
@@ -40,7 +40,7 @@ Every integration test is read and put in one of these groups:
 | Contract | Routes, rights, sign-in, error codes, cookies, rate limits and live updates | Stays |
 
 - The groups and the counts per folder are recorded in this file. The list of moved and removed tests, each with the test that now covers it, is in the pull request.
-- The folders are done in the order of the time they take, `Breaches` first. The work can take several pull requests, one or more folders each. The row is ticked in the last one.
+- Only the slowest folder, `Breaches`, is read. Decided by the user on 2027-01-01, after the results of that folder; see [Why only one folder](#why-only-one-folder). The first plan was to read every folder, in the order of the time they take.
 
 ## Moving a rule
 
@@ -74,7 +74,7 @@ Every integration test is read and put in one of these groups:
 
 1. The parallel parts and the summary, which help every later pull request at once.
 2. The tests of 3 seconds or more.
-3. The folders, one after the other, with their set-up.
+3. The slowest folder, `Breaches`, and the set-up of every folder.
 
 ## Acceptance criteria
 
@@ -100,18 +100,29 @@ The work is done in several pull requests, in the [order above](#order-of-the-wo
 | --- | --- |
 | 1. Parallel parts and summary | Done |
 | 2. Tests of 3 seconds or more | Done; see below |
-| 3. Folders, `Breaches` first | Not started |
+| 3. `Breaches`, and the set-up of every folder | Done; see [below](#folders) |
 
 ### Times
 
 The times before were measured again on 2027-01-01, on commit `12a47ec9`, on the same computer as the times after.
 
-| Measurement | Before | After steps 1 and 2 |
-| --- | --: | --: |
-| `.NET integration tests` in CI, with its parts | 671 to 983 s, median 706 s, in eight runs | Measured in the pull requests |
-| Whole run on an 18-processor computer, without coverage | 411 s, 5,040 tests | 371 s, 5,031 tests |
-| `ProjectionFailureTests` in that run | 81 s | 18 s |
-| `AdministratorSignInRateLimitTests` in that run | 32 s | 5 s |
+| Measurement | Before | After steps 1 and 2 | At the end |
+| --- | --: | --: | --: |
+| `.NET integration tests` in CI, with its parts | 671 to 983 s, median 706 s, in eight runs | 359 to 489 s, median 477 s, in seven runs | 346 to 432 s, median 405 s, in seven runs |
+| Whole run on an 18-processor computer, without coverage | 411 s, 5,040 tests | 371 s, 5,031 tests | 268 s, 5,005 tests |
+| `ProjectionFailureTests` in that run | 81 s | 18 s | 13 s |
+| `AdministratorSignInRateLimitTests` in that run | 32 s | 5 s | 2 s |
+
+### Coverage
+
+| CI run | Lines covered | Branches in the joined report | Branches, counted exactly |
+| --- | --: | --: | --: |
+| One integration job, before the parts | 42,129 (95.5%) | 13,940 of 16,633 (83.8%) | 13,963 of 16,639 (83.9%) |
+| Three parts, with `Breaches` done | 42,129 (95.5%) | 13,892 of 16,633 (83.5%) | 13,963 of 16,639 (83.9%) |
+
+The joined report counts branches too low. CI joins Cobertura reports, which hold only the number of covered branches of a line, so the joined number of a line is that of its best single report. When two parts cover different branches of one line, some are not counted. The more parts there are, the more this happens: 17 branches were missed with one integration job, and 65 with three parts.
+
+Each test run also uploads a JSON report that names every branch. Joined by those names, both runs cover the same number of branches. A few branches depend on which of two saves at the same moment comes first, so the number can differ by one or two between runs. The 80% gate of CI uses lines, which are not affected.
 
 ### Tests of 3 seconds or more
 
@@ -128,3 +139,36 @@ Most of them start a second test host, which takes 4 to 5 seconds.
 | Live update tests | Unchanged: they wait for Marten, which looks for new events once a second. Looking ten times a second in the test hosts halved their time, but made the other tests about 10% slower |
 | Tests that remove a saved field first, such as `StorageSavedBeforeLevelChangesWereKeptHasItsLocks` | Unchanged: 3 seconds on the Windows computer, but less than 1 in CI |
 | The others | Unchanged: 3 seconds or more in one run, and mostly less than 1 in the next |
+
+### Folders
+
+The number of tests, with every case of a theory counted. A test that the acceptance criteria of a specification ask for stays, also when another test proves the same: before tests of a folder are removed, they are compared with the specifications of its features.
+
+| Folder | Before | Rule, moved | Repeated, removed | Wiring | Database | Contract | After |
+| --- | --: | --: | --: | --: | --: | --: | --: |
+| `Breaches` | 595 | 17 | 9 | 83 | 327 | 159 | 569 |
+
+Times of the folder on the 18-processor computer:
+
+| `Breaches`, run alone | Time |
+| --- | --: |
+| Before step 3, one run | 142 s |
+| With the faster set-up, median of three runs | 104 s |
+| With the tests moved and removed, median of three runs | 98 s |
+
+The times of the same tests can differ by more than a tenth between runs made at different moments.
+
+### Why only one folder
+
+- The target is met: the median of the CI runs is below 8 minutes.
+- Moving and removing 26 tests of `Breaches` saved about 6 of 104 seconds. The faster set-up saved the time, and every folder already has it.
+- Removing tests has a risk. The reviews of `Breaches` found removed tests that checked something no other test did, or that a specification asks for.
+
+Repeated tests can therefore remain in the other folders. New tests follow the groups in the [testing strategy](../architecture/testing-strategy.md).
+
+### Faster set-up, for every folder
+
+- A test that only needs a won challenge gets the earlier hits from one appended event, with the actor, correlation and keystroke allowance of the product, and sends the winning key through the API. `HackingChallengePlayTests` and `BreachApiTests.ProtectedNetworkIsBreachedByAWonChallenge` still play every key through the API.
+- The test hosts hash passwords with one iteration, through the setting of ASP.NET Core. A unit test checks that the product uses 100,000.
+- The tests connect to `127.0.0.1` instead of `localhost`. On Windows, each new connection first waited 2 seconds for an IPv6 address that Docker does not answer on. CI runs on Linux and has its own setting.
+- A test database kept from a past run is emptied before its server starts, and not only after. A server that starts ends the breaches and challenges that are over. With data of a past run, it could do so while the tests emptied the same tables, and PostgreSQL then stopped one of the two: once, all 83 tests of a collection failed. CI starts with new databases and was not affected.

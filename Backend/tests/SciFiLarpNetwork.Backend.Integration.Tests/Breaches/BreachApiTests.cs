@@ -43,7 +43,8 @@ public sealed class BreachApiTests(AdministratorAuthenticationFactory factory) :
     {
         var network = await _data.NetworkAsync(level: 1);
         var hacker = await _data.HackingAsync(await _data.Challenges.HackerAsync(), network);
-        await _data.WinAsync(hacker, network);
+        (await _data.Challenges.WinKeyByKeyAsync(hacker,
+            await _data.Challenges.StartedAsync(hacker, network.NetworkId, target: "network"))).Dispose();
 
         Assert.Equal(HttpStatusCode.OK, await _data.StatusAsync(hacker, BreachTestData.BreachPath));
     }

@@ -391,16 +391,6 @@ public sealed class RemoteHackingTests(AdministratorAuthenticationFactory factor
     }
 
     [Fact]
-    public async Task StorageIsHarderByTheBonus()
-    {
-        var network = await BreachedAsync();
-        var target = await _nodes.TargetAsync(network.NetworkId);
-        var storage = await _nodes.FilledStorageAsync(new StorageOwner(target.CharacterId, network.NetworkId), level: 1);
-
-        Assert.Equal(3, await _data.DifficultyAsync(_hacker, storage, "storage"));
-    }
-
-    [Fact]
     public async Task NodesAreShownByAddressOnly()
     {
         var network = await BreachedAsync();

@@ -141,15 +141,6 @@ public sealed class StoryPlantingTests(AdministratorAuthenticationFactory factor
         Assert.Equal(difficulty, (await _data.PlantedAsync()).HackingDifficulty);
     }
 
-    [Fact]
-    public async Task NetworkWithoutProtectionStillNeedsAChallengeWithoutABonus()
-    {
-        await _data.StartAsync();
-        await _data.Breaches.Challenges.SaveSettingsAsync(HackingSettings.Default with { PlantingBonus = 0 });
-
-        Assert.Equal(1, (await _data.PlantedAsync()).HackingDifficulty);
-    }
-
     [Theory]
     [InlineData(true, 2)]
     [InlineData(false, null)]
