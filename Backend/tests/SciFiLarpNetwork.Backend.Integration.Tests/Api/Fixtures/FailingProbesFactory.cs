@@ -20,24 +20,26 @@ public sealed class FailingProbesFactory : WebApplicationFactory<Program>, IAsyn
 
     public ProbeSubscription Subscription { get; } = new();
 
-    public async ValueTask InitializeAsync() => await database.CreateOrEmptyAsync();
+    public async ValueTask InitializeAsync() => await database.CreateOrEmptyAsync(AddProbes);
 
     /// <summary>Makes both probes fail again and empties the database, with the failures the last test left.</summary>
     public async Task ResetAsync()
     {
         Projection.IsFixed = false;
         Subscription.Reset();
-        await Services.ResetAllMartenDataAsync();
+        await database.ResetAsync(Services);
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("PathBase", "/local");
-        builder.UseSetting("ConnectionStrings:EventStore", database.ConnectionString);
-        builder.ConfigureTestServices(services => services.ConfigureMarten(options =>
-        {
-            options.Projections.Add(Projection, ProjectionLifecycle.Async);
-            options.Events.Subscribe(Subscription);
-        }));
+        database.Configure(builder);
+        builder.ConfigureTestServices(AddProbes);
     }
+
+    private void AddProbes(IServiceCollection services) => services.ConfigureMarten(options =>
+    {
+        options.Projections.Add(Projection, ProjectionLifecycle.Async);
+        options.Events.Subscribe(Subscription);
+    });
 }

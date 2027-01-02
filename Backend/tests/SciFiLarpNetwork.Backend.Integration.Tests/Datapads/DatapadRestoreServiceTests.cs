@@ -1,6 +1,5 @@
 using System.Net;
 using Marten;
-using Marten.Events.Daemon.Coordination;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.Datapads;
 using SciFiLarpNetwork.Backend.Application.Media;
@@ -348,8 +347,7 @@ public sealed class DatapadRestoreServiceTests(AdministratorAuthenticationFactor
         await ForgetRemovalNamesAsync();
         await RestoreAsync(datapad, itemId);
 
-        await factory.Services.GetRequiredService<IProjectionCoordinator>().DaemonForMainDatabase()
-            .RebuildProjectionAsync<HackingLogProjection>(Token);
+        await factory.RebuildProjectionAsync<HackingLogProjection>(Token);
 
         Assert.Equal([HackingLogEntryKind.ItemRestored],
             (await new HackingLogTestData(factory).EntriesAsync()).Select(entry => entry.Kind));

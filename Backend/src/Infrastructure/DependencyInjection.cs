@@ -3,6 +3,7 @@ using SciFiLarpNetwork.Backend.Domain.Events.CharacterTypeEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.SpeciesEvents;
 using SciFiLarpNetwork.Backend.Infrastructure.CharacterCategories;
 using SciFiLarpNetwork.Backend.Infrastructure.CharacterCategories.CharacterCategoryDocuments;
+using JasperFx;
 using JasperFx.Events;
 using JasperFx.Events.Daemon;
 using JasperFx.Events.Projections;
@@ -13,6 +14,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SciFiLarpNetwork.Backend.Application.Administration;
 using SciFiLarpNetwork.Backend.Application.Devices;
@@ -101,6 +103,7 @@ using SciFiLarpNetwork.Backend.Infrastructure.AccessCards;
 using SciFiLarpNetwork.Backend.Infrastructure.AccessCards.AccessCardDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.CardIdentifications;
 using SciFiLarpNetwork.Backend.Infrastructure.CardTemplates;
+using SciFiLarpNetwork.Backend.Infrastructure.CardTemplates.CardTemplateDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.CharacterCards;
 using SciFiLarpNetwork.Backend.Infrastructure.ClientRequests;
 using SciFiLarpNetwork.Backend.Infrastructure.ClientRequests.ClientRequestDocuments;
@@ -157,14 +160,26 @@ namespace SciFiLarpNetwork.Backend.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddEventStore(this IServiceCollection services, IConfiguration configuration)
-    {
-        var connectionString = configuration.GetConnectionString("EventStore");
-        ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+    /// <param name="environment">Decides who changes the database schema when <c>EventStore:SchemaChanges</c> does not.</param>
+    public static IServiceCollection AddEventStore(this IServiceCollection services, IConfiguration configuration,
+        IHostEnvironment environment) =>
+        AddEventStore(services, configuration, EventStoreSettings.Read(configuration, environment));
 
+    /// <summary>The same event store for the database program, which connects as the maintenance user.</summary>
+    /// <param name="readPassword">Gives the password when the connection string holds none.</param>
+    public static IServiceCollection AddEventStoreMaintenance(this IServiceCollection services, IConfiguration configuration,
+        Func<string> readPassword) =>
+        AddEventStore(services, configuration, EventStoreSettings.ReadMaintenance(configuration, readPassword))
+            .AddSingleton<IEventStoreMaintenance, EventStoreMaintenance>();
+
+    private static IServiceCollection AddEventStore(IServiceCollection services, IConfiguration configuration,
+        EventStoreSettings settings)
+    {
         services.TryAddSingleton(TimeProvider.System);
+        var hostStartLog = new HostStartLog();
+        services.AddSingleton(hostStartLog);
         // The message subscription logs failed live updates; AddLogging only adds what the host has not registered.
-        services.AddLogging();
+        services.AddLogging(hostStartLog.Filter);
         services.AddSingleton<IPasswordHasher<object>, PasswordHasher<object>>();
         services.AddSingleton<AttributedSessionFactory>();
         services.AddSingleton<IAdministratorProvisioningService, AdministratorProvisioningService>();
@@ -365,6 +380,8 @@ public static class DependencyInjection
         services.TryAddSingleton<IWorkbenchProductNotifications, NoWorkbenchProductNotifications>();
         services.AddSingleton<IEventPrintListService, EventPrintListService>();
         services.AddSingleton<IEventPrintPartService, EventPrintPartService>();
+        services.AddSingleton(settings);
+        services.AddSingleton<IEventStoreSchema, EventStoreSchema>();
         services.AddHostedService<EventStoreSchemaInitializer>();
         services.AddSingleton<DeviceRegistrationBackfill>();
         services.AddHostedService(provider => provider.GetRequiredService<DeviceRegistrationBackfill>());
@@ -384,7 +401,22 @@ public static class DependencyInjection
         services.AddHostedService(provider => provider.GetRequiredService<HackingSessionSweep>());
         services.AddMarten(options =>
         {
-            options.Connection(connectionString);
+            options.Connection(settings.ConnectionString);
+            options.AutoCreateSchemaObjects = settings.SchemaChanges == SchemaChanges.Automatic
+                ? AutoCreate.CreateOrUpdate
+                : AutoCreate.None;
+
+            // No projection names these documents, and the schema gets tables only for the documents Marten knows here.
+            options.RegisterDocumentTypes(
+            [
+                typeof(CardTemplateContentDocument),
+                typeof(ConditionSampleCodeDocument),
+                typeof(HackerDayTimeDocument),
+                typeof(HackingContactDocument),
+                typeof(ItemImageFileDocument),
+                typeof(NetworkImageFileDocument),
+                typeof(SubstanceImageFileDocument)
+            ]);
             options.Events.StreamIdentity = StreamIdentity.AsGuid;
             options.Events.MetadataConfig.EnableAll();
             options.Events.MetadataConfig.UserNameEnabled = true;

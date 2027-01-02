@@ -13,7 +13,7 @@ flowchart LR
     Web[React web client<br/>Browser / Vite] -->|HTTP · Siren API| Api[.NET 10 ASP.NET Core backend]
     Admin[Avalonia management app<br/>Desktop] -->|HTTP · Siren API| Api
     Api --> Marten[Marten event store and projections]
-    Marten --> Db[(PostgreSQL 18)]
+    Marten --> Db[(PostgreSQL 19)]
 ```
 
 During local frontend development, Vite proxies `/api` requests to the backend at `http://localhost:5000`. The management app uses that same API address by default. Neither client connects directly to PostgreSQL.
@@ -52,6 +52,8 @@ docker compose down -v
 docker compose up -d
 ```
 
+Development and CI run on PostgreSQL 19, except the CI job for card printing, which has to stay on 18 for now. The product also works with the other versions that Marten supports (15 and later), but the scripts that prepare a production database are guaranteed on 19 only; see [database schema changes](docs/architecture/database-schema-changes.md#two-postgresql-users).
+
 `docker compose down -v` permanently deletes the local database data. To stop the service while preserving data, use `docker compose down`.
 
 ## Run the backend
@@ -72,6 +74,8 @@ DOTNET_ENVIRONMENT=Development dotnet run --project Backend/src/Host/SciFiLarpNe
 ```
 
 The API discovery entry point is `http://localhost:5000/api`; the initial versioned entry point is `/api/v1`, and the OpenAPI document is `/openapi/v1.json`. The host loads `appsettings.json` and `appsettings.{Environment}.json`. Environment variables override JSON settings; for example, `ConnectionStrings__EventStore` overrides `ConnectionStrings:EventStore`. Production settings intentionally contain no database credentials and require an operator-provided connection string. Never point integration tests at development or production data.
+
+In Development the backend creates and updates its database schema when it starts. In every other environment an operator does that with the program `SciFiLarpNetwork.Database`, and the backend only checks the schema; see [database schema changes](docs/architecture/database-schema-changes.md).
 
 To create the first local administrator, run the interactive bootstrap command from the backend host after PostgreSQL is ready. In PowerShell, use the Development environment selected above and run:
 
@@ -169,6 +173,7 @@ See the [testing strategy](docs/architecture/testing-strategy.md) for test-proje
 - [Architecture and project layout](docs/architecture/project-layout.md)
 - [Product scope and domain language](docs/architecture/domain-language-and-scope.md)
 - [Backend API](docs/architecture/backend-api.md)
+- [Database schema changes](docs/architecture/database-schema-changes.md)
 - [Local administrator authentication](docs/architecture/administrator-authentication.md)
 - [React web client](docs/architecture/react-web-client.md)
 - [Avalonia management app](docs/architecture/avalonia-management-app.md)

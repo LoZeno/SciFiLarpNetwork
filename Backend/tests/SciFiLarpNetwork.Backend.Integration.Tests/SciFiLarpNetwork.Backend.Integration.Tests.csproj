@@ -25,11 +25,14 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Host\SciFiLarpNetwork.Backend.csproj" />
+    <!-- Only built: the tests run it as a program from its own folder. -->
+    <ProjectReference Include="..\..\src\Database\SciFiLarpNetwork.Database.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <ItemGroup>
     <None Update="coverlet.mtp.appsettings.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\..\deployment\Database\database-rights.sql" Link="database-rights.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

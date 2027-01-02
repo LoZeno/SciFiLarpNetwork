@@ -7,7 +7,7 @@ The repository root `README.md` documents how to configure, build, run, and trou
 ## Acceptance criteria
 
 - Two clearly separate parts: one for operators who run a release, and one for developers who build from source.
-- Document prerequisites and configuration for the web client and its host, the backend, the Management application, and PostgreSQL 18.
+- Document prerequisites and configuration for the web client and its host, the backend, the Management application, and PostgreSQL 19. Say which other versions work, and that the operator then makes the users ([SPEC-80](SPEC-80-production-schema-changes.md)).
 - Explain required settings, their purpose, safe local-development defaults, and how to provide secrets without committing them.
 - For operators, give the full path of [SPEC-18](SPEC-18-self-hosted-deployment.md) from the archives: choosing the files, PostgreSQL and its users, schema changes ([SPEC-80](SPEC-80-production-schema-changes.md)), the first administrator, certificates ([SPEC-23](SPEC-23-venue-https-certificates.md), [SPEC-82](SPEC-82-certificate-page.md)), firewall ports, and starting.
 - Describe the usual set-ups: everything on one computer, Game Master computers with only the Management application, and the web client and backend on separate computers.

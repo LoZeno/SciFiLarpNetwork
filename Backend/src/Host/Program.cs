@@ -1,9 +1,6 @@
 using System.Globalization;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using JasperFx;
-using Marten;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -39,6 +36,7 @@ using SciFiLarpNetwork.Backend.Application.Mailbox;
 using SciFiLarpNetwork.Backend.Application.Messages;
 using SciFiLarpNetwork.Backend.Infrastructure;
 using SciFiLarpNetwork.Backend.Infrastructure.CharacterCards;
+using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 using SciFiLarpNetwork.Backend.Localization.Text;
 using SciFiLarpNetwork.Common.Siren;
 using SciFiLarpNetwork.Backend.Api.EventPrints;
@@ -48,14 +46,14 @@ var operatorCommand = args.SingleOrDefault(argument => argument is "--bootstrap-
 var hostArguments = operatorCommand is null
     ? args
     : args.Where(argument => !string.Equals(argument, operatorCommand, StringComparison.Ordinal)).ToArray();
-// Only a command word such as "projections" reaches Marten's command line, so a normal start never depends on it.
-var isMartenCommand = operatorCommand is null && args.Length > 0 && !args[0].StartsWith('-');
-var builder = WebApplication.CreateBuilder(hostArguments);
-if (isMartenCommand)
+if (args.Length > 0 && !args[0].StartsWith('-'))
 {
-    builder.Host.ApplyJasperFxExtensions();
+    await Console.Error.WriteLineAsync(
+        $"The backend has no command '{args[0]}'. The program SciFiLarpNetwork.Database beside it does the work on the database.");
+    return 1;
 }
 
+var builder = WebApplication.CreateBuilder(hostArguments);
 builder.Services
     .AddControllers(options =>
     {
@@ -113,7 +111,16 @@ builder.Services.AddSingleton(CharacterProductResources.Feature);
 builder.Services.AddSingleton<IApiErrorResponseFactory, ApiErrorResponseFactory>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<IEventActorContext, HttpEventActorContext>();
-builder.Services.AddEventStore(builder.Configuration);
+try
+{
+    builder.Services.AddEventStore(builder.Configuration, builder.Environment);
+}
+catch (EventStoreStartException exception)
+{
+    await Console.Error.WriteLineAsync(exception.Message);
+    return 1;
+}
+
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<IMessageNotifications, SignalRMessageNotifications>();
 builder.Services.AddSingleton<IWorkbenchProductNotifications, SignalRWorkbenchProductNotifications>();
@@ -219,6 +226,8 @@ if (operatorCommand is not null)
     string credential = string.Empty;
     try
     {
+        // First of all, so nobody types a password for a database that is not ready.
+        await app.Services.GetRequiredService<IEventStoreSchema>().PrepareAsync(CancellationToken.None);
         if (Console.IsInputRedirected)
         {
             throw new InvalidOperationException("Administrator setup requires an interactive local console.");
@@ -226,8 +235,8 @@ if (operatorCommand is not null)
 
         Console.Write("Administrator account name (3-64 characters, letters/digits first, no special characters): ");
         userName = Console.ReadLine()?.Trim() ?? string.Empty;
-        password = ReadOperatorPassword("Password (minimum 12 characters): ");
-        passwordConfirmation = ReadOperatorPassword("Confirm password: ");
+        password = OperatorConsole.ReadPassword("Password (minimum 12 characters): ");
+        passwordConfirmation = OperatorConsole.ReadPassword("Confirm password: ");
         if (!string.Equals(password, passwordConfirmation, StringComparison.Ordinal))
         {
             throw new InvalidOperationException("The password entries did not match.");
@@ -243,8 +252,6 @@ if (operatorCommand is not null)
             throw new InvalidOperationException("Password must be at least 12 characters long.");
         }
 
-        await app.Services.GetRequiredService<IDocumentStore>()
-            .Storage.ApplyAllConfiguredChangesToDatabaseAsync();
         var provisioningService = app.Services.GetRequiredService<IAdministratorProvisioningService>();
         credential = operatorCommand == "--bootstrap-admin"
             ? await provisioningService.IssueBootstrapCredentialAsync()
@@ -261,6 +268,11 @@ if (operatorCommand is not null)
             ? "The first administrator account was created."
             : "The administrator credentials were reset and existing sessions revoked.");
     }
+    catch (EventStoreStartException exception)
+    {
+        await Console.Error.WriteLineAsync(exception.Message);
+        return 1;
+    }
     finally
     {
         credential = string.Empty;
@@ -273,40 +285,20 @@ if (operatorCommand is not null)
     return 0;
 }
 
-if (isMartenCommand)
+// Read before the run, which disposes the services when it ends.
+var lifetime = app.Lifetime;
+try
 {
-    return await app.RunJasperFxCommands(args);
+    await app.RunAsync();
+}
+catch (OperationCanceledException) when (lifetime.ApplicationStopping.IsCancellationRequested)
+{
+    // Stopped while it waited for the database server, which is not a failure.
+}
+catch (EventStoreStartException)
+{
+    // The event store has logged the reason, and the log shows on the console too.
+    return 1;
 }
 
-await app.RunAsync();
 return 0;
-
-static string ReadOperatorPassword(string prompt)
-{
-    Console.Write(prompt);
-    var password = new StringBuilder();
-    while (true)
-    {
-        var key = Console.ReadKey(intercept: true);
-        if (key.Key == ConsoleKey.Enter)
-        {
-            Console.WriteLine();
-            return password.ToString();
-        }
-
-        if (key.Key == ConsoleKey.Backspace)
-        {
-            if (password.Length > 0)
-            {
-                password.Length--;
-            }
-
-            continue;
-        }
-
-        if (!char.IsControl(key.KeyChar))
-        {
-            password.Append(key.KeyChar);
-        }
-    }
-}

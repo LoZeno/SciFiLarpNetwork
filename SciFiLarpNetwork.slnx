@@ -13,6 +13,9 @@
   <Folder Name="/Backend/src/Host/">
     <Project Path="Backend/src/Host/SciFiLarpNetwork.Backend.csproj" />
   </Folder>
+  <Folder Name="/Backend/src/Database/">
+    <Project Path="Backend/src/Database/SciFiLarpNetwork.Database.csproj" />
+  </Folder>
   <Folder Name="/Backend/tests/Domain/">
     <Project Path="Backend/tests/SciFiLarpNetwork.Backend.Domain.Tests/SciFiLarpNetwork.Backend.Domain.Tests.csproj" />
   </Folder>

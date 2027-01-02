@@ -48,7 +48,7 @@ updates:
       time: "06:00"
       timezone: "Europe/London"
 
-  # 4. Docker Compose images (e.g., PostgreSQL 18 in compose.yaml)
+  # 4. Docker Compose images (e.g., PostgreSQL 19 in compose.yaml)
   - package-ecosystem: "docker-compose"
     directory: "/"
     schedule:

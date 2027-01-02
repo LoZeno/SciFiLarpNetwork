@@ -1,24 +1,75 @@
-using Marten;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 
-internal sealed class EventStoreSchemaInitializer(IDocumentStore documentStore) : IHostedService
+/// <summary>
+/// Prepares the schema before anything else of the backend starts. After a restart of the computer the backend can start
+/// before PostgreSQL, so outside development it waits for the server; until then it answers no calls.
+/// </summary>
+internal sealed partial class EventStoreSchemaInitializer(
+    IEventStoreSchema schema,
+    EventStoreSettings settings,
+    TimeProvider timeProvider,
+    HostStartLog hostStartLog,
+    ILogger<EventStoreSchemaInitializer> logger) : IHostedService
 {
-    private static readonly SemaphoreSlim InitializationLock = new(1, 1);
+    private static readonly TimeSpan FirstDelay = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan LongestDelay = TimeSpan.FromSeconds(30);
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        await InitializationLock.WaitAsync(cancellationToken);
         try
         {
-            await documentStore.Storage.ApplyAllConfiguredChangesToDatabaseAsync();
+            await WaitUntilReadyAsync(cancellationToken);
         }
-        finally
+        catch (EventStoreStartException exception)
         {
-            InitializationLock.Release();
+            hostStartLog.Silence();
+            LogStopped(exception.Message);
+            throw;
+        }
+        catch (OperationCanceledException)
+        {
+            hostStartLog.Silence();
+            throw;
         }
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    private async Task WaitUntilReadyAsync(CancellationToken cancellationToken)
+    {
+        var delay = FirstDelay;
+        while (await FindReasonToWaitAsync(cancellationToken) is { } reason)
+        {
+            LogWaiting(reason, delay.TotalSeconds);
+            await Task.Delay(delay, timeProvider, cancellationToken);
+            delay = delay * 2 < LongestDelay ? delay * 2 : LongestDelay;
+        }
+    }
+
+    /// <returns><see langword="null"/> when the schema is ready.</returns>
+    private async Task<string?> FindReasonToWaitAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await schema.PrepareAsync(cancellationToken);
+            return null;
+        }
+        catch (EventStoreStartException exception) when (exception.ServerIsUnavailable && settings.WaitsForServer)
+        {
+            return exception.Message;
+        }
+    }
+
+    [LoggerMessage(
+        Level = LogLevel.Critical,
+        Message = "{Reason}")]
+    private partial void LogStopped(string reason);
+
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "{Reason} Trying again in {Seconds} seconds.")]
+    private partial void LogWaiting(string reason, double seconds);
 }

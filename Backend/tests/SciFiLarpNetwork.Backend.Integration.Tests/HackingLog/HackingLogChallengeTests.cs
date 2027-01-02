@@ -1,6 +1,5 @@
 using System.Net;
 using Marten;
-using Marten.Events.Daemon.Coordination;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.HackingLog;
 using SciFiLarpNetwork.Backend.Application.HackingPlugs;
@@ -193,8 +192,7 @@ public sealed class HackingLogChallengeTests(AdministratorAuthenticationFactory 
             await session.SaveChangesAsync(Token);
         }
 
-        await factory.Services.GetRequiredService<IProjectionCoordinator>().DaemonForMainDatabase()
-            .RebuildProjectionAsync<HackingLogProjection>(Token);
+        await factory.RebuildProjectionAsync<HackingLogProjection>(Token);
 
         Assert.Equal(before, await _log.EntriesAsync());
     }

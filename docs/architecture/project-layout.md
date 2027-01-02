@@ -18,7 +18,7 @@ Management/
 Localization/     Shared English and Italian resource files
 Themes/           Shared network theme colours and SVG backgrounds
 deployment/
-  Database/      Database installation and configuration assets
+  Database/      SQL scripts that prepare a production database and its two users
 docs/
   architecture/
   specifications/
