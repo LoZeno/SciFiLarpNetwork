@@ -122,6 +122,26 @@ public sealed class DatabaseServerStartTests : IAsyncLifetime
             output);
     }
 
+    [Theory]
+    [InlineData("SELECT 1", "Automatic", "")]
+    [InlineData("SELECT 1", "Automatic", "--bootstrap-admin")]
+    [InlineData("REVOKE CONNECT ON DATABASE {0} FROM " + DatabaseUsers.Runtime, "Manual", "")]
+    public async Task AUserWithoutTheNeededRightsStopsTheServerWithOnlyAMessage(
+        string earlierChange, string schemaChanges, string command)
+    {
+        var name = new NpgsqlConnectionStringBuilder(database.AdministratorConnection).Database;
+        await DatabaseUsers.ExecuteAsync(
+            database.AdministratorConnection, earlierChange.Replace("{0}", name, StringComparison.Ordinal));
+
+        var (exitCode, output) = await HostProgram.RunAsync(
+            Settings(database.RuntimeConnection, schemaChanges: schemaChanges), command.Length == 0 ? [] : [command]);
+
+        Assert.True(
+            exitCode == 1 && output.Contains("does not have the rights", StringComparison.Ordinal) &&
+            !output.Contains("Unhandled exception", StringComparison.Ordinal),
+            output);
+    }
+
     [Fact]
     public async Task ADevelopmentServerDoesNotWaitForPostgreSql()
     {

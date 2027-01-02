@@ -53,19 +53,20 @@ if [[ -n "$without_password" ]]; then
   exit 1
 fi
 
-psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -q -c "CREATE ROLE reused_owner" -c "CREATE ROLE reused_group" \
+psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -q -c "CREATE ROLE reused_owner" -c "CREATE ROLE reused_group CREATEDB CREATEROLE" \
   -c "CREATE ROLE reused_login LOGIN" -c "GRANT reused_owner TO reused_group" -c "GRANT reused_group TO reused_login"
 if output=$(prepare_database -v database=reused -v maintenance_user=reused_owner -v runtime_user=reused_login 2>&1) \
-  || ! grep -q "must not be a member" <<< "$output"; then
-  echo "The script must refuse a runtime user that is a member of the maintenance user. It said: $output"
+  || ! grep -q "must not be a member of another role" <<< "$output"; then
+  echo "The script must refuse a runtime user that is a member of another role. It said: $output"
   exit 1
 fi
 psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -q -c "REVOKE reused_owner FROM reused_group"
 prepare_database -v database=reused -v maintenance_user=reused_owner -v runtime_user=reused_group
-cannot_log_in=$(psql -h localhost -U postgres -d postgres -At \
-  -c "SELECT rolname FROM pg_roles WHERE rolname IN ('reused_owner', 'reused_group') AND NOT rolcanlogin")
-if [[ -n "$cannot_log_in" ]]; then
-  echo "The script must let both users log in. These cannot: $cannot_log_in"
+wrong_attributes=$(psql -h localhost -U postgres -d postgres -At \
+  -c "SELECT rolname FROM pg_roles WHERE rolname IN ('reused_owner', 'reused_group')
+      AND (NOT rolcanlogin OR rolcreatedb OR rolcreaterole)")
+if [[ -n "$wrong_attributes" ]]; then
+  echo "Both users must be able to log in, and not to make databases or users. Wrong: $wrong_attributes"
   exit 1
 fi
 

@@ -52,7 +52,7 @@ docker compose down -v
 docker compose up -d
 ```
 
-Development and CI run on PostgreSQL 19. The product also works with the other versions that Marten supports (15 and later), but the scripts that prepare a production database are guaranteed on 19 only; see [database schema changes](docs/architecture/database-schema-changes.md#two-postgresql-users).
+Development and CI run on PostgreSQL 19, except the CI job for card printing, which has to stay on 18 for now. The product also works with the other versions that Marten supports (15 and later), but the scripts that prepare a production database are guaranteed on 19 only; see [database schema changes](docs/architecture/database-schema-changes.md#two-postgresql-users).
 
 `docker compose down -v` permanently deletes the local database data. To stop the service while preserving data, use `docker compose down`.
 

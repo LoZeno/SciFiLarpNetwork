@@ -32,6 +32,9 @@ internal static class DatabaseStartErrors
             new EventStoreStartException("The database server refused the user or the password of the connection string."),
         PostgresException { SqlState: PostgresErrorCodes.InvalidCatalogName } =>
             new EventStoreStartException("The database named in the connection string does not exist."),
+        PostgresException { SqlState: PostgresErrorCodes.InsufficientPrivilege } => new EventStoreStartException(
+            "The user of the connection string does not have the rights this needs. In Automatic mode it must own the database " +
+            "schema. Otherwise use Manual mode, and run the command 'db-apply' with the maintenance user."),
         PostgresException postgres when IsStartingOrStopping(postgres.SqlState) => ServerUnavailable(postgres.SqlState),
         PostgresException { SqlState: PostgresErrorCodes.QueryCanceled } => StatementTimedOut(),
         NpgsqlException { InnerException: TimeoutException } when hasConnected => StatementTimedOut(),

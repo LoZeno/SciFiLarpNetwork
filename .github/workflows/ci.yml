@@ -245,7 +245,8 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
-      # Docker service containers exist only on Linux runners; this action installs PostgreSQL on every OS.
+      # Docker service containers exist only on Linux runners; this action installs PostgreSQL on every OS. Version 9 of it
+      # offers no PostgreSQL 19 yet: move to 19 when it does (SPEC-80).
       - name: Start PostgreSQL
         uses: ikalnytskyi/action-setup-postgres@325155bfd7807b2a21ac9c2c7bb9b9a6eacc44df # v9
         with:

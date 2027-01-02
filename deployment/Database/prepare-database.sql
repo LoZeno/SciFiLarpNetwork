@@ -38,11 +38,10 @@ SELECT EXISTS (
 \endif
 
 SELECT EXISTS (
-    SELECT FROM pg_roles runtime, pg_roles maintenance
-    WHERE runtime.rolname = :'runtime_user' AND maintenance.rolname = :'maintenance_user'
-        AND pg_has_role(runtime.oid, maintenance.oid, 'MEMBER')) AS is_member \gset
+    SELECT FROM pg_auth_members membership JOIN pg_roles runtime ON runtime.oid = membership.member
+    WHERE runtime.rolname = :'runtime_user') AS is_member \gset
 \if :is_member
-    DO $$ BEGIN RAISE EXCEPTION 'The runtime user must not be a member of the maintenance user, whose rights it would have.'; END $$;
+    DO $$ BEGIN RAISE EXCEPTION 'The runtime user must not be a member of another role, whose rights it would have.'; END $$;
 \endif
 
 -- Keeps the passwords below out of the server's log, whatever it is set to record.
@@ -70,7 +69,7 @@ SELECT NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'runtime_user') AS is_n
 \if :is_new
     CREATE ROLE :"runtime_user";
 \endif
-ALTER ROLE :"runtime_user" LOGIN;
+ALTER ROLE :"runtime_user" LOGIN NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 SELECT :'runtime_password' <> '' AS has_password, rolpassword IS NULL AS needs_password
 FROM pg_authid WHERE rolname = :'runtime_user' \gset
 \if :has_password
