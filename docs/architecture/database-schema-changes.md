@@ -64,6 +64,8 @@ A password in a connection string needs the double quotes when it holds a charac
 
 From the source code the command is `dotnet run --project Backend/src/Host/SciFiLarpNetwork.Backend.csproj -- db-apply`. It is `db-apply`, never `--db-apply`, which starts the server. `db-assert` only tells whether the schema is up to date, and what differs.
 
+`db-apply` first checks that its user may change the schema. When it may not, for example because `ConnectionStrings:EventStoreMaintenance` is not set and the runtime user is used, it stops with a message and changes nothing.
+
 ### Rebuild projections
 
 `projections rebuild` empties tables with `TRUNCATE`, which the runtime user may not do. It is not a schema command, so give it the maintenance user in `ConnectionStrings__EventStore`, in that one shell, with the backend stopped. `projections parked`, also with `--replay`, works with the runtime user.

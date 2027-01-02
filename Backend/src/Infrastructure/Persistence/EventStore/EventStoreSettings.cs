@@ -5,18 +5,20 @@ using Npgsql;
 namespace SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 
 /// <summary>How the event store connects, and who changes its schema.</summary>
+/// <param name="ConnectionName">The name of the setting the connection string comes from.</param>
 /// <param name="WaitsForServer">Whether a start waits for a database server that does not answer yet.</param>
 /// <param name="HasUnusedMaintenanceConnection">Whether the running backend was given the maintenance connection, which
 /// belongs to the operator alone.</param>
 internal sealed record EventStoreSettings(
     string ConnectionString,
+    string ConnectionName,
     SchemaChanges SchemaChanges,
     bool WaitsForServer,
     bool HasUnusedMaintenanceConnection)
 {
     public const string SchemaChangesSetting = "EventStore:SchemaChanges";
     private const string RuntimeConnection = "EventStore";
-    private const string MaintenanceConnection = "EventStoreMaintenance";
+    public const string MaintenanceConnection = "EventStoreMaintenance";
 
     public static EventStoreSettings Read(IConfiguration configuration, IHostEnvironment environment,
         EventStoreConnection connection)
@@ -24,7 +26,8 @@ internal sealed record EventStoreSettings(
         var runtime = configuration.GetConnectionString(RuntimeConnection);
         var maintenance = configuration.GetConnectionString(MaintenanceConnection);
         var hasMaintenance = !string.IsNullOrWhiteSpace(maintenance);
-        var connectionString = connection == EventStoreConnection.Maintenance && hasMaintenance ? maintenance : runtime;
+        var usesMaintenance = connection == EventStoreConnection.Maintenance && hasMaintenance;
+        var connectionString = usesMaintenance ? maintenance : runtime;
         if (string.IsNullOrWhiteSpace(connectionString))
         {
             throw new EventStoreStartException(
@@ -34,7 +37,8 @@ internal sealed record EventStoreSettings(
         ThrowIfUnusable(connectionString);
 
         var schemaChanges = ReadSchemaChanges(configuration, environment);
-        return new EventStoreSettings(connectionString, schemaChanges, !environment.IsDevelopment(),
+        return new EventStoreSettings(connectionString, usesMaintenance ? MaintenanceConnection : RuntimeConnection, schemaChanges,
+            !environment.IsDevelopment(),
             hasMaintenance && connection == EventStoreConnection.Runtime && schemaChanges == SchemaChanges.Manual);
     }
 

@@ -145,6 +145,7 @@ public sealed class DatabaseServerStartTests : IAsyncLifetime
     [Theory]
     [InlineData("")]
     [InlineData("--bootstrap-admin")]
+    [InlineData("db-apply")]
     public async Task AMissingPasswordStopsTheServerWithOnlyAMessage(string command)
     {
         var withoutPassword = new NpgsqlConnectionStringBuilder(database.RuntimeConnection) { Password = null };

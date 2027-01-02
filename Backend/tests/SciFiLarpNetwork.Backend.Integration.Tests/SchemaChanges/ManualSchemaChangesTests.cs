@@ -98,6 +98,17 @@ public sealed class ManualSchemaChangesTests : IAsyncLifetime
         Assert.Equal((0, AdministratorOperationResult.Succeeded, true), (exitCode, created, await host.IsReadyAsync()));
     }
 
+    [Fact]
+    public async Task ApplyingAsTheRuntimeUserNamesTheMissingConnection()
+    {
+        var (exitCode, output) = await HostProgram.RunAsync(Settings(database.RuntimeConnection), "db-apply");
+
+        Assert.True(
+            exitCode == 1 && output.Contains("Set ConnectionStrings:EventStoreMaintenance", StringComparison.Ordinal) &&
+            !output.Contains("CREATE TABLE", StringComparison.Ordinal) && !HostProgram.ShowsAStackTrace(output),
+            output[..Math.Min(output.Length, 2000)]);
+    }
+
     [Theory]
     [InlineData("db-assert")]
     [InlineData("db-list")]
@@ -170,6 +181,24 @@ public sealed class ManualSchemaChangesTests : IAsyncLifetime
 
         var exception = await Assert.ThrowsAsync<PostgresException>(
             () => DatabaseUsers.ExecuteAsync(earlier.RuntimeConnection, statement));
+
+        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, exception.SqlState);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("IN SCHEMA public")]
+    public async Task ARuntimeUserLosesTheRightsItWouldGetOnLaterTables(string scope)
+    {
+        await using var earlier = await TwoUserDatabase.CreateWithOneUserAsync();
+        await DatabaseUsers.ExecuteAsync(
+            earlier.AdministratorConnection,
+            $"ALTER DEFAULT PRIVILEGES FOR ROLE {DatabaseUsers.Maintenance} {scope} GRANT ALL ON TABLES TO {DatabaseUsers.Runtime}");
+        await DatabaseUsers.GiveRightsAsync(earlier.AdministratorConnection);
+        await TwoUserDatabase.ApplySchemaAsync(earlier.MaintenanceConnection);
+
+        var exception = await Assert.ThrowsAsync<PostgresException>(
+            () => DatabaseUsers.ExecuteAsync(earlier.RuntimeConnection, "TRUNCATE mt_events CASCADE"));
 
         Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, exception.SqlState);
     }

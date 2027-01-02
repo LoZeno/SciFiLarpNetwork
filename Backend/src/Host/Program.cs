@@ -298,6 +298,19 @@ if (operatorCommand is not null)
 
 if (isMartenCommand)
 {
+    if (SchemaCommands.ChangesSchema(args[0]))
+    {
+        try
+        {
+            await app.Services.GetRequiredService<IEventStoreSchema>().EnsureChangesAreAllowedAsync(CancellationToken.None);
+        }
+        catch (EventStoreStartException exception)
+        {
+            await Console.Error.WriteLineAsync(exception.Message);
+            return 1;
+        }
+    }
+
     return await app.RunJasperFxCommands(args);
 }
 
