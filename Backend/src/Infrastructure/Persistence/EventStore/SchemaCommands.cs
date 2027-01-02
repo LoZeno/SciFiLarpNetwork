@@ -8,10 +8,18 @@ public static class SchemaCommands
         "db-apply", "db-assert", "db-patch", "db-dump", "db-list", "resources"
     };
 
+    /// <summary>The others, such as 'db-dump', also work without a database server.</summary>
+    private static readonly HashSet<string> NamesThatNeedTheServer = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "db-apply", "db-assert", "db-patch", "resources", "projections"
+    };
+
     private static readonly HashSet<string> ReadingResourceActions = new(StringComparer.OrdinalIgnoreCase)
     {
         "check", "list", "statistics"
     };
+
+    public static bool NeedsServer(string command) => NamesThatNeedTheServer.Contains(command);
 
     /// <summary>Whether a command, the first of the arguments, changes the schema. Without an action, 'resources' does.</summary>
     public static bool ChangesSchema(IReadOnlyList<string> arguments) =>

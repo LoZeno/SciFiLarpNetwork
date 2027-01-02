@@ -184,6 +184,33 @@ public sealed class DatabaseServerStartTests : IAsyncLifetime
         Assert.Equal((1, true), (exitCode, output.Contains("Check that PostgreSQL is running", StringComparison.Ordinal)));
     }
 
+    [Theory]
+    [InlineData("db-assert")]
+    [InlineData("db-patch", "changes.sql")]
+    [InlineData("resources", "check")]
+    [InlineData("projections", "rebuild")]
+    public async Task ACommandThatCannotReachTheServerShowsOnlyAMessage(params string[] command)
+    {
+        var (exitCode, output) = await HostProgram.RunAsync(Settings(Unreachable(database.MaintenanceConnection)), command);
+
+        Assert.True(
+            exitCode == 1 && output.Contains("Check that PostgreSQL is running", StringComparison.Ordinal) &&
+            !HostProgram.ShowsAStackTrace(output),
+            output);
+    }
+
+    [Fact]
+    public async Task ACommandWithAWrongPasswordShowsOnlyAMessage()
+    {
+        var (exitCode, output) = await HostProgram.RunAsync(
+            Settings(WithWrongPassword(database.MaintenanceConnection)), "db-assert");
+
+        Assert.True(
+            exitCode == 1 && output.Contains("refused the user or the password", StringComparison.Ordinal) &&
+            !HostProgram.ShowsAStackTrace(output),
+            output);
+    }
+
     [Fact]
     public async Task AnAdministratorCommandDoesNotWaitForPostgreSql()
     {

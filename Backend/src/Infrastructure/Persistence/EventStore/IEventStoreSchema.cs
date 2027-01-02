@@ -11,7 +11,8 @@ public interface IEventStoreSchema
     /// do, without connection details.</exception>
     Task PrepareAsync(CancellationToken cancellationToken);
 
-    /// <summary>Makes sure the user of the connection may change the schema, and changes nothing.</summary>
-    /// <exception cref="EventStoreStartException">It may not, or the database cannot be used.</exception>
-    Task EnsureChangesAreAllowedAsync(CancellationToken cancellationToken);
+    /// <summary>Makes sure a command can use the database, and changes nothing.</summary>
+    /// <param name="changesSchema">Whether the user of the connection must have the right to change the schema.</param>
+    /// <exception cref="EventStoreStartException">The command cannot use it.</exception>
+    Task EnsureCommandCanRunAsync(bool changesSchema, CancellationToken cancellationToken);
 }

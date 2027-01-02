@@ -73,7 +73,7 @@ fi
 # As on a server that was set up without UTF-8.
 template_encoding() {
   psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -q \
-    -c "UPDATE pg_database SET encoding = pg_char_to_encoding('$1') WHERE datname = 'template1'"
+    -c "UPDATE pg_database SET encoding = pg_char_to_encoding('$1') WHERE datname IN ('template0', 'template1')"
 }
 template_encoding SQL_ASCII
 prepare_database -v database=accents

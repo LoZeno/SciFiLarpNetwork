@@ -47,15 +47,15 @@ BEGIN
     END LOOP;
 END $$;
 
-REVOKE ALL ON ALL TABLES IN SCHEMA public FROM :"runtime_user" CASCADE;
-REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM :"runtime_user" CASCADE;
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC, :"runtime_user" CASCADE;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC, :"runtime_user" CASCADE;
 
 -- Rights on what the maintenance user creates later, from an earlier set-up.
-ALTER DEFAULT PRIVILEGES FOR ROLE :"maintenance_user" REVOKE ALL ON TABLES FROM :"runtime_user";
-ALTER DEFAULT PRIVILEGES FOR ROLE :"maintenance_user" REVOKE ALL ON SEQUENCES FROM :"runtime_user";
+ALTER DEFAULT PRIVILEGES FOR ROLE :"maintenance_user" REVOKE ALL ON TABLES FROM PUBLIC, :"runtime_user";
+ALTER DEFAULT PRIVILEGES FOR ROLE :"maintenance_user" REVOKE ALL ON SEQUENCES FROM PUBLIC, :"runtime_user";
 ALTER DEFAULT PRIVILEGES FOR ROLE :"maintenance_user" REVOKE ALL ON ROUTINES FROM :"runtime_user";
-ALTER DEFAULT PRIVILEGES FOR ROLE :"maintenance_user" IN SCHEMA public REVOKE ALL ON TABLES FROM :"runtime_user";
-ALTER DEFAULT PRIVILEGES FOR ROLE :"maintenance_user" IN SCHEMA public REVOKE ALL ON SEQUENCES FROM :"runtime_user";
+ALTER DEFAULT PRIVILEGES FOR ROLE :"maintenance_user" IN SCHEMA public REVOKE ALL ON TABLES FROM PUBLIC, :"runtime_user";
+ALTER DEFAULT PRIVILEGES FOR ROLE :"maintenance_user" IN SCHEMA public REVOKE ALL ON SEQUENCES FROM PUBLIC, :"runtime_user";
 ALTER DEFAULT PRIVILEGES FOR ROLE :"maintenance_user" IN SCHEMA public REVOKE ALL ON ROUTINES FROM :"runtime_user";
 
 -- The same rights twice: on what exists now, and on what the maintenance user creates later.

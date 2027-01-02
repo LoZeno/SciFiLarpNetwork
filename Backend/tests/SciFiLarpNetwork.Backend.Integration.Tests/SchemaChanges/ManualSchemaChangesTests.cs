@@ -225,6 +225,7 @@ public sealed class ManualSchemaChangesTests : IAsyncLifetime
     [InlineData(EveryGrant, "CREATE SCHEMA another")]
     [InlineData(EveryGrant, "CREATE TEMPORARY TABLE another (id int)")]
     [InlineData(EveryGrant, "TRUNCATE mt_events CASCADE")]
+    [InlineData("GRANT ALL ON ALL TABLES IN SCHEMA public TO PUBLIC", "TRUNCATE mt_events CASCADE")]
     [InlineData("ALTER SCHEMA public OWNER TO " + DatabaseUsers.Runtime, "CREATE TABLE another (id int)")]
     public async Task ARuntimeUserLosesTheRightsItHadBefore(string earlierRights, string statement)
     {
@@ -240,14 +241,16 @@ public sealed class ManualSchemaChangesTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("")]
-    [InlineData("IN SCHEMA public")]
-    public async Task ARuntimeUserLosesTheRightsItWouldGetOnLaterTables(string scope)
+    [InlineData("", DatabaseUsers.Runtime)]
+    [InlineData("IN SCHEMA public", DatabaseUsers.Runtime)]
+    [InlineData("", "PUBLIC")]
+    [InlineData("IN SCHEMA public", "PUBLIC")]
+    public async Task ARuntimeUserLosesTheRightsItWouldGetOnLaterTables(string scope, string user)
     {
         await using var earlier = await TwoUserDatabase.CreateWithOneUserAsync();
         await DatabaseUsers.ExecuteAsync(
             earlier.AdministratorConnection,
-            $"ALTER DEFAULT PRIVILEGES FOR ROLE {DatabaseUsers.Maintenance} {scope} GRANT ALL ON TABLES TO {DatabaseUsers.Runtime}");
+            $"ALTER DEFAULT PRIVILEGES FOR ROLE {DatabaseUsers.Maintenance} {scope} GRANT ALL ON TABLES TO {user}");
         await DatabaseUsers.GiveRightsAsync(earlier.AdministratorConnection);
         await TwoUserDatabase.ApplySchemaAsync(earlier.MaintenanceConnection);
 

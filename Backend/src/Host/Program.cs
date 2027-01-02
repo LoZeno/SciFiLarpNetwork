@@ -298,11 +298,12 @@ if (operatorCommand is not null)
 
 if (isMartenCommand)
 {
-    if (SchemaCommands.ChangesSchema(args))
+    if (SchemaCommands.NeedsServer(args[0]))
     {
         try
         {
-            await app.Services.GetRequiredService<IEventStoreSchema>().EnsureChangesAreAllowedAsync(CancellationToken.None);
+            await app.Services.GetRequiredService<IEventStoreSchema>()
+                .EnsureCommandCanRunAsync(SchemaCommands.ChangesSchema(args), CancellationToken.None);
         }
         catch (EventStoreStartException exception)
         {

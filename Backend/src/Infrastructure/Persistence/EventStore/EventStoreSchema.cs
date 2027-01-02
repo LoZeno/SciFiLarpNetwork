@@ -36,7 +36,7 @@ internal sealed partial class EventStoreSchema(
         }
     }
 
-    public async Task EnsureChangesAreAllowedAsync(CancellationToken cancellationToken)
+    public async Task EnsureCommandCanRunAsync(bool changesSchema, CancellationToken cancellationToken)
     {
         var hasConnected = false;
         try
@@ -44,22 +44,30 @@ internal sealed partial class EventStoreSchema(
             await using var connection = documentStore.Storage.Database.CreateConnection();
             await connection.OpenAsync(cancellationToken);
             hasConnected = true;
-            if (!await MayCreateTablesAsync(connection, cancellationToken))
+            if (changesSchema)
             {
-                throw new EventStoreStartException(
-                    $"The user of ConnectionStrings:{settings.ConnectionName} may not change the database schema. Nothing was " +
-                    $"changed. Set ConnectionStrings:{EventStoreSettings.MaintenanceConnection} to the connection string of the " +
-                    "maintenance user, only in the shell that runs this command.");
-            }
-
-            if (!await OwnsSchemaAsync(connection, cancellationToken))
-            {
-                LogAnotherOwner();
+                await EnsureChangesAreAllowedAsync(connection, cancellationToken);
             }
         }
         catch (Exception exception) when (DatabaseStartErrors.Describe(exception, hasConnected) is { } described)
         {
             throw described;
+        }
+    }
+
+    private async Task EnsureChangesAreAllowedAsync(NpgsqlConnection connection, CancellationToken cancellationToken)
+    {
+        if (!await MayCreateTablesAsync(connection, cancellationToken))
+        {
+            throw new EventStoreStartException(
+                $"The user of ConnectionStrings:{settings.ConnectionName} may not change the database schema. Nothing was " +
+                $"changed. Set ConnectionStrings:{EventStoreSettings.MaintenanceConnection} to the connection string of the " +
+                "maintenance user, only in the shell that runs this command.");
+        }
+
+        if (!await OwnsSchemaAsync(connection, cancellationToken))
+        {
+            LogAnotherOwner();
         }
     }
 

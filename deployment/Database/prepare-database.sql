@@ -90,7 +90,14 @@ FROM pg_authid WHERE rolname = :'runtime_user' \gset
 
 SELECT NOT EXISTS (SELECT FROM pg_database WHERE datname = :'database') AS is_new \gset
 \if :is_new
-    CREATE DATABASE :"database" OWNER :"maintenance_user" ENCODING 'UTF8' TEMPLATE template0;
+    -- PostgreSQL refuses UTF8 together with the locale of another encoding, so such a server's own locale is not used.
+    SELECT pg_encoding_to_char(encoding) = 'UTF8' AS server_is_utf8 FROM pg_database WHERE datname = 'template0' \gset
+    \if :server_is_utf8
+        CREATE DATABASE :"database" OWNER :"maintenance_user" ENCODING 'UTF8' TEMPLATE template0;
+    \else
+        CREATE DATABASE :"database" OWNER :"maintenance_user" ENCODING 'UTF8' TEMPLATE template0
+            LOCALE_PROVIDER builtin BUILTIN_LOCALE 'C.UTF-8' LOCALE 'C';
+    \endif
 \endif
 
 \connect :"database"
