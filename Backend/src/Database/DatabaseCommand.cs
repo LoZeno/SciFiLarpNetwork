@@ -19,7 +19,10 @@ internal sealed class DatabaseCommand
           rebuild --all             Rebuilds all of them.
           parked                    Lists the parked documents. Leave the backend running.
           parked --projection <name> --replay --all --wait 60
-                                    Tries the parked documents of a projection again.
+                                    Tries the parked documents of a projection again. Instead of --all it takes
+                                    --identity <id> or --oldest <number>.
+          parked --projection <name> --discard --identity <id>
+                                    Gives up the events that fail in one parked document. Add --yes in a script.
 
         The connection is ConnectionStrings:EventStoreMaintenance in database-settings.json. The password is asked for, or
         taken from the environment variable SCIFILARP_MAINTENANCE_PASSWORD or the first line of the input.
@@ -39,7 +42,7 @@ internal sealed class DatabaseCommand
         ["rebuild", AllProjections] => new DatabaseCommand((host, _) => RebuildAllAsync(Maintenance(host))),
         ["rebuild", _, ..] when !arguments.Any(argument => argument.StartsWith('-')) =>
             new DatabaseCommand((host, projections) => RebuildAsync(Maintenance(host), projections)),
-        ["parked", ..] => new DatabaseCommand(ParkedAsync),
+        ["parked", ..] when ParkedOptions.AreValid(arguments.AsSpan(1)) => new DatabaseCommand(ParkedAsync),
         _ => null
     };
 
@@ -79,19 +82,37 @@ internal sealed class DatabaseCommand
     private static async Task<int> RebuildAsync(IEventStoreMaintenance maintenance, IReadOnlyList<string> projections)
     {
         await maintenance.EnsureCanRebuildAsync(projections, CancellationToken.None);
-        foreach (var projection in projections)
+        for (var index = 0; index < projections.Count; index++)
         {
-            await maintenance.RebuildAsync(projection, CancellationToken.None);
-            Console.WriteLine($"Rebuilt {projection}.");
+            try
+            {
+                await maintenance.RebuildAsync(projections[index], CancellationToken.None);
+            }
+            catch (EventStoreStartException exception)
+            {
+                await Console.Error.WriteLineAsync(exception.Message);
+                await WriteNotReachedAsync([.. projections.Skip(index + 1)]);
+                return 1;
+            }
+
+            Console.WriteLine($"Rebuilt {projections[index]}.");
         }
 
         return 0;
     }
 
+    private static async Task WriteNotReachedAsync(IReadOnlyList<string> projections)
+    {
+        if (projections.Count > 0)
+        {
+            await Console.Error.WriteLineAsync($"Not rebuilt yet, so rebuild them too: {string.Join(", ", projections)}.");
+        }
+    }
+
     /// <remarks>Marten's own command asks the running backend to try a parked document again.</remarks>
     private static async Task<int> ParkedAsync(IHost host, string[] options)
     {
-        await Maintenance(host).EnsureConnectsAsync(CancellationToken.None);
+        await Maintenance(host).EnsureSchemaIsUpToDateAsync(CancellationToken.None);
         return await host.RunJasperFxCommands(["projections", "parked", .. options]);
     }
 

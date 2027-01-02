@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using JasperFx.Events.Projections;
 using Marten;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Infrastructure.Administration.AdministratorDocuments;
@@ -30,11 +31,7 @@ public sealed class ParkedDocumentCommandTests(ApiApplicationFactory factory) : 
     public async Task AnOperatorCanReplayAParkedDocumentInTheRunningBackend()
     {
         var projection = new ProbeProjection { Name = RealProjection };
-        await using var host = await factory.HostOnItsOwnDatabaseAsync(services => services.ConfigureMarten(options =>
-        {
-            options.Projections.All.RemoveAll(source => source.Name == RealProjection);
-            options.Projections.Add(projection, ProjectionLifecycle.Async);
-        }));
+        await using var host = await HostWithAsync(projection);
         var streamId = await StartParkedStreamAsync(host.Services);
         projection.IsFixed = true;
 
@@ -46,6 +43,31 @@ public sealed class ParkedDocumentCommandTests(ApiApplicationFactory factory) : 
         Assert.True(replayed == new ProbeDocument(streamId, "recovered"), output);
     }
 
+    [Fact]
+    public async Task ADiscardWithoutAConsoleOrYesDiscardsNothing()
+    {
+        await using var host = await HostWithAsync(new ProbeProjection { Name = RealProjection });
+        var streamId = await StartParkedStreamAsync(host.Services);
+
+        var (exitCode, output) = await DatabaseProgram.RunAsync(
+            ConnectionOf(host.Services), "parked", "--projection", RealProjection, "--discard", "--identity", streamId.ToString());
+
+        Assert.True(
+            exitCode == 1 && !BuiltProgram.ShowsAStackTrace(output) && await ParkedCountAsync(host.Services) == 1, output);
+    }
+
+    private Task<WebApplicationFactory<Program>> HostWithAsync(ProbeProjection projection) =>
+        factory.HostOnItsOwnDatabaseAsync(services => services.ConfigureMarten(options =>
+        {
+            options.Projections.All.RemoveAll(source => source.Name == RealProjection);
+            options.Schema.For<AdministratorAuditDocument>().UseNumericRevisions(true);
+            options.Projections.Add(projection, ProjectionLifecycle.Async);
+        }));
+
+    private static async Task<int> ParkedCountAsync(IServiceProvider services) =>
+        (await services.GetRequiredService<IProjectionCoordinator>().DaemonForMainDatabase()
+            .FetchParkedIdentitiesAsync(RealProjection, null, Token)).Count;
+
     private static string ConnectionOf(IServiceProvider services) =>
         services.GetRequiredService<IConfiguration>().GetConnectionString("EventStore")!;
 
@@ -56,9 +78,8 @@ public sealed class ParkedDocumentCommandTests(ApiApplicationFactory factory) : 
         session.Events.StartStream<ProbeDocument>(streamId, new ProbeFailed(), new ProbeRecovered());
         await session.SaveChangesAsync(Token);
 
-        var daemon = services.GetRequiredService<IProjectionCoordinator>().DaemonForMainDatabase();
         var waited = Stopwatch.StartNew();
-        while ((await daemon.FetchParkedIdentitiesAsync(RealProjection, null, Token)).Count == 0)
+        while (await ParkedCountAsync(services) == 0)
         {
             Assert.True(waited.Elapsed < TimeSpan.FromSeconds(30), "The probe document was never parked.");
             await Task.Delay(TimeSpan.FromMilliseconds(250), Token);

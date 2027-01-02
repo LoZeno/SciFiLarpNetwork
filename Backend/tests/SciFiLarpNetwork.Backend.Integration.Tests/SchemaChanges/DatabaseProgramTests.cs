@@ -125,8 +125,36 @@ public sealed class DatabaseProgramTests : IAsyncLifetime
         AssertStoppedWith($"Rebuilding {Administrators} failed", exitCode, output);
     }
 
+    [Fact]
+    public async Task ARebuildThatFailsNamesTheProjectionsItDidNotReach()
+    {
+        await CreateSchemaWithAnAdministratorAsync();
+        await DatabaseUsers.ExecuteAsync(database.MaintenanceConnection, "UPDATE mt_events SET data = '[]'");
+
+        var (exitCode, output) = await DatabaseProgram.RunAsync(
+            database.MaintenanceConnection, "rebuild", Administrators, "PlayerDocument", "SkillDocument");
+
+        AssertStoppedWith("Not rebuilt yet, so rebuild them too: PlayerDocument, SkillDocument.", exitCode, output);
+    }
+
+    [Theory]
+    [InlineData("rebuild", Administrators)]
+    [InlineData("parked")]
+    public async Task ACommandThatNeedsTheSchemaNamesApplyWithoutIt(params string[] command)
+    {
+        var (exitCode, output) = await DatabaseProgram.RunAsync(database.MaintenanceConnection, command);
+
+        AssertStoppedWith("run the command 'SciFiLarpNetwork.Database apply'", exitCode, output);
+    }
+
     [Theory]
     [InlineData]
+    [InlineData("parked", "--bogus")]
+    [InlineData("parked", "--help")]
+    [InlineData("parked", "rebuild")]
+    [InlineData("parked", "--projection")]
+    [InlineData("parked", "--projection", "--replay")]
+    [InlineData("parked", "--wait", "soon")]
     [InlineData("help")]
     [InlineData("describe")]
     [InlineData("db-apply")]

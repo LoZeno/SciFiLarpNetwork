@@ -42,10 +42,10 @@ A second program, `SciFiLarpNetwork.Database`, does all the operator's work on t
 | `rebuild <projection>...` or `rebuild --all` | Rebuilds stored read models from the events. | Stopped |
 | `parked` | Lists the parked documents of [SPEC-24](SPEC-24-event-store-runtime.md), and replays or discards them with the options of Marten's `projections parked`. | Running |
 
-- It has no other commands. Without a command, or with an unknown one, it shows this list and ends with exit code 1. Marten's own command line is not reachable, so none of its commands can delete the data or print the settings.
+- It has no other commands. Without a command, or with an unknown command or option, it shows this list and ends with exit code 1. Marten's own command line is not reachable, so none of its commands can delete the data or print the settings.
 - It starts no web server and none of the backend's background work.
 - Every command ends with exit code 0 when it succeeded, and otherwise with 1 and one clear message without a stack trace. `check` also ends with 1 when the schema differs.
-- `apply` and `rebuild` first check that the user has the rights they need, and otherwise change nothing. `apply` warns when its user does not own the schema.
+- `apply` and `rebuild` first check that the user has the rights they need, and otherwise change nothing. `rebuild` and `parked` also check that the schema is up to date. When `rebuild` fails, it names the projections that it did not reach. `apply` warns when its user does not own the schema.
 - The backend no longer has Marten's command line. Started with a command word, it stops with a message that names the database program. `--bootstrap-admin` and `--recover-admin` stay in the backend: they write data as the runtime user.
 
 ### Settings

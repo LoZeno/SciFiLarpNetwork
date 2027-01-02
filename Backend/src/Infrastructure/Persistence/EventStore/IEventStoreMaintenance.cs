@@ -7,7 +7,7 @@ public interface IEventStoreMaintenance
     /// <summary>The names of the stored read models that can be rebuilt.</summary>
     IReadOnlyList<string> Projections { get; }
 
-    Task EnsureConnectsAsync(CancellationToken cancellationToken);
+    Task EnsureSchemaIsUpToDateAsync(CancellationToken cancellationToken);
 
     /// <returns><see langword="null"/> when the schema is the one this version needs.</returns>
     Task<string?> FindDifferencesAsync(CancellationToken cancellationToken);
@@ -16,7 +16,7 @@ public interface IEventStoreMaintenance
     /// <returns>Whether the user owns the schema. Otherwise the backend may have no rights on what was made.</returns>
     Task<bool> ApplyAsync(CancellationToken cancellationToken);
 
-    /// <summary>Checks the names and the rights, and changes nothing.</summary>
+    /// <summary>Checks the names, the rights and the schema, and changes nothing.</summary>
     Task EnsureCanRebuildAsync(IReadOnlyList<string> projections, CancellationToken cancellationToken);
 
     Task RebuildAsync(string projection, CancellationToken cancellationToken);

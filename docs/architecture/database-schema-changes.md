@@ -50,9 +50,9 @@ The backend works with every version that Marten supports: for Marten 10, versio
 | `apply` | Creates or updates the schema. | Stopped |
 | `rebuild <projection>...` | Rebuilds the named read models from the events. | Stopped |
 | `rebuild --all` | Rebuilds every stored read model. | Stopped |
-| `parked` | Lists the [parked documents](../specifications/SPEC-24-event-store-runtime.md). To try those of a projection again: `parked --projection <name> --replay --all --wait 60`. | Running |
+| `parked` | Lists the [parked documents](../specifications/SPEC-24-event-store-runtime.md). To try those of a projection again: `parked --projection <name> --replay --all --wait 60`; instead of `--all` it takes `--identity <id>` or `--oldest <number>`. To give up the events that fail in one of them: `parked --projection <name> --discard --identity <id>`, with `--yes` in a script. | Running |
 
-Without a command, or with another one, it shows this list. It ends with exit code 0 when the command succeeded, and otherwise with 1 and a message; `check` also ends with 1 when the schema differs. The other commands of Marten are not available, because some of them delete all data or print the settings. The backend has no commands for the database, and stops when it is given one.
+Without a command, or with another command or option, it shows this list. `rebuild` and `parked` need an up-to-date schema; without one they change nothing and name `apply`. It ends with exit code 0 when the command succeeded, and otherwise with 1 and a message; `check` also ends with 1 when the schema differs. The other commands of Marten are not available, because some of them delete all data or print the settings. The backend has no commands for the database, and stops when it is given one.
 
 ### Publish both programs
 
@@ -92,7 +92,7 @@ Do not change the tables of Marten, whose names start with `mt_`, by hand. An in
 
 ### Rebuild projections
 
-`rebuild` empties the tables of a projection with `TRUNCATE` and fills them again from the events. The runtime user may not do that, and with that user it stops and changes nothing. A wrong name stops it too, and the message lists the right ones. When a rebuild fails, its read model is not complete: solve the cause in the message and rebuild it again before you start the backend.
+`rebuild` empties the tables of a projection with `TRUNCATE` and fills them again from the events. The runtime user may not do that, and with that user it stops and changes nothing. A wrong name stops it too, and the message lists the right ones. When a rebuild fails, its read model is not complete: solve the cause in the message and rebuild it again before you start the backend. The message also names the projections that the command did not reach; rebuild those too.
 
 ## Move from one user to two
 

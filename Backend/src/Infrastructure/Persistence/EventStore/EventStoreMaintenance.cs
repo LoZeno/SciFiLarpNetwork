@@ -22,8 +22,12 @@ internal sealed class EventStoreMaintenance(IDocumentStore documentStore) : IEve
             .Order(StringComparer.Ordinal)
     ];
 
-    public Task EnsureConnectsAsync(CancellationToken cancellationToken) =>
-        WithConnectionAsync(_ => Task.FromResult(true), cancellationToken);
+    public Task EnsureSchemaIsUpToDateAsync(CancellationToken cancellationToken) =>
+        WithConnectionAsync(async _ =>
+        {
+            await documentStore.Storage.Database.AssertDatabaseMatchesConfigurationAsync(cancellationToken);
+            return true;
+        }, cancellationToken);
 
     public Task<string?> FindDifferencesAsync(CancellationToken cancellationToken) =>
         WithConnectionAsync<string?>(async _ =>
@@ -66,6 +70,8 @@ internal sealed class EventStoreMaintenance(IDocumentStore documentStore) : IEve
             throw new EventStoreStartException(
                 $"The user of this command may not empty tables, which a rebuild does first. {UseTheMaintenanceUser}");
         }
+
+        await EnsureSchemaIsUpToDateAsync(cancellationToken);
     }
 
     public async Task RebuildAsync(string projection, CancellationToken cancellationToken)
