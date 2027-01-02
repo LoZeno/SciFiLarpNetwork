@@ -298,14 +298,19 @@ public sealed class ManualSchemaChangesTests : IAsyncLifetime
     }
 
     /// <summary>Rebuilding empties the tables of a projection first, a right the running backend does not have.</summary>
-    [Fact]
-    public async Task TheRuntimeUserCannotRebuildProjections()
+    [Theory]
+    [InlineData("projections", "rebuild", "-p", "AdministratorAccountDocument")]
+    [InlineData("marten", "--reset")]
+    public async Task ACommandThatEmptiesTablesNamesTheUserItNeeds(params string[] command)
     {
-        await CreateSchemaWithAnAdministratorAsync();
+        await TwoUserDatabase.ApplySchemaAsync(database.MaintenanceConnection);
 
-        var (_, output) = await RebuildAdministratorsAsync(database.RuntimeConnection);
+        var (exitCode, output) = await HostProgram.RunAsync(Settings(database.RuntimeConnection), command);
 
-        Assert.Contains("permission denied", output, StringComparison.Ordinal);
+        Assert.True(
+            exitCode == 1 && output.Contains("needs the maintenance user", StringComparison.Ordinal) &&
+            !HostProgram.ShowsAStackTrace(output),
+            output);
     }
 
     private static Task<(int ExitCode, string Output)> RebuildAdministratorsAsync(string connectionString) =>

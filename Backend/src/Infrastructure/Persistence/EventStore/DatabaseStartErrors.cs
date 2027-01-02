@@ -39,6 +39,8 @@ internal static class DatabaseStartErrors
         PostgresException { SqlState: PostgresErrorCodes.InsufficientPrivilege } => new EventStoreStartException(
             "The user of the connection string does not have the rights this needs. In Manual mode, run prepare-database.sql " +
             "again, or give this user its rights by hand. In Automatic mode it must own the database schema."),
+        PostgresException { SqlState: PostgresErrorCodes.TooManyConnections } => new EventStoreStartException(
+            "The database server has no free connection for this user (53300).", serverIsUnavailable: true),
         PostgresException postgres when IsStartingOrStopping(postgres.SqlState) => ServerUnavailable(postgres.SqlState),
         PostgresException { SqlState: PostgresErrorCodes.QueryCanceled } => StatementTimedOut(),
         NpgsqlException { InnerException: TimeoutException } when hasConnected => StatementTimedOut(),

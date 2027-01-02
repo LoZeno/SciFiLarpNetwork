@@ -177,6 +177,27 @@ public sealed class DatabaseServerStartTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AServerWaitsForAFreeConnection()
+    {
+        const string user = "scifilarp_tests_no_connection";
+        await TwoUserDatabase.ApplySchemaAsync(database.MaintenanceConnection);
+        await DatabaseUsers.ExecuteAsync(
+            database.AdministratorConnection,
+            $"""
+             DROP ROLE IF EXISTS {user};
+             CREATE ROLE {user} LOGIN PASSWORD '{DatabaseUsers.Password}' CONNECTION LIMIT 0 IN ROLE {DatabaseUsers.Runtime};
+             """);
+        await using var host = new ProductionHost(DatabaseUsers.ConnectAs(user, database.AdministratorConnection));
+        var isReady = Task.Run(host.IsReadyAsync, TestContext.Current.CancellationToken);
+        await WaitUntilAsync(() => host.LogMessages.Messages.Any(message =>
+            message.Contains("no free connection for this user (53300). Trying again", StringComparison.Ordinal)));
+
+        await DatabaseUsers.ExecuteAsync(database.AdministratorConnection, $"ALTER ROLE {user} CONNECTION LIMIT -1");
+
+        Assert.True(await isReady);
+    }
+
+    [Fact]
     public async Task ADevelopmentServerDoesNotWaitForPostgreSql()
     {
         var (exitCode, output) = await HostProgram.RunAsync(Settings(Unreachable(database.RuntimeConnection), "Development"));
@@ -189,6 +210,8 @@ public sealed class DatabaseServerStartTests : IAsyncLifetime
     [InlineData("db-patch", "changes.sql")]
     [InlineData("resources", "check")]
     [InlineData("projections", "rebuild")]
+    [InlineData("marten", "--advance")]
+    [InlineData("event-query")]
     public async Task ACommandThatCannotReachTheServerShowsOnlyAMessage(params string[] command)
     {
         var (exitCode, output) = await HostProgram.RunAsync(Settings(Unreachable(database.MaintenanceConnection)), command);

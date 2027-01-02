@@ -26,7 +26,7 @@ Requested by the user on 2027-01-01, during the backlog grooming before Phase H.
 
 After a restart of the computer the backend can start before PostgreSQL. Today `EventStoreSchemaInitializer` makes one attempt, and the backend ends when it fails.
 
-- Outside `Development`, in both modes, the backend waits while the database server cannot be reached or says that it is still starting. It tries again with a growing delay of at most 30 seconds, for as long as it takes, and logs that it is waiting, without connection details.
+- Outside `Development`, in both modes, the backend waits while the database server cannot be reached, or says that it is still starting or has no free connection. It tries again with a growing delay of at most 30 seconds, for as long as it takes, and logs that it is waiting, without connection details.
 - While it waits it answers no calls, so the web client shows "server not reachable". The system's service manager counts the service as started and does not end it.
 - Another error, such as a wrong password, a missing database or a schema that differs, stops it at once as before.
 - In `Development`, and for the commands, one failed attempt ends the program with a clear message.

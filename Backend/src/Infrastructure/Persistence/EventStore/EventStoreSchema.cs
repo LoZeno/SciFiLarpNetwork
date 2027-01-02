@@ -36,7 +36,7 @@ internal sealed partial class EventStoreSchema(
         }
     }
 
-    public async Task EnsureCommandCanRunAsync(bool changesSchema, CancellationToken cancellationToken)
+    public async Task EnsureCommandCanRunAsync(CommandRight right, CancellationToken cancellationToken)
     {
         var hasConnected = false;
         try
@@ -44,9 +44,16 @@ internal sealed partial class EventStoreSchema(
             await using var connection = documentStore.Storage.Database.CreateConnection();
             await connection.OpenAsync(cancellationToken);
             hasConnected = true;
-            if (changesSchema)
+            if (right == CommandRight.ChangeSchema)
             {
                 await EnsureChangesAreAllowedAsync(connection, cancellationToken);
+            }
+            else if (right == CommandRight.EmptyTables && !await MayEmptyTablesAsync(connection, cancellationToken))
+            {
+                throw new EventStoreStartException(
+                    "This command empties tables, which needs the maintenance user. Nothing was changed. Set " +
+                    $"ConnectionStrings:{settings.ConnectionName} to the connection string of that user, only in the shell that " +
+                    "runs this command.");
             }
         }
         catch (Exception exception) when (DatabaseStartErrors.Describe(exception, hasConnected) is { } described)
@@ -69,6 +76,18 @@ internal sealed partial class EventStoreSchema(
         {
             LogAnotherOwner();
         }
+    }
+
+    private static async Task<bool> MayEmptyTablesAsync(NpgsqlConnection connection, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT NOT EXISTS (
+                SELECT FROM pg_class
+                WHERE relnamespace = to_regnamespace('public') AND relkind IN ('r', 'p') AND starts_with(relname, 'mt_')
+                    AND NOT has_table_privilege(oid, 'TRUNCATE'))
+            """, connection);
+        return await command.ExecuteScalarAsync(cancellationToken) is true;
     }
 
     /// <remarks>Without the schema 'public', the command creates it first, which is a right on the database.</remarks>

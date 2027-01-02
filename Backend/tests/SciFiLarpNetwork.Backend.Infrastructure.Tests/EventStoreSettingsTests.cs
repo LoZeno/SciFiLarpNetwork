@@ -56,18 +56,25 @@ public sealed class EventStoreSettingsTests
         Assert.Equal(expected, SchemaCommands.ConnectionOf(command));
 
     [Theory]
-    [InlineData("db-apply", true)]
-    [InlineData("DB-APPLY", true)]
-    [InlineData("resources", true)]
-    [InlineData("resources teardown", true)]
-    [InlineData("resources --timeout 10 setup", true)]
-    [InlineData("resources list", false)]
-    [InlineData("resources check", false)]
-    [InlineData("resources statistics", false)]
-    [InlineData("db-assert", false)]
-    [InlineData("projections rebuild", false)]
-    public void OnlyCommandsThatChangeTheSchemaNeedTheRightToDoSo(string arguments, bool expected) =>
-        Assert.Equal(expected, SchemaCommands.ChangesSchema(arguments.Split(' ')));
+    [InlineData("db-apply", CommandRight.ChangeSchema)]
+    [InlineData("DB-APPLY", CommandRight.ChangeSchema)]
+    [InlineData("resources", CommandRight.ChangeSchema)]
+    [InlineData("resources teardown", CommandRight.ChangeSchema)]
+    [InlineData("resources --timeout 10 setup", CommandRight.ChangeSchema)]
+    [InlineData("resources list", CommandRight.Connect)]
+    [InlineData("resources check", CommandRight.Connect)]
+    [InlineData("resources statistics", CommandRight.Connect)]
+    [InlineData("db-assert", CommandRight.Connect)]
+    [InlineData("projections rebuild -p Name", CommandRight.EmptyTables)]
+    [InlineData("projections parked --replay", CommandRight.Connect)]
+    [InlineData("marten --reset", CommandRight.EmptyTables)]
+    [InlineData("marten -r", CommandRight.EmptyTables)]
+    [InlineData("marten --advance", CommandRight.Connect)]
+    [InlineData("db-dump", null)]
+    [InlineData("help", null)]
+    [InlineData("run", null)]
+    public void ACommandNeedsTheRightForWhatItDoes(string arguments, CommandRight? expected) =>
+        Assert.Equal(expected, SchemaCommands.RightNeededBy(arguments.Split(' ')));
 
     [Theory]
     [InlineData(EventStoreConnection.Runtime, Maintenance, "runtime")]

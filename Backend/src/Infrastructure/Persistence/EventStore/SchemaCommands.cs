@@ -8,10 +8,11 @@ public static class SchemaCommands
         "db-apply", "db-assert", "db-patch", "db-dump", "db-list", "resources"
     };
 
-    /// <summary>The others, such as 'db-dump', also work without a database server.</summary>
+    /// <summary>The other commands, such as 'db-dump', also work without a database server.</summary>
     private static readonly HashSet<string> NamesThatNeedTheServer = new(StringComparer.OrdinalIgnoreCase)
     {
-        "db-apply", "db-assert", "db-patch", "resources", "projections"
+        "db-apply", "db-assert", "db-patch", "resources", "projections", "projection-run", "event-query", "stream-query",
+        "marten", "check-env"
     };
 
     private static readonly HashSet<string> ReadingResourceActions = new(StringComparer.OrdinalIgnoreCase)
@@ -19,13 +20,17 @@ public static class SchemaCommands
         "check", "list", "statistics"
     };
 
-    public static bool NeedsServer(string command) => NamesThatNeedTheServer.Contains(command);
-
-    /// <summary>Whether a command, the first of the arguments, changes the schema. Without an action, 'resources' does.</summary>
-    public static bool ChangesSchema(IReadOnlyList<string> arguments) =>
-        string.Equals(arguments[0], "db-apply", StringComparison.OrdinalIgnoreCase) ||
-        (string.Equals(arguments[0], "resources", StringComparison.OrdinalIgnoreCase) &&
-         !arguments.Any(ReadingResourceActions.Contains));
+    /// <param name="arguments">The command and what follows it.</param>
+    /// <returns><see langword="null"/> for a command that does not need the database server.</returns>
+    public static CommandRight? RightNeededBy(IReadOnlyList<string> arguments) => arguments[0].ToLowerInvariant() switch
+    {
+        "db-apply" => CommandRight.ChangeSchema,
+        "resources" when !arguments.Any(ReadingResourceActions.Contains) => CommandRight.ChangeSchema,
+        "projections" when arguments.Contains("rebuild", StringComparer.OrdinalIgnoreCase) => CommandRight.EmptyTables,
+        "marten" when arguments.Any(argument => argument is "--reset" or "-r") => CommandRight.EmptyTables,
+        var command when NamesThatNeedTheServer.Contains(command) => CommandRight.Connect,
+        _ => null
+    };
 
     /// <summary>The connection a command uses; every command that is not about the schema uses the backend's own.</summary>
     public static EventStoreConnection ConnectionOf(string command) =>

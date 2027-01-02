@@ -71,7 +71,7 @@ Do not change the tables of Marten, whose names start with `mt_`, by hand. An in
 
 ### Rebuild projections
 
-`projections rebuild` empties tables with `TRUNCATE`, which the runtime user may not do. It is not a schema command, so give it the maintenance user in `ConnectionStrings__EventStore`, in that one shell, with the backend stopped. `projections parked`, also with `--replay`, works with the runtime user.
+`projections rebuild` empties tables with `TRUNCATE`, which the runtime user may not do. It is not a schema command, so give it the maintenance user in `ConnectionStrings__EventStore`, in that one shell, with the backend stopped. The same goes for `marten --reset`, which deletes all data. With another user, both stop with a message and change nothing. `projections parked`, also with `--replay`, works with the runtime user.
 
 ## Move from one user to two
 
@@ -84,7 +84,7 @@ A table belongs to the user that created it, and only its owner can change it. T
 
 ## A backend that starts before PostgreSQL
 
-Outside `Development`, the backend waits while the database server cannot be reached or is still starting. It tries again after 1, 2, 4, 8 and 16 seconds, then every 30 seconds. It logs each wait with the reason, such as `HostNotFound`, `ConnectionRefused` or `TimedOut`. It answers no calls until then. Any other problem, such as a wrong password, a missing database, a schema that differs or a schema change that takes too long, stops it at once. In `Development`, and for every command, one failed attempt ends the program.
+Outside `Development`, the backend waits while the database server cannot be reached, is still starting, or has no free connection. It tries again after 1, 2, 4, 8 and 16 seconds, then every 30 seconds. It logs each wait with the reason, such as `HostNotFound`, `ConnectionRefused` or `TimedOut`. It answers no calls until then. Any other problem, such as a wrong password, a missing database, a schema that differs or a schema change that takes too long, stops it at once. In `Development`, and for every command, one failed attempt ends the program.
 
 ## Passwords in messages
 
