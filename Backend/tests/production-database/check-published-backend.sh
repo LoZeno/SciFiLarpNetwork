@@ -70,6 +70,25 @@ if [[ -n "$wrong_attributes" ]]; then
   exit 1
 fi
 
+# As on a server that was set up without UTF-8.
+template_encoding() {
+  psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -q \
+    -c "UPDATE pg_database SET encoding = pg_char_to_encoding('$1') WHERE datname = 'template1'"
+}
+template_encoding SQL_ASCII
+prepare_database -v database=accents
+psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -q -c "CREATE DATABASE no_accents ENCODING 'SQL_ASCII' TEMPLATE template1"
+template_encoding UTF8
+encoding=$(psql -h localhost -U postgres -d accents -At -c "SHOW server_encoding")
+if [[ "$encoding" != UTF8 ]]; then
+  echo "The script must make a UTF8 database on every server. It made: $encoding"
+  exit 1
+fi
+if output=$(prepare_database -v database=no_accents 2>&1) || ! grep -q "encoding is not UTF8" <<< "$output"; then
+  echo "The script must refuse a database that is not UTF8. It said: $output"
+  exit 1
+fi
+
 if output=$(start_backend 2>&1) || ! grep -q "db-apply" <<< "$output"; then
   echo "The backend must stop at an empty database and name db-apply. It said: $output"
   exit 1

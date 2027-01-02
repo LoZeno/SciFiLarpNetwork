@@ -44,6 +44,13 @@ SELECT EXISTS (
     DO $$ BEGIN RAISE EXCEPTION 'The runtime user must not be a member of another role, whose rights it would have.'; END $$;
 \endif
 
+-- Any other encoding refuses some text, such as an accented letter, only when a player saves it.
+SELECT EXISTS (
+    SELECT FROM pg_database WHERE datname = :'database' AND pg_encoding_to_char(encoding) <> 'UTF8') AS has_other_encoding \gset
+\if :has_other_encoding
+    DO $$ BEGIN RAISE EXCEPTION 'The database exists, but its encoding is not UTF8. Use another name, or make it again.'; END $$;
+\endif
+
 -- Keeps the passwords below out of the server's log, whatever it is set to record.
 SET log_statement = 'none';
 SET log_min_duration_statement = -1;
@@ -83,7 +90,7 @@ FROM pg_authid WHERE rolname = :'runtime_user' \gset
 
 SELECT NOT EXISTS (SELECT FROM pg_database WHERE datname = :'database') AS is_new \gset
 \if :is_new
-    CREATE DATABASE :"database" OWNER :"maintenance_user";
+    CREATE DATABASE :"database" OWNER :"maintenance_user" ENCODING 'UTF8' TEMPLATE template0;
 \endif
 
 \connect :"database"

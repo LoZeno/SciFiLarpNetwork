@@ -99,6 +99,33 @@ public sealed class ManualSchemaChangesTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task TablesWithoutRightsStopTheServerWithTheirOwnMessage()
+    {
+        await TwoUserDatabase.ApplySchemaAsync(database.AdministratorConnection);
+
+        var (exitCode, output) = await HostProgram.RunAsync(Settings(database.RuntimeConnection));
+
+        Assert.True(
+            exitCode == 1 && output.Contains("has no rights on the tables", StringComparison.Ordinal) &&
+            !output.Contains("db-apply", StringComparison.Ordinal) && !HostProgram.ShowsAStackTrace(output),
+            output);
+    }
+
+    [Theory]
+    [InlineData(DatabaseUsers.Maintenance, false)]
+    [InlineData(null, true)]
+    public async Task ApplyingAsAnotherUserThanTheOwnerWarns(string? user, bool warns)
+    {
+        var connection = user is null ? database.AdministratorConnection : database.MaintenanceConnection;
+
+        var (exitCode, output) = await HostProgram.RunAsync(Settings(connection), "db-apply");
+
+        Assert.True(
+            exitCode == 0 && warns == output.Contains("belongs to another user", StringComparison.Ordinal),
+            output[..Math.Min(output.Length, 2000)]);
+    }
+
+    [Fact]
     public async Task ApplyingAsTheRuntimeUserNamesTheMissingConnection()
     {
         var (exitCode, output) = await HostProgram.RunAsync(Settings(database.RuntimeConnection), "db-apply");

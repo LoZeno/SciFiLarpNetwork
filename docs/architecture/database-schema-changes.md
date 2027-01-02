@@ -36,6 +36,7 @@ It asks for a password for each user that has none, so after a mistyped password
 
 The backend works with every version that Marten supports: for Marten 10, version 15 and later. The two scripts are guaranteed on version 19 only. On another version, make these yourself before `db-apply`:
 
+- a database with the encoding `UTF8`. Another one refuses some text, such as accented letters, only when it is saved;
 - a maintenance user, not a superuser, that owns the database, the schema `public` and everything in it;
 - a runtime user with the [rights that the backend needs](../specifications/SPEC-80-production-schema-changes.md#rights-of-the-runtime-user), and with the same rights on what the maintenance user creates later (`ALTER DEFAULT PRIVILEGES`).
 
@@ -64,7 +65,7 @@ A password in a connection string needs the double quotes when it holds a charac
 
 From the source code the command is `dotnet run --project Backend/src/Host/SciFiLarpNetwork.Backend.csproj -- db-apply`. It is `db-apply`, never `--db-apply`, which starts the server. `db-assert` only tells whether the schema is up to date, and what differs.
 
-`db-apply` first checks that its user may change the schema. When it may not, for example because `ConnectionStrings:EventStoreMaintenance` is not set and the runtime user is used, it stops with a message and changes nothing.
+`db-apply` first checks that its user may change the schema. When it may not, for example because `ConnectionStrings:EventStoreMaintenance` is not set and the runtime user is used, it stops with a message and changes nothing. It warns when its user does not own the schema `public`, for example a superuser: the backend may then have no rights on the new tables. To give them, run `prepare-database.sql` again.
 
 ### Rebuild projections
 
