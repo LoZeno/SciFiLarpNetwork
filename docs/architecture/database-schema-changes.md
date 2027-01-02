@@ -65,6 +65,8 @@ A password in a connection string needs the double quotes when it holds a charac
 
 From the source code the command is `dotnet run --project Backend/src/Host/SciFiLarpNetwork.Backend.csproj -- db-apply`. It is `db-apply`, never `--db-apply`, which starts the server. `db-assert` only tells whether the schema is up to date, and what differs.
 
+Do not change the tables of Marten, whose names start with `mt_`, by hand. An index of your own on one of them also counts as a difference: it stops the next start, and `db-apply` removes it.
+
 `db-apply`, and `resources` when it changes something, first checks that its user may change the schema. When it may not, for example because `ConnectionStrings:EventStoreMaintenance` is not set and the runtime user is used, it stops with a message and changes nothing. It warns when its user does not own the schema `public`, for example a superuser: the backend may then have no rights on the new tables. To give them, run `prepare-database.sql` again.
 
 ### Rebuild projections

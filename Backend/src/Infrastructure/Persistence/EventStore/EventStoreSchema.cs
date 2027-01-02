@@ -96,8 +96,8 @@ internal sealed partial class EventStoreSchema(
         if (await LacksRightsAsync(cancellationToken))
         {
             throw new EventStoreStartException(
-                $"The user of ConnectionStrings:{settings.ConnectionName} lacks rights on the tables or sequences of the " +
-                "database. Run prepare-database.sql again, or give this user its rights by hand.");
+                $"The user of ConnectionStrings:{settings.ConnectionName} lacks rights on the schema 'public', or on its " +
+                "tables, sequences or functions. Run prepare-database.sql again, or give this user its rights by hand.");
         }
 
         await documentStore.Storage.Database.AssertDatabaseMatchesConfigurationAsync(cancellationToken);
@@ -109,7 +109,12 @@ internal sealed partial class EventStoreSchema(
         await connection.OpenAsync(cancellationToken);
         await using var command = new NpgsqlCommand(
             """
-            SELECT EXISTS (
+            SELECT NOT coalesce(has_schema_privilege(to_regnamespace('public'), 'USAGE'), true)
+            OR EXISTS (
+                SELECT FROM pg_proc
+                WHERE pronamespace = to_regnamespace('public') AND starts_with(proname, 'mt_')
+                    AND NOT has_function_privilege(oid, 'EXECUTE'))
+            OR EXISTS (
                 SELECT FROM pg_class
                 WHERE relnamespace = to_regnamespace('public') AND starts_with(relname, 'mt_')
                     AND CASE

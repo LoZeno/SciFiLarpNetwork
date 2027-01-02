@@ -64,6 +64,21 @@ public sealed class ManualSchemaChangesTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AnIndexOfTheOperatorStopsTheServerWithTheCommandThatShowsIt()
+    {
+        await TwoUserDatabase.ApplySchemaAsync(database.MaintenanceConnection);
+        await DatabaseUsers.ExecuteAsync(
+            database.MaintenanceConnection, "CREATE INDEX faster ON mt_doc_playerdocument (mt_last_modified)");
+        await using var host = new ProductionHost(database.RuntimeConnection);
+
+        Record.Exception(() => host.Services);
+
+        Assert.Single(
+            host.LogMessages.Messages,
+            message => message.Contains("'db-assert' shows what differs", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task StartingLeavesAnOutdatedDatabaseAsItIs()
     {
         await MakeOutdatedAsync();
@@ -99,23 +114,25 @@ public sealed class ManualSchemaChangesTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("ALL ON ALL TABLES")]
-    [InlineData("INSERT ON ALL TABLES")]
-    [InlineData("UPDATE ON ALL TABLES")]
-    [InlineData("DELETE ON ALL TABLES")]
-    [InlineData("ALL ON ALL SEQUENCES")]
+    [InlineData("ALL ON ALL TABLES IN SCHEMA public")]
+    [InlineData("INSERT ON ALL TABLES IN SCHEMA public")]
+    [InlineData("UPDATE ON ALL TABLES IN SCHEMA public")]
+    [InlineData("DELETE ON ALL TABLES IN SCHEMA public")]
+    [InlineData("ALL ON ALL SEQUENCES IN SCHEMA public")]
+    [InlineData("ALL ON ALL ROUTINES IN SCHEMA public")]
+    [InlineData("USAGE ON SCHEMA public")]
     public async Task MissingRightsStopTheServerWithTheirOwnReason(string rights)
     {
         await TwoUserDatabase.ApplySchemaAsync(database.MaintenanceConnection);
         await DatabaseUsers.ExecuteAsync(
-            database.MaintenanceConnection, $"REVOKE {rights} IN SCHEMA public FROM {DatabaseUsers.Runtime}");
+            database.MaintenanceConnection, $"REVOKE {rights} FROM PUBLIC, {DatabaseUsers.Runtime}");
         await using var host = new ProductionHost(database.RuntimeConnection);
 
         Record.Exception(() => host.Services);
 
         Assert.Single(
             host.LogMessages.Messages,
-            message => message.Contains("lacks rights on the tables or sequences", StringComparison.Ordinal));
+            message => message.Contains("lacks rights on the schema", StringComparison.Ordinal));
     }
 
     [Theory]

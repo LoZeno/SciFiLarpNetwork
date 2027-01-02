@@ -27,14 +27,18 @@ internal static class DatabaseStartErrors
     {
         DatabaseValidationException => new EventStoreStartException(
             "The database schema is not the one this version of the backend needs. Nothing was changed. " +
-            "Stop the backend, make a backup, then run the command 'db-apply' and start the backend again."),
-        PostgresException { SqlState: PostgresErrorCodes.InvalidPassword or PostgresErrorCodes.InvalidAuthorizationSpecification } =>
+            "The command 'db-assert' shows what differs. Stop the backend, make a backup, then run the command 'db-apply' and " +
+            "start the backend again."),
+        PostgresException { SqlState: PostgresErrorCodes.InvalidPassword } =>
             new EventStoreStartException("The database server refused the user or the password of the connection string."),
+        PostgresException { SqlState: PostgresErrorCodes.InvalidAuthorizationSpecification } => new EventStoreStartException(
+            "The database server does not accept this connection (28000). Check that the user may log in, and that the file " +
+            "pg_hba.conf of the server allows this computer, user and database, with or without TLS."),
         PostgresException { SqlState: PostgresErrorCodes.InvalidCatalogName } =>
             new EventStoreStartException("The database named in the connection string does not exist."),
         PostgresException { SqlState: PostgresErrorCodes.InsufficientPrivilege } => new EventStoreStartException(
-            "The user of the connection string does not have the rights this needs. In Automatic mode it must own the database " +
-            "schema. Otherwise use Manual mode, and run the command 'db-apply' with the maintenance user."),
+            "The user of the connection string does not have the rights this needs. In Manual mode, run prepare-database.sql " +
+            "again, or give this user its rights by hand. In Automatic mode it must own the database schema."),
         PostgresException postgres when IsStartingOrStopping(postgres.SqlState) => ServerUnavailable(postgres.SqlState),
         PostgresException { SqlState: PostgresErrorCodes.QueryCanceled } => StatementTimedOut(),
         NpgsqlException { InnerException: TimeoutException } when hasConnected => StatementTimedOut(),

@@ -160,6 +160,23 @@ public sealed class DatabaseServerStartTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AUserWhoMayNotLogInStopsTheServerWithItsOwnMessage()
+    {
+        const string user = "scifilarp_tests_no_login";
+        await DatabaseUsers.ExecuteAsync(
+            database.AdministratorConnection,
+            $"DROP ROLE IF EXISTS {user}; CREATE ROLE {user} NOLOGIN PASSWORD '{DatabaseUsers.Password}'");
+
+        var (exitCode, output) = await HostProgram.RunAsync(
+            Settings(DatabaseUsers.ConnectAs(user, database.AdministratorConnection)));
+
+        Assert.True(
+            exitCode == 1 && output.Contains("does not accept this connection (28000)", StringComparison.Ordinal) &&
+            !output.Contains("password", StringComparison.Ordinal),
+            output);
+    }
+
+    [Fact]
     public async Task ADevelopmentServerDoesNotWaitForPostgreSql()
     {
         var (exitCode, output) = await HostProgram.RunAsync(Settings(Unreachable(database.RuntimeConnection), "Development"));
