@@ -34,6 +34,16 @@ public sealed class ManualSchemaChangesTests : IAsyncLifetime
                 HostProgram.ShowsAStackTrace(output)));
     }
 
+    [Fact]
+    public async Task TheLogHoldsTheReasonOfAStoppedStart()
+    {
+        await using var host = new ProductionHost(database.RuntimeConnection);
+
+        Record.Exception(() => host.Services);
+
+        Assert.Single(host.LogMessages.Messages, message => message.Contains("run the command 'db-apply'", StringComparison.Ordinal));
+    }
+
     /// <remarks>The maintenance user could create the schema, so only the mode keeps the server from doing it.</remarks>
     [Fact]
     public async Task StartingChangesNothingInAnEmptyDatabase()

@@ -28,7 +28,13 @@ internal sealed partial class EventStoreSchemaInitializer(
         {
             await WaitUntilReadyAsync(cancellationToken);
         }
-        catch (Exception exception) when (exception is EventStoreStartException or OperationCanceledException)
+        catch (EventStoreStartException exception)
+        {
+            hostStartLog.Silence();
+            LogStopped(exception.Message);
+            throw;
+        }
+        catch (OperationCanceledException)
         {
             hostStartLog.Silence();
             throw;
@@ -61,6 +67,11 @@ internal sealed partial class EventStoreSchemaInitializer(
             return exception.Message;
         }
     }
+
+    [LoggerMessage(
+        Level = LogLevel.Critical,
+        Message = "{Reason}")]
+    private partial void LogStopped(string reason);
 
     [LoggerMessage(
         Level = LogLevel.Warning,
