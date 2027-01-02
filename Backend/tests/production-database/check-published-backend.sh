@@ -9,8 +9,13 @@ repository=$(cd "$(dirname "$0")/../../.." && pwd)
 address=http://127.0.0.1:5080
 database='Host=localhost;Port=5432;Database=scifilarpnetwork'
 export PGPASSWORD=postgres
-# The quote shows that the script passes any password on as it is.
-export SCIFILARP_MAINTENANCE_PASSWORD="maintenance'local" SCIFILARP_RUNTIME_PASSWORD="runtime'local"
+# The special characters show that any password works.
+export SCIFILARP_MAINTENANCE_PASSWORD="maintenance'\";a=b" SCIFILARP_RUNTIME_PASSWORD="runtime'\";a=b"
+
+# As the operator's guide does it.
+quoted() {
+  printf '"%s"' "$(printf '%s' "$1" | sed 's/"/""/g')"
+}
 
 prepare_database() {
   psql -h localhost -U postgres -d postgres "$@" -f "$repository/deployment/Database/prepare-database.sql"
@@ -24,7 +29,7 @@ prepare_with_prompts() {
 }
 
 start_backend() {
-  exec env ConnectionStrings__EventStore="$database;Username=scifilarp_runtime;Password=$SCIFILARP_RUNTIME_PASSWORD" \
+  exec env ConnectionStrings__EventStore="$database;Username=scifilarp_runtime;Password=$(quoted "$SCIFILARP_RUNTIME_PASSWORD")" \
     "$backend/SciFiLarpNetwork.Backend" --urls "$address"
 }
 
@@ -53,7 +58,7 @@ if output=$(start_backend 2>&1) || ! grep -q "db-apply" <<< "$output"; then
   exit 1
 fi
 
-ConnectionStrings__EventStoreMaintenance="$database;Username=scifilarp_maintenance;Password=$SCIFILARP_MAINTENANCE_PASSWORD" \
+ConnectionStrings__EventStoreMaintenance="$database;Username=scifilarp_maintenance;Password=$(quoted "$SCIFILARP_MAINTENANCE_PASSWORD")" \
   "$backend/SciFiLarpNetwork.Backend" db-apply > /dev/null
 
 log=$(mktemp)

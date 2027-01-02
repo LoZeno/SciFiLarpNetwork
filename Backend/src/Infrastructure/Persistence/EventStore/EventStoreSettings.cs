@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
+using Npgsql;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 
@@ -25,10 +26,27 @@ internal sealed record EventStoreSettings(
         var hasMaintenance = !string.IsNullOrWhiteSpace(maintenance);
         var connectionString = connection == EventStoreConnection.Maintenance && hasMaintenance ? maintenance : runtime;
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+        ThrowIfUnreadable(connectionString);
 
         var schemaChanges = ReadSchemaChanges(configuration, environment);
         return new EventStoreSettings(connectionString, schemaChanges, !environment.IsDevelopment(),
             hasMaintenance && connection == EventStoreConnection.Runtime && schemaChanges == SchemaChanges.Manual);
+    }
+
+    /// <remarks>Npgsql's own error names the part it cannot read, which is a piece of the password when that holds a
+    /// semicolon and has no quotes.</remarks>
+    private static void ThrowIfUnreadable(string connectionString)
+    {
+        try
+        {
+            _ = new NpgsqlConnectionStringBuilder(connectionString);
+        }
+        catch (ArgumentException)
+        {
+            throw new InvalidOperationException(
+                "The connection string of the database cannot be read. Check the names of its options, and put the password in " +
+                "double quotes when it holds special characters.");
+        }
     }
 
     private static SchemaChanges ReadSchemaChanges(IConfiguration configuration, IHostEnvironment environment)

@@ -45,6 +45,7 @@ Stop the backend and make a backup first. From the folder of the published backe
 
 ```powershell
 $password = [Net.NetworkCredential]::new('', (Read-Host 'Password of the maintenance user' -AsSecureString)).Password
+$password = '"' + $password.Replace('"', '""') + '"'
 $env:ConnectionStrings__EventStoreMaintenance = "Host=localhost;Database=scifilarpnetwork;Username=scifilarp_maintenance;Password=$password"
 ./SciFiLarpNetwork.Backend db-apply
 Remove-Item Env:ConnectionStrings__EventStoreMaintenance
@@ -55,8 +56,11 @@ Typed this way, the password does not get into the history of the shell. On Linu
 
 ```sh
 read -rs PASSWORD
-ConnectionStrings__EventStoreMaintenance="Host=localhost;Database=scifilarpnetwork;Username=scifilarp_maintenance;Password=$PASSWORD" ./SciFiLarpNetwork.Backend db-apply
+PASSWORD=$(printf '%s' "$PASSWORD" | sed 's/"/""/g')
+ConnectionStrings__EventStoreMaintenance="Host=localhost;Database=scifilarpnetwork;Username=scifilarp_maintenance;Password=\"$PASSWORD\"" ./SciFiLarpNetwork.Backend db-apply
 ```
+
+A password in a connection string needs the double quotes when it holds a character such as `;`, and a double quote inside it is written twice. The same goes for the runtime user in `ConnectionStrings:EventStore`.
 
 From the source code the command is `dotnet run --project Backend/src/Host/SciFiLarpNetwork.Backend.csproj -- db-apply`. It is `db-apply`, never `--db-apply`, which starts the server. `db-assert` only tells whether the schema is up to date, and what differs.
 

@@ -16,6 +16,11 @@ internal sealed class EventStoreSchema(IDocumentStore documentStore, EventStoreS
             hasConnected = true;
             await ApplyOrCheckAsync(cancellationToken);
         }
+        // Npgsql and PostgreSQL report a stopped statement in several ways, some of them just like a time-out.
+        catch (Exception exception) when (cancellationToken.IsCancellationRequested)
+        {
+            throw new OperationCanceledException("The start was stopped.", exception, cancellationToken);
+        }
         catch (Exception exception) when (DatabaseStartErrors.Describe(exception, hasConnected) is { } described)
         {
             throw described;

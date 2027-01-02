@@ -99,6 +99,18 @@ public sealed class EventStoreSettingsTests
         Assert.Empty(documents.Except(known));
     }
 
+    [Theory]
+    [InlineData("first;second=third")]
+    [InlineData("first;second")]
+    [InlineData("\"first")]
+    public void AnUnquotedPasswordIsNotShownWhenItBreaksTheConnectionString(string password)
+    {
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => CreateProvider("Production", maintenance: $"{Maintenance};Password={password}", connection: EventStoreConnection.Maintenance));
+
+        Assert.DoesNotMatch("first|second|third", exception.ToString());
+    }
+
     private static ServiceProvider CreateProvider(
         string environment,
         string? schemaChanges = null,

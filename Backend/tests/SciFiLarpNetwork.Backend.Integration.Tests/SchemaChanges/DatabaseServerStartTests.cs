@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api.Fixtures;
@@ -69,6 +70,28 @@ public sealed class DatabaseServerStartTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task StoppingDuringTheSchemaCheckIsNotAnError()
+    {
+        await TwoUserDatabase.ApplySchemaAsync(database.MaintenanceConnection);
+        await using var services = TwoUserDatabase.Services(database.RuntimeConnection);
+        var schema = services.GetRequiredService<IEventStoreSchema>();
+        // The first connection also loads the types of the database, which the lock below would stop before the check starts.
+        await schema.PrepareAsync(TestContext.Current.CancellationToken);
+        await using var otherProgram = new NpgsqlConnection(database.AdministratorConnection);
+        await otherProgram.OpenAsync(TestContext.Current.CancellationToken);
+        await using var transaction = await otherProgram.BeginTransactionAsync(TestContext.Current.CancellationToken);
+        await using var block = new NpgsqlCommand("LOCK TABLE pg_constraint IN ACCESS EXCLUSIVE MODE", otherProgram, transaction);
+        await block.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+        using var stopping = new CancellationTokenSource();
+        var check = schema.PrepareAsync(stopping.Token);
+        await WaitUntilTheCheckIsBlockedAsync(otherProgram, transaction);
+
+        await stopping.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => check);
+    }
+
+    [Fact]
     public async Task AMissingDatabaseStopsTheServerAtOnce()
     {
         var missing = new NpgsqlConnectionStringBuilder(database.RuntimeConnection) { Database = "scifilarp_missing" };
@@ -132,6 +155,18 @@ public sealed class DatabaseServerStartTests : IAsyncLifetime
         while (!condition())
         {
             Assert.True(waited.Elapsed < TimeSpan.FromSeconds(30), "The server never said that it waits.");
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
+    }
+
+    private static async Task WaitUntilTheCheckIsBlockedAsync(NpgsqlConnection connection, NpgsqlTransaction transaction)
+    {
+        await using var isBlocked = new NpgsqlCommand(
+            "SELECT EXISTS (SELECT FROM pg_locks WHERE relation = 'pg_constraint'::regclass AND NOT granted)", connection, transaction);
+        var waited = Stopwatch.StartNew();
+        while (await isBlocked.ExecuteScalarAsync(TestContext.Current.CancellationToken) is not true)
+        {
+            Assert.True(waited.Elapsed < TimeSpan.FromSeconds(20), "The schema check never read the locked table.");
             await Task.Delay(50, TestContext.Current.CancellationToken);
         }
     }
