@@ -27,8 +27,8 @@ internal static class DatabaseStartErrors
     {
         DatabaseValidationException => new EventStoreStartException(
             "The database schema is not the one this version of the backend needs. Nothing was changed. " +
-            "The command 'db-assert' shows what differs. Stop the backend, make a backup, then run the command 'db-apply' and " +
-            "start the backend again."),
+            "The command 'SciFiLarpNetwork.Database check' shows what differs. Stop the backend, make a backup, then run the " +
+            "command 'SciFiLarpNetwork.Database apply' and start the backend again."),
         PostgresException { SqlState: PostgresErrorCodes.InvalidPassword } =>
             new EventStoreStartException("The database server refused the user or the password of the connection string."),
         PostgresException { SqlState: PostgresErrorCodes.InvalidAuthorizationSpecification } => new EventStoreStartException(

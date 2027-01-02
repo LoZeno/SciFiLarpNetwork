@@ -4,7 +4,7 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 
 /// <summary>
 /// Keeps the .NET host from logging a start that the event store ended on purpose. The host logs every such exception with
-/// its stack trace, which makes a schema that only needs <c>db-apply</c> look like a broken program.
+/// its stack trace, which makes a schema that only needs an update look like a broken program.
 /// </summary>
 internal sealed class HostStartLog
 {

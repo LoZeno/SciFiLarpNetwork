@@ -25,6 +25,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Host\SciFiLarpNetwork.Backend.csproj" />
+    <!-- Only built: the tests run it as a program from its own folder. -->
+    <ProjectReference Include="..\..\src\Database\SciFiLarpNetwork.Database.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <ItemGroup>

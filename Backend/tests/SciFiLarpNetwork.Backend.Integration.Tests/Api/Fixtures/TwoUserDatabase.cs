@@ -64,7 +64,7 @@ public sealed class TwoUserDatabase : IAsyncDisposable
         return database;
     }
 
-    /// <summary>Applies the schema in this process, as <c>db-apply</c> does.</summary>
+    /// <summary>Applies the schema in this process, as the database program does.</summary>
     /// <param name="configure">Adds to the configured schema, as a later version of the backend would.</param>
     public static async Task ApplySchemaAsync(string connectionString, Action<StoreOptions>? configure = null)
     {

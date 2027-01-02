@@ -161,13 +161,20 @@ namespace SciFiLarpNetwork.Backend.Infrastructure;
 public static class DependencyInjection
 {
     /// <param name="environment">Decides who changes the database schema when <c>EventStore:SchemaChanges</c> does not.</param>
-    /// <param name="connection">The PostgreSQL user to connect with; only the commands about the schema use the maintenance
-    /// user (<see cref="SchemaCommands.ConnectionOf"/>).</param>
     public static IServiceCollection AddEventStore(this IServiceCollection services, IConfiguration configuration,
-        IHostEnvironment environment, EventStoreConnection connection = EventStoreConnection.Runtime)
-    {
-        var settings = EventStoreSettings.Read(configuration, environment, connection);
+        IHostEnvironment environment) =>
+        AddEventStore(services, configuration, EventStoreSettings.Read(configuration, environment));
 
+    /// <summary>The same event store for the database program, which connects as the maintenance user.</summary>
+    /// <param name="readPassword">Gives the password when the connection string holds none.</param>
+    public static IServiceCollection AddEventStoreMaintenance(this IServiceCollection services, IConfiguration configuration,
+        Func<string> readPassword) =>
+        AddEventStore(services, configuration, EventStoreSettings.ReadMaintenance(configuration, readPassword))
+            .AddSingleton<IEventStoreMaintenance, EventStoreMaintenance>();
+
+    private static IServiceCollection AddEventStore(IServiceCollection services, IConfiguration configuration,
+        EventStoreSettings settings)
+    {
         services.TryAddSingleton(TimeProvider.System);
         var hostStartLog = new HostStartLog();
         services.AddSingleton(hostStartLog);
@@ -399,7 +406,7 @@ public static class DependencyInjection
                 ? AutoCreate.CreateOrUpdate
                 : AutoCreate.None;
 
-            // No projection names these documents, and db-apply creates tables only for the documents Marten knows here.
+            // No projection names these documents, and the schema gets tables only for the documents Marten knows here.
             options.RegisterDocumentTypes(
             [
                 typeof(CardTemplateContentDocument),

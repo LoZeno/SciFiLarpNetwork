@@ -19,11 +19,6 @@ internal sealed partial class EventStoreSchemaInitializer(
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        if (settings.HasUnusedMaintenanceConnection)
-        {
-            LogMaintenanceConnection();
-        }
-
         try
         {
             await WaitUntilReadyAsync(cancellationToken);
@@ -77,10 +72,4 @@ internal sealed partial class EventStoreSchemaInitializer(
         Level = LogLevel.Warning,
         Message = "{Reason} Trying again in {Seconds} seconds.")]
     private partial void LogWaiting(string reason, double seconds);
-
-    [LoggerMessage(
-        Level = LogLevel.Warning,
-        Message = "ConnectionStrings:EventStoreMaintenance is in the configuration of the running backend, which never uses it. " +
-                  "Remove it: only the operator who runs a schema command needs it, in that one shell.")]
-    private partial void LogMaintenanceConnection();
 }

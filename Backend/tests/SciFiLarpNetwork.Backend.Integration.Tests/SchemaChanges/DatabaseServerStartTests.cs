@@ -105,7 +105,6 @@ public sealed class DatabaseServerStartTests : IAsyncLifetime
 
     [Theory]
     [InlineData("Host=127.0.0.1;Password=a;b", null, "", "cannot be read")]
-    [InlineData("Host=127.0.0.1;Password=a;b", null, "db-apply", "cannot be read")]
     [InlineData("Host=127.0.0.1;Password=a;b", null, "--bootstrap-admin", "cannot be read")]
     [InlineData("Host=127.0.0.1", "Sometimes", "", "must be Automatic or Manual")]
     [InlineData("", null, "", "ConnectionStrings:EventStore is empty")]
@@ -118,7 +117,7 @@ public sealed class DatabaseServerStartTests : IAsyncLifetime
 
         Assert.True(
             exitCode == 1 && output.Contains(expectedMessage, StringComparison.Ordinal) &&
-            !HostProgram.ShowsAStackTrace(output),
+            !BuiltProgram.ShowsAStackTrace(output),
             output);
     }
 
@@ -138,14 +137,13 @@ public sealed class DatabaseServerStartTests : IAsyncLifetime
 
         Assert.True(
             exitCode == 1 && output.Contains("does not have the rights", StringComparison.Ordinal) &&
-            !HostProgram.ShowsAStackTrace(output),
+            !BuiltProgram.ShowsAStackTrace(output),
             output);
     }
 
     [Theory]
     [InlineData("")]
     [InlineData("--bootstrap-admin")]
-    [InlineData("db-apply")]
     public async Task AMissingPasswordStopsTheServerWithOnlyAMessage(string command)
     {
         var withoutPassword = new NpgsqlConnectionStringBuilder(database.RuntimeConnection) { Password = null };
@@ -155,7 +153,7 @@ public sealed class DatabaseServerStartTests : IAsyncLifetime
 
         Assert.True(
             exitCode == 1 && output.Contains("holds a user and a password", StringComparison.Ordinal) &&
-            !HostProgram.ShowsAStackTrace(output),
+            !BuiltProgram.ShowsAStackTrace(output),
             output);
     }
 
@@ -205,35 +203,6 @@ public sealed class DatabaseServerStartTests : IAsyncLifetime
         Assert.Equal((1, true), (exitCode, output.Contains("Check that PostgreSQL is running", StringComparison.Ordinal)));
     }
 
-    [Theory]
-    [InlineData("db-assert")]
-    [InlineData("db-patch", "changes.sql")]
-    [InlineData("resources", "check")]
-    [InlineData("projections", "rebuild")]
-    [InlineData("marten", "--advance")]
-    [InlineData("event-query")]
-    public async Task ACommandThatCannotReachTheServerShowsOnlyAMessage(params string[] command)
-    {
-        var (exitCode, output) = await HostProgram.RunAsync(Settings(Unreachable(database.MaintenanceConnection)), command);
-
-        Assert.True(
-            exitCode == 1 && output.Contains("Check that PostgreSQL is running", StringComparison.Ordinal) &&
-            !HostProgram.ShowsAStackTrace(output),
-            output);
-    }
-
-    [Fact]
-    public async Task ACommandWithAWrongPasswordShowsOnlyAMessage()
-    {
-        var (exitCode, output) = await HostProgram.RunAsync(
-            Settings(WithWrongPassword(database.MaintenanceConnection)), "db-assert");
-
-        Assert.True(
-            exitCode == 1 && output.Contains("refused the user or the password", StringComparison.Ordinal) &&
-            !HostProgram.ShowsAStackTrace(output),
-            output);
-    }
-
     [Fact]
     public async Task AnAdministratorCommandDoesNotWaitForPostgreSql()
     {
@@ -246,13 +215,8 @@ public sealed class DatabaseServerStartTests : IAsyncLifetime
     [Theory]
     [InlineData("wrong password", "")]
     [InlineData("wrong password", "--bootstrap-admin")]
-    [InlineData("wrong password", "db-apply")]
-    [InlineData("unreachable", "db-apply")]
     [InlineData("unreachable", "--bootstrap-admin")]
     [InlineData("empty database", "")]
-    [InlineData("empty database", "db-assert")]
-    [InlineData("empty database", "db-apply")]
-    [InlineData("empty database", "describe")]
     [InlineData("unknown option", "")]
     public async Task NoOutputShowsAPasswordOrAConnectionString(string problem, string command)
     {

@@ -1,0 +1,5 @@
+{
+  "ConnectionStrings": {
+    "EventStoreMaintenance": "Host=localhost;Port=5432;Database=scifilarpnetwork;Username=scifilarp_maintenance"
+  }
+}

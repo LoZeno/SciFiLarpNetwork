@@ -1,7 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
-using SciFiLarpNetwork.Backend.Application.Administration;
-using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api.Fixtures;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.SchemaChanges;
@@ -30,8 +27,8 @@ public sealed class ManualSchemaChangesTests : IAsyncLifetime
 
         Assert.Equal(
             (1, true, false),
-            (exitCode, output.Contains("run the command 'db-apply'", StringComparison.Ordinal),
-                HostProgram.ShowsAStackTrace(output)));
+            (exitCode, output.Contains("run the command 'SciFiLarpNetwork.Database apply'", StringComparison.Ordinal),
+                BuiltProgram.ShowsAStackTrace(output)));
     }
 
     [Fact]
@@ -41,7 +38,7 @@ public sealed class ManualSchemaChangesTests : IAsyncLifetime
 
         Record.Exception(() => host.Services);
 
-        Assert.Single(host.LogMessages.Messages, message => message.Contains("run the command 'db-apply'", StringComparison.Ordinal));
+        Assert.Single(host.LogMessages.Messages, message => message.Contains("run the command 'SciFiLarpNetwork.Database apply'", StringComparison.Ordinal));
     }
 
     /// <remarks>The maintenance user could create the schema, so only the mode keeps the server from doing it.</remarks>
@@ -60,7 +57,7 @@ public sealed class ManualSchemaChangesTests : IAsyncLifetime
 
         var (exitCode, output) = await HostProgram.RunAsync(Settings(database.RuntimeConnection));
 
-        Assert.Equal((1, true), (exitCode, output.Contains("run the command 'db-apply'", StringComparison.Ordinal)));
+        Assert.Equal((1, true), (exitCode, output.Contains("run the command 'SciFiLarpNetwork.Database apply'", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -75,7 +72,7 @@ public sealed class ManualSchemaChangesTests : IAsyncLifetime
 
         Assert.Single(
             host.LogMessages.Messages,
-            message => message.Contains("'db-assert' shows what differs", StringComparison.Ordinal));
+            message => message.Contains("'SciFiLarpNetwork.Database check' shows what differs", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -89,6 +86,20 @@ public sealed class ManualSchemaChangesTests : IAsyncLifetime
     }
 
     [Theory]
+    [InlineData("db-apply")]
+    [InlineData("describe")]
+    [InlineData("marten", "--reset")]
+    public async Task ACommandWordStopsTheBackendAndNamesTheDatabaseProgram(params string[] command)
+    {
+        var (exitCode, output) = await HostProgram.RunAsync(Settings(database.MaintenanceConnection), command);
+
+        Assert.True(
+            exitCode == 1 && output.Contains($"no command '{command[0]}'", StringComparison.Ordinal) &&
+            output.Contains("SciFiLarpNetwork.Database", StringComparison.Ordinal),
+            output);
+    }
+
+    [Theory]
     [InlineData("--bootstrap-admin")]
     [InlineData("--recover-admin")]
     public async Task AnAdministratorCommandStopsAtAnEmptyDatabase(string command)
@@ -97,20 +108,7 @@ public sealed class ManualSchemaChangesTests : IAsyncLifetime
 
         Assert.Equal(
             (1, true, 0),
-            (exitCode, output.Contains("'db-apply'", StringComparison.Ordinal), (await database.SchemaObjectsAsync()).Count));
-    }
-
-    [Fact]
-    public async Task TheServerWorksAsTheRuntimeUserAfterDbApplyAsTheMaintenanceUser()
-    {
-        var (exitCode, _) = await HostProgram.RunAsync(
-            new Dictionary<string, string?> { ["ConnectionStrings__EventStoreMaintenance"] = database.MaintenanceConnection },
-            "db-apply");
-        await using var host = new ProductionHost(database.RuntimeConnection);
-
-        var created = await CreateAdministratorAsync(host.Services);
-
-        Assert.Equal((0, AdministratorOperationResult.Succeeded, true), (exitCode, created, await host.IsReadyAsync()));
+            (exitCode, output.Contains("'SciFiLarpNetwork.Database apply'", StringComparison.Ordinal), (await database.SchemaObjectsAsync()).Count));
     }
 
     [Theory]
@@ -133,50 +131,6 @@ public sealed class ManualSchemaChangesTests : IAsyncLifetime
         Assert.Single(
             host.LogMessages.Messages,
             message => message.Contains("lacks rights on the schema", StringComparison.Ordinal));
-    }
-
-    [Theory]
-    [InlineData(DatabaseUsers.Maintenance, false)]
-    [InlineData(null, true)]
-    public async Task ApplyingAsAnotherUserThanTheOwnerWarns(string? user, bool warns)
-    {
-        var connection = user is null ? database.AdministratorConnection : database.MaintenanceConnection;
-
-        var (exitCode, output) = await HostProgram.RunAsync(Settings(connection), "db-apply");
-
-        Assert.True(
-            exitCode == 0 && warns == output.Contains("belongs to another user", StringComparison.Ordinal),
-            output[..Math.Min(output.Length, 2000)]);
-    }
-
-    [Theory]
-    [InlineData("db-apply")]
-    [InlineData("resources")]
-    [InlineData("resources", "setup")]
-    public async Task ApplyingAsTheRuntimeUserNamesTheMissingConnection(params string[] command)
-    {
-        var (exitCode, output) = await HostProgram.RunAsync(Settings(database.RuntimeConnection), command);
-
-        Assert.True(
-            exitCode == 1 && output.Contains("Set ConnectionStrings:EventStoreMaintenance", StringComparison.Ordinal) &&
-            !output.Contains("CREATE TABLE", StringComparison.Ordinal) && !HostProgram.ShowsAStackTrace(output),
-            output[..Math.Min(output.Length, 2000)]);
-    }
-
-    [Theory]
-    [InlineData("db-assert")]
-    [InlineData("db-list")]
-    public async Task ASchemaCommandUsesTheMaintenanceUser(string command)
-    {
-        await TwoUserDatabase.ApplySchemaAsync(database.MaintenanceConnection);
-
-        var (exitCode, output) = await HostProgram.RunAsync(new Dictionary<string, string?>
-        {
-            ["ConnectionStrings__EventStore"] = "Host=127.0.0.1;Port=1;Database=not_used",
-            ["ConnectionStrings__EventStoreMaintenance"] = database.MaintenanceConnection
-        }, command);
-
-        Assert.True(exitCode == 0 && !output.Contains("not_used", StringComparison.Ordinal), output);
     }
 
     [Theory]
@@ -274,75 +228,10 @@ public sealed class ManualSchemaChangesTests : IAsyncLifetime
         Assert.Equal((true, DatabaseUsers.Maintenance), (isReady, string.Join(", ", owners)));
     }
 
-    [Fact]
-    public async Task TheServerWarnsAboutTheMaintenanceConnectionInItsConfiguration()
-    {
-        await TwoUserDatabase.ApplySchemaAsync(database.MaintenanceConnection);
-        await using var host = new ProductionHost(
-            database.RuntimeConnection, maintenanceConnection: database.MaintenanceConnection);
-
-        _ = host.Services;
-
-        Assert.Single(host.LogMessages.Messages, message => message.Contains("EventStoreMaintenance", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public async Task TheMaintenanceUserCanRebuildProjections()
-    {
-        await CreateSchemaWithAnAdministratorAsync();
-        await DatabaseUsers.ExecuteAsync(database.MaintenanceConnection, "DELETE FROM mt_doc_administratoraccountdocument");
-
-        var (exitCode, output) = await RebuildAdministratorsAsync(database.MaintenanceConnection);
-
-        Assert.True((exitCode, await CountAdministratorsAsync()) == (0, 1), output);
-    }
-
-    /// <summary>Rebuilding empties the tables of a projection first, a right the running backend does not have.</summary>
-    [Theory]
-    [InlineData("projections", "rebuild", "-p", "AdministratorAccountDocument")]
-    [InlineData("marten", "--reset")]
-    public async Task ACommandThatEmptiesTablesNamesTheUserItNeeds(params string[] command)
-    {
-        await TwoUserDatabase.ApplySchemaAsync(database.MaintenanceConnection);
-
-        var (exitCode, output) = await HostProgram.RunAsync(Settings(database.RuntimeConnection), command);
-
-        Assert.True(
-            exitCode == 1 && output.Contains("needs the maintenance user", StringComparison.Ordinal) &&
-            !HostProgram.ShowsAStackTrace(output),
-            output);
-    }
-
-    private static Task<(int ExitCode, string Output)> RebuildAdministratorsAsync(string connectionString) =>
-        HostProgram.RunAsync(Settings(connectionString), "projections", "rebuild", "-p", "AdministratorAccountDocument");
-
-    private async Task<long> CountAdministratorsAsync()
-    {
-        await using var connection = new NpgsqlConnection(database.MaintenanceConnection);
-        await connection.OpenAsync(TestContext.Current.CancellationToken);
-        await using var count = new NpgsqlCommand("SELECT count(*) FROM mt_doc_administratoraccountdocument", connection);
-        return (long)(await count.ExecuteScalarAsync(TestContext.Current.CancellationToken))!;
-    }
-
-    private async Task CreateSchemaWithAnAdministratorAsync()
-    {
-        await TwoUserDatabase.ApplySchemaAsync(database.MaintenanceConnection);
-        await using var services = TwoUserDatabase.Services(database.RuntimeConnection);
-        await CreateAdministratorAsync(services);
-    }
-
     private async Task MakeOutdatedAsync()
     {
         await TwoUserDatabase.ApplySchemaAsync(database.MaintenanceConnection);
         await DatabaseUsers.ExecuteAsync(database.MaintenanceConnection, "DROP TABLE mt_doc_playerdocument CASCADE");
-    }
-
-    private static async Task<AdministratorOperationResult> CreateAdministratorAsync(IServiceProvider services)
-    {
-        var provisioning = services.GetRequiredService<IAdministratorProvisioningService>();
-        var credential = await provisioning.IssueBootstrapCredentialAsync(TestContext.Current.CancellationToken);
-        return await provisioning.BootstrapAsync(
-            credential, "local-admin", "local-admin-password-1", TestContext.Current.CancellationToken);
     }
 
     private static Dictionary<string, string?> Settings(string connectionString) =>

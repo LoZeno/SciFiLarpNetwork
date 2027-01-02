@@ -8,8 +8,7 @@ namespace SciFiLarpNetwork.Backend.Tests.Integration.SchemaChanges;
 /// <summary>A backend with the settings of a production server, or of a development one.</summary>
 internal sealed class ProductionHost(
     string connectionString,
-    string environment = "Production",
-    string? maintenanceConnection = null) : WebApplicationFactory<Program>
+    string environment = "Production") : WebApplicationFactory<Program>
 {
     public CapturingLoggerProvider LogMessages { get; } = new();
 
@@ -24,7 +23,6 @@ internal sealed class ProductionHost(
     {
         builder.UseEnvironment(environment);
         builder.UseSetting("ConnectionStrings:EventStore", connectionString);
-        builder.UseSetting("ConnectionStrings:EventStoreMaintenance", maintenanceConnection);
         builder.ConfigureLogging(logging =>
         {
             logging.ClearProviders();

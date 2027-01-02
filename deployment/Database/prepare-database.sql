@@ -1,7 +1,7 @@
 -- Prepares PostgreSQL for Sci-Fi LARP Network: two users, and the database they share. It is
 -- guaranteed on PostgreSQL 19 only. On another version, make the database, the users and their rights yourself.
 --
---   * the maintenance user owns the database and everything in it. Only an operator uses it, for 'db-apply';
+--   * the maintenance user owns the database and everything in it. Only the database program uses it;
 --   * the runtime user is the one the backend runs with. It can read and write data, and change nothing else.
 --
 -- Run it with psql, as a superuser, from any folder:
@@ -103,4 +103,4 @@ SELECT NOT EXISTS (SELECT FROM pg_database WHERE datname = :'database') AS is_ne
 \connect :"database"
 \ir database-rights.sql
 
-\echo The database :database is ready. Next, run the command db-apply with the maintenance user.
+\echo The database :database is ready. Next, run SciFiLarpNetwork.Database apply.

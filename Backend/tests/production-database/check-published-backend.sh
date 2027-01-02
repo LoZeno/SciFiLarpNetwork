@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Does what an operator does with a published backend (SPEC-80): prepares PostgreSQL with the script, applies the schema as
 # the maintenance user, and starts the backend as the runtime user.
-# Usage: check-published-backend.sh <folder of the published backend>, with a superuser "postgres" on localhost:5432.
+# Usage: check-published-backend.sh <folder with both published programs>, with a superuser "postgres" on localhost:5432.
 set -euo pipefail
 
 backend=$1
@@ -89,13 +89,14 @@ if output=$(prepare_database -v database=no_accents 2>&1) || ! grep -q "encoding
   exit 1
 fi
 
-if output=$(start_backend 2>&1) || ! grep -q "db-apply" <<< "$output"; then
-  echo "The backend must stop at an empty database and name db-apply. It said: $output"
+if output=$(start_backend 2>&1) || ! grep -q "SciFiLarpNetwork.Database apply" <<< "$output"; then
+  echo "The backend must stop at an empty database and name the command to run. It said: $output"
   exit 1
 fi
 
-ConnectionStrings__EventStoreMaintenance="$database;Username=scifilarp_maintenance;Password=$(quoted "$SCIFILARP_MAINTENANCE_PASSWORD")" \
-  "$backend/SciFiLarpNetwork.Backend" db-apply > /dev/null
+# The settings file as it is published, with the password from the environment, then from the input.
+"$backend/SciFiLarpNetwork.Database" apply
+printf '%s\n' "$SCIFILARP_MAINTENANCE_PASSWORD" | env -u SCIFILARP_MAINTENANCE_PASSWORD "$backend/SciFiLarpNetwork.Database" check
 
 log=$(mktemp)
 ConnectionStrings__EventStore="Host=127.0.0.1;Port=1;Database=none;Username=none" \
@@ -116,4 +117,5 @@ server=$!
 trap 'kill "$server" 2> /dev/null || true' EXIT
 curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-connrefused --retry-all-errors "$address/health/ready"
 echo
+"$backend/SciFiLarpNetwork.Database" parked
 echo "The published backend works with the two production users."

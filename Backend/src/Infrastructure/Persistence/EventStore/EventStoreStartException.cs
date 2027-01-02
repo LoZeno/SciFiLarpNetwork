@@ -1,6 +1,6 @@
 namespace SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 
-/// <summary>The backend cannot start with the database or its settings as they are. The message is for the operator and holds
+/// <summary>The backend or the database program cannot work with the database or its settings as they are. The message is for the operator and holds
 /// no connection details, so the database's own error is not kept.</summary>
 public sealed class EventStoreStartException : Exception
 {

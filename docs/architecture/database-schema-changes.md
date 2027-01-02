@@ -9,20 +9,20 @@ The setting `EventStore:SchemaChanges` (environment variable `EventStore__Schema
 | Value | Default in | What happens at start-up |
 |---|---|---|
 | `Automatic` | `Development` | The backend creates and updates the schema. |
-| `Manual` | every other environment | The backend only checks the schema. When it differs, nothing is changed, the backend stops, and the message names `db-apply`. |
+| `Manual` | every other environment | The backend only checks the schema. When it differs, nothing is changed, the backend stops, and the message names `SciFiLarpNetwork.Database apply`. |
 
 `--bootstrap-admin` and `--recover-admin` follow the same setting.
 
-A new kind of stored document must be registered in `AddEventStore` (`Schema.For<T>()`, `RegisterDocumentTypes`, or a projection that creates it). Otherwise `db-apply` does not know its table. `EventStoreSettingsTests.EveryStoredDocumentIsPartOfTheSchema` checks this.
+A new kind of stored document must be registered in `AddEventStore` (`Schema.For<T>()`, `RegisterDocumentTypes`, or a projection that creates it). Otherwise `apply` does not know its table. `EventStoreSettingsTests.EveryStoredDocumentIsPartOfTheSchema` checks this.
 
 ## Two PostgreSQL users
 
 | User | Connection string | Used by | May |
 |---|---|---|---|
-| Runtime | `ConnectionStrings:EventStore` | The backend, `--bootstrap-admin`, `--recover-admin`, and every command not named below | Read and write data |
-| Maintenance | `ConnectionStrings:EventStoreMaintenance` | `db-apply`, `db-assert`, `db-patch`, `db-dump`, `db-list`, `resources` | Own and change the schema |
+| Runtime | `ConnectionStrings:EventStore` | The backend, `--bootstrap-admin`, `--recover-admin` | Read and write data |
+| Maintenance | `ConnectionStrings:EventStoreMaintenance` | The database program | Own and change the schema |
 
-Without `ConnectionStrings:EventStoreMaintenance`, those commands use `ConnectionStrings:EventStore`. Do not put the maintenance connection string in the backend's own settings: the backend never uses it, and logs a warning when it finds it in `Manual` mode. Set it only in the shell that runs the command.
+Each program reads only its own connection string, and never falls back to the other one.
 
 `deployment/Database/prepare-database.sql` creates both users and the database. It needs `psql`, PostgreSQL 19 and a PostgreSQL superuser:
 
@@ -34,44 +34,65 @@ It asks for a password for each user that has none, so after a mistyped password
 
 ### Another version of PostgreSQL
 
-The backend works with every version that Marten supports: for Marten 10, version 15 and later. The two scripts are guaranteed on version 19 only. On another version, make these yourself before `db-apply`:
+The backend works with every version that Marten supports: for Marten 10, version 15 and later. The two scripts are guaranteed on version 19 only. On another version, make these yourself before `apply`:
 
 - a database with the encoding `UTF8`. Another one refuses some text, such as accented letters, only when it is saved;
 - a maintenance user, not a superuser, that owns the database, the schema `public` and everything in it;
 - a runtime user with the [rights that the backend needs](../specifications/SPEC-80-production-schema-changes.md#rights-of-the-runtime-user), and with the same rights on what the maintenance user creates later (`ALTER DEFAULT PRIVILEGES`).
 
-## Apply changes
+## The database program
 
-Stop the backend and make a backup first. From the folder of the published backend, in PowerShell:
+`SciFiLarpNetwork.Database` does all the operator's work on the database. Its project is `Backend/src/Database`. It uses the backend's own setup of Marten (`AddEventStoreMaintenance` beside `AddEventStore`), so both agree on the tables and projections.
 
-```powershell
-$password = [Net.NetworkCredential]::new('', (Read-Host 'Password of the maintenance user' -AsSecureString)).Password
-$password = '"' + $password.Replace('"', '""') + '"'
-$env:ConnectionStrings__EventStoreMaintenance = "Host=localhost;Database=scifilarpnetwork;Username=scifilarp_maintenance;Password=$password"
-./SciFiLarpNetwork.Backend db-apply
-Remove-Item Env:ConnectionStrings__EventStoreMaintenance
-Remove-Variable password
-```
+| Command | What it does | Backend |
+|---|---|---|
+| `check` | Says whether the schema is up to date, and shows what differs. Changes nothing. | May run |
+| `apply` | Creates or updates the schema. | Stopped |
+| `rebuild <projection>...` | Rebuilds the named read models from the events. | Stopped |
+| `rebuild --all` | Rebuilds every stored read model. | Stopped |
+| `parked` | Lists the [parked documents](../specifications/SPEC-24-event-store-runtime.md). To try those of a projection again: `parked --projection <name> --replay --all --wait 60`. | Running |
 
-Typed this way, the password does not get into the history of the shell. On Linux or macOS:
+Without a command, or with another one, it shows this list. It ends with exit code 0 when the command succeeded, and otherwise with 1 and a message; `check` also ends with 1 when the schema differs. The other commands of Marten are not available, because some of them delete all data or print the settings. The backend has no commands for the database, and stops when it is given one.
+
+### Publish both programs
+
+Publish both into the same folder, so they share their libraries and are always of the same version:
 
 ```sh
-read -rs PASSWORD
-PASSWORD=$(printf '%s' "$PASSWORD" | sed 's/"/""/g')
-ConnectionStrings__EventStoreMaintenance="Host=localhost;Database=scifilarpnetwork;Username=scifilarp_maintenance;Password=\"$PASSWORD\"" ./SciFiLarpNetwork.Backend db-apply
+dotnet publish Backend/src/Host -c Release -o published
+dotnet publish Backend/src/Database -c Release -o published
 ```
 
-A password in a connection string needs the double quotes when it holds a character such as `;`, and a double quote inside it is written twice. The same goes for the runtime user in `ConnectionStrings:EventStore`.
+### Settings and password
 
-From the source code the command is `dotnet run --project Backend/src/Host/SciFiLarpNetwork.Backend.csproj -- db-apply`. It is `db-apply`, never `--db-apply`, which starts the server. `db-assert` only tells whether the schema is up to date, and what differs.
+The file `database-settings.json` beside the program holds `ConnectionStrings:EventStoreMaintenance`: the server, the database and the maintenance user. The environment variable `ConnectionStrings__EventStoreMaintenance` overrides it. The program does not read the backend's `appsettings.json`.
 
-Do not change the tables of Marten, whose names start with `mt_`, by hand. An index of your own on one of them also counts as a difference: it stops the next start, and `db-apply` removes it.
+Never write the password in the file. The program uses the first of these that gives one:
 
-`db-apply`, and `resources` when it changes something, first checks that its user may change the schema. When it may not, for example because `ConnectionStrings:EventStoreMaintenance` is not set and the runtime user is used, it stops with a message and changes nothing. It warns when its user does not own the schema `public`, for example a superuser: the backend may then have no rights on the new tables. To give them, run `prepare-database.sql` again.
+1. the connection string, for example in the environment variable;
+2. the environment variable `SCIFILARP_MAINTENANCE_PASSWORD`, which `prepare-database.sql` reads too;
+3. the first line of the input, when a script gives it one;
+4. a question, which does not show what is typed.
+
+Only in a connection string does a password need double quotes when it holds a character such as `;`, and a double quote inside it is written twice. The same goes for the runtime user in `ConnectionStrings:EventStore`.
+
+### Apply changes
+
+Stop the backend and make a backup first. From the folder of the published programs:
+
+```text
+./SciFiLarpNetwork.Database apply
+```
+
+From the source code it is `dotnet run --project Backend/src/Database -- apply`.
+
+`apply` first checks that its user may change the schema. When it may not, for example because it is the runtime user, it stops with a message and changes nothing. It warns when its user does not own the schema `public`, for example a superuser: the backend may then have no rights on the new tables. To give them, run `prepare-database.sql` again.
+
+Do not change the tables of Marten, whose names start with `mt_`, by hand. An index of your own on one of them also counts as a difference: `check` shows it, it stops the next start of the backend, and `apply` removes it.
 
 ### Rebuild projections
 
-`projections rebuild` empties tables with `TRUNCATE`, which the runtime user may not do. It is not a schema command, so give it the maintenance user in `ConnectionStrings__EventStore`, in that one shell, with the backend stopped. The same goes for `marten --reset`, which deletes all data. With another user, both stop with a message and change nothing. `projections parked`, also with `--replay`, works with the runtime user.
+`rebuild` empties the tables of a projection with `TRUNCATE` and fills them again from the events. The runtime user may not do that, and with that user it stops and changes nothing. A wrong name stops it too, and the message lists the right ones. When a rebuild fails, its read model is not complete: solve the cause in the message and rebuild it again before you start the backend.
 
 ## Move from one user to two
 
@@ -79,13 +100,13 @@ A table belongs to the user that created it, and only its owner can change it. T
 
 1. Stop the backend and make a backup.
 2. Run `prepare-database.sql` with `-v database=` and the name of the database. It gives every table, sequence and function to the maintenance user, and the runtime user its rights.
-3. Run `db-apply` with the maintenance user.
+3. Run `SciFiLarpNetwork.Database apply`, with the name of the database in its settings.
 4. Give the backend the runtime user in `ConnectionStrings:EventStore`, and remove `EventStore:SchemaChanges` if it was set to `Automatic`.
 
 ## A backend that starts before PostgreSQL
 
-Outside `Development`, the backend waits while the database server cannot be reached, is still starting, or has no free connection. It tries again after 1, 2, 4, 8 and 16 seconds, then every 30 seconds. It logs each wait with the reason, such as `HostNotFound`, `ConnectionRefused` or `TimedOut`. It answers no calls until then. Any other problem, such as a wrong password, a missing database, a schema that differs or a schema change that takes too long, stops it at once. In `Development`, and for every command, one failed attempt ends the program.
+Outside `Development`, the backend waits while the database server cannot be reached, is still starting, or has no free connection. It tries again after 1, 2, 4, 8 and 16 seconds, then every 30 seconds. It logs each wait with the reason, such as `HostNotFound`, `ConnectionRefused` or `TimedOut`. It answers no calls until then. Any other problem, such as a wrong password, a missing database, a schema that differs or a schema change that takes too long, stops it at once. In `Development`, and in the database program, one failed attempt ends the program.
 
 ## Passwords in messages
 
-No message of the backend shows a password or a connection string. Marten's command `describe` prints every setting, so the backend refuses it.
+No message of the two programs shows a password or a connection string. Marten's command `describe` prints every setting, so neither program offers it.

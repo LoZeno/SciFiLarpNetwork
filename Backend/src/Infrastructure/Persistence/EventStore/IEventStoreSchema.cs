@@ -10,8 +10,4 @@ public interface IEventStoreSchema
     /// <exception cref="EventStoreStartException">The database cannot be used as it is. The message tells the operator what to
     /// do, without connection details.</exception>
     Task PrepareAsync(CancellationToken cancellationToken);
-
-    /// <summary>Makes sure a command can use the database, and changes nothing.</summary>
-    /// <exception cref="EventStoreStartException">The command cannot use it.</exception>
-    Task EnsureCommandCanRunAsync(CommandRight right, CancellationToken cancellationToken);
 }

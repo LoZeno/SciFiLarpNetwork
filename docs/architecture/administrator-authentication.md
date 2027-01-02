@@ -21,7 +21,7 @@ Enter the account name and password when prompted; password input is hidden and 
 
 For a deployed framework-dependent host, run `dotnet SciFiLarpNetwork.Backend.dll --bootstrap-admin` from the directory containing the host's settings files, with the production connection configured. Use an actual interactive terminal; redirected input is rejected. Configure production credentials separately and do not reuse the development database credentials.
 
-Both administrator commands first prepare the database as the backend does ([database schema changes](database-schema-changes.md)): in `Development` they create or update the schema, and elsewhere they stop when it is not up to date and name the command to run, `db-apply`. They connect with `ConnectionStrings:EventStore`.
+Both administrator commands first prepare the database as the backend does ([database schema changes](database-schema-changes.md)): in `Development` they create or update the schema, and elsewhere they stop when it is not up to date and name the command to run, `SciFiLarpNetwork.Database apply`. They connect with `ConnectionStrings:EventStore`.
 
 ## Recovery and account roles
 

@@ -43,51 +43,49 @@ public sealed class EventStoreSettingsTests
             $"The setting EventStore:SchemaChanges must be Automatic or Manual; it is '{schemaChanges}'.", exception.Message);
     }
 
-    [Theory]
-    [InlineData("db-apply", EventStoreConnection.Maintenance)]
-    [InlineData("db-assert", EventStoreConnection.Maintenance)]
-    [InlineData("db-patch", EventStoreConnection.Maintenance)]
-    [InlineData("db-dump", EventStoreConnection.Maintenance)]
-    [InlineData("db-list", EventStoreConnection.Maintenance)]
-    [InlineData("resources", EventStoreConnection.Maintenance)]
-    [InlineData("run", EventStoreConnection.Runtime)]
-    [InlineData("projections", EventStoreConnection.Runtime)]
-    public void OnlySchemaCommandsUseTheMaintenanceConnection(string command, EventStoreConnection expected) =>
-        Assert.Equal(expected, SchemaCommands.ConnectionOf(command));
-
-    [Theory]
-    [InlineData("db-apply", CommandRight.ChangeSchema)]
-    [InlineData("DB-APPLY", CommandRight.ChangeSchema)]
-    [InlineData("resources", CommandRight.ChangeSchema)]
-    [InlineData("resources teardown", CommandRight.ChangeSchema)]
-    [InlineData("resources --timeout 10 setup", CommandRight.ChangeSchema)]
-    [InlineData("resources list", CommandRight.Connect)]
-    [InlineData("resources check", CommandRight.Connect)]
-    [InlineData("resources statistics", CommandRight.Connect)]
-    [InlineData("db-assert", CommandRight.Connect)]
-    [InlineData("projections rebuild -p Name", CommandRight.EmptyTables)]
-    [InlineData("projections parked --replay", CommandRight.Connect)]
-    [InlineData("marten --reset", CommandRight.EmptyTables)]
-    [InlineData("marten -r", CommandRight.EmptyTables)]
-    [InlineData("marten --advance", CommandRight.Connect)]
-    [InlineData("db-dump", null)]
-    [InlineData("help", null)]
-    [InlineData("run", null)]
-    public void ACommandNeedsTheRightForWhatItDoes(string arguments, CommandRight? expected) =>
-        Assert.Equal(expected, SchemaCommands.RightNeededBy(arguments.Split(' ')));
-
-    [Theory]
-    [InlineData(EventStoreConnection.Runtime, Maintenance, "runtime")]
-    [InlineData(EventStoreConnection.Maintenance, Maintenance, "maintenance")]
-    [InlineData(EventStoreConnection.Maintenance, null, "runtime")]
-    public void EachUseGetsItsOwnConnectionAndAMissingMaintenanceOneFallsBack(
-        EventStoreConnection connection, string? maintenance, string expectedDatabase)
+    [Fact]
+    public void TheDatabaseProgramUsesOnlyTheMaintenanceConnection()
     {
-        using var provider = CreateProvider("Production", maintenance: maintenance, connection: connection);
+        using var provider = CreateMaintenanceProvider(Maintenance);
 
-        using var databaseConnection = provider.GetRequiredService<IDocumentStore>().Storage.Database.CreateConnection();
+        using var connection = provider.GetRequiredService<IDocumentStore>().Storage.Database.CreateConnection();
 
-        Assert.Equal(expectedDatabase, databaseConnection.Database);
+        Assert.Equal("maintenance", connection.Database);
+    }
+
+    [Fact]
+    public void TheDatabaseProgramNeverFallsBackToTheConnectionOfTheBackend()
+    {
+        var exception = Assert.Throws<EventStoreStartException>(() => CreateMaintenanceProvider(null));
+
+        Assert.Equal(
+            "The setting ConnectionStrings:EventStoreMaintenance is empty. Set it to the connection string of the database.",
+            exception.Message);
+    }
+
+    [Theory]
+    [InlineData("", true)]
+    [InlineData(";Password=given", false)]
+    public void ThePasswordIsOnlyAskedForWhenTheConnectionStringHasNone(string given, bool expected)
+    {
+        var isAsked = false;
+        using var provider = CreateMaintenanceProvider(Maintenance + given, () =>
+        {
+            isAsked = true;
+            return "asked";
+        });
+
+        Assert.Equal(expected, isAsked);
+    }
+
+    [Fact]
+    public void TheDatabaseProgramKnowsTheProjectionsOfTheBackend()
+    {
+        using var provider = CreateMaintenanceProvider(Maintenance);
+
+        var projections = provider.GetRequiredService<IEventStoreMaintenance>().Projections;
+
+        Assert.Contains("AdministratorAccountDocument", projections);
     }
 
     [Fact]
@@ -112,7 +110,7 @@ public sealed class EventStoreSettingsTests
         var known = provider.GetRequiredService<IDocumentStore>().Options.AllKnownDocumentTypes()
             .Select(document => document.DocumentType);
 
-        var documents = typeof(EventStoreConnection).Assembly.GetTypes().Where(type =>
+        var documents = typeof(EventStoreStartException).Assembly.GetTypes().Where(type =>
             type.Name.EndsWith("Document", StringComparison.Ordinal)
             && !type.Name.StartsWith("Template", StringComparison.Ordinal)
             && type is { IsClass: true, IsAbstract: false });
@@ -127,7 +125,7 @@ public sealed class EventStoreSettingsTests
     public void AnUnquotedPasswordIsNotShownWhenItBreaksTheConnectionString(string password)
     {
         var exception = Assert.Throws<EventStoreStartException>(
-            () => CreateProvider("Production", maintenance: $"{Maintenance};Password={password}", connection: EventStoreConnection.Maintenance));
+            () => CreateMaintenanceProvider($"{Maintenance};Password={password}"));
 
         Assert.DoesNotMatch("first|second|third", exception.ToString());
     }
@@ -135,20 +133,29 @@ public sealed class EventStoreSettingsTests
     private static ServiceProvider CreateProvider(
         string environment,
         string? schemaChanges = null,
-        string? maintenance = null,
-        EventStoreConnection connection = EventStoreConnection.Runtime,
         TimeProvider? clock = null)
     {
         var configuration = new ConfigurationManager
         {
             ["ConnectionStrings:EventStore"] = Runtime,
-            ["ConnectionStrings:EventStoreMaintenance"] = maintenance,
             ["EventStore:SchemaChanges"] = schemaChanges
         };
         var services = new ServiceCollection();
         services.AddSingleton(clock ?? TimeProvider.System);
-        services.AddEventStore(configuration, new HostingEnvironment { EnvironmentName = environment }, connection);
+        services.AddEventStore(configuration, new HostingEnvironment { EnvironmentName = environment });
         return services.BuildServiceProvider();
+    }
+
+    private static ServiceProvider CreateMaintenanceProvider(string? maintenance, Func<string>? readPassword = null)
+    {
+        var configuration = new ConfigurationManager
+        {
+            ["ConnectionStrings:EventStore"] = Runtime,
+            ["ConnectionStrings:EventStoreMaintenance"] = maintenance
+        };
+        return new ServiceCollection()
+            .AddEventStoreMaintenance(configuration, readPassword ?? (() => string.Empty))
+            .BuildServiceProvider();
     }
 
     /// <summary>Ends every wait at once, notes how long it should have been, and cancels after a number of them.</summary>

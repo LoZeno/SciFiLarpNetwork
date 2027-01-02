@@ -58,7 +58,7 @@ CI runs the integration tests in three parts at the same time, each on a machine
 
 - A part that runs longer than 12 minutes is stopped and fails.
 - `.NET integration test comparison` compares the tests that ran in the parts with the tests in the project (`Backend/tests/integration-parts`), and fails when a test is missing, was skipped or ran in two parts. An integration test can therefore not be skipped in CI. Its summary page shows the time of each part, the ten slowest test classes and the number of tests.
-- `.NET tests with the production database users` prepares a database with the script of [database schema changes](database-schema-changes.md), applies the schema with the published backend and starts it, then runs some collections again with `SCIFILARP_TESTS_TWO_USERS=true`.
+- `.NET tests with the production database users` prepares a database with the script of [database schema changes](database-schema-changes.md), applies the schema with the published database program and starts the published backend, then runs some collections again with `SCIFILARP_TESTS_TWO_USERS=true`.
 - `.NET integration tests` is the required check. It passes only when every part, the comparison and the production users passed.
 
 ### Tests with the production database users

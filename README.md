@@ -75,7 +75,7 @@ DOTNET_ENVIRONMENT=Development dotnet run --project Backend/src/Host/SciFiLarpNe
 
 The API discovery entry point is `http://localhost:5000/api`; the initial versioned entry point is `/api/v1`, and the OpenAPI document is `/openapi/v1.json`. The host loads `appsettings.json` and `appsettings.{Environment}.json`. Environment variables override JSON settings; for example, `ConnectionStrings__EventStore` overrides `ConnectionStrings:EventStore`. Production settings intentionally contain no database credentials and require an operator-provided connection string. Never point integration tests at development or production data.
 
-In Development the backend creates and updates its database schema when it starts. In every other environment an operator does that with the command `db-apply`, and the backend only checks the schema; see [database schema changes](docs/architecture/database-schema-changes.md).
+In Development the backend creates and updates its database schema when it starts. In every other environment an operator does that with the program `SciFiLarpNetwork.Database`, and the backend only checks the schema; see [database schema changes](docs/architecture/database-schema-changes.md).
 
 To create the first local administrator, run the interactive bootstrap command from the backend host after PostgreSQL is ready. In PowerShell, use the Development environment selected above and run:
 

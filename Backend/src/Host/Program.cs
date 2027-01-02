@@ -1,8 +1,6 @@
 using System.Globalization;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using JasperFx;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -48,20 +46,14 @@ var operatorCommand = args.SingleOrDefault(argument => argument is "--bootstrap-
 var hostArguments = operatorCommand is null
     ? args
     : args.Where(argument => !string.Equals(argument, operatorCommand, StringComparison.Ordinal)).ToArray();
-// Only a command word such as "projections" reaches Marten's command line, so a normal start never depends on it.
-var isMartenCommand = operatorCommand is null && args.Length > 0 && !args[0].StartsWith('-');
-if (isMartenCommand && string.Equals(args[0], "describe", StringComparison.OrdinalIgnoreCase))
+if (args.Length > 0 && !args[0].StartsWith('-'))
 {
-    await Console.Error.WriteLineAsync("The command 'describe' is switched off, because it prints every setting, passwords included.");
+    await Console.Error.WriteLineAsync(
+        $"The backend has no command '{args[0]}'. The program SciFiLarpNetwork.Database beside it does the work on the database.");
     return 1;
 }
 
 var builder = WebApplication.CreateBuilder(hostArguments);
-if (isMartenCommand)
-{
-    builder.Host.ApplyJasperFxExtensions();
-}
-
 builder.Services
     .AddControllers(options =>
     {
@@ -121,10 +113,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<IEventActorContext, HttpEventActorContext>();
 try
 {
-    builder.Services.AddEventStore(
-        builder.Configuration,
-        builder.Environment,
-        isMartenCommand ? SchemaCommands.ConnectionOf(args[0]) : EventStoreConnection.Runtime);
+    builder.Services.AddEventStore(builder.Configuration, builder.Environment);
 }
 catch (EventStoreStartException exception)
 {
@@ -246,8 +235,8 @@ if (operatorCommand is not null)
 
         Console.Write("Administrator account name (3-64 characters, letters/digits first, no special characters): ");
         userName = Console.ReadLine()?.Trim() ?? string.Empty;
-        password = ReadOperatorPassword("Password (minimum 12 characters): ");
-        passwordConfirmation = ReadOperatorPassword("Confirm password: ");
+        password = OperatorConsole.ReadPassword("Password (minimum 12 characters): ");
+        passwordConfirmation = OperatorConsole.ReadPassword("Confirm password: ");
         if (!string.Equals(password, passwordConfirmation, StringComparison.Ordinal))
         {
             throw new InvalidOperationException("The password entries did not match.");
@@ -296,24 +285,6 @@ if (operatorCommand is not null)
     return 0;
 }
 
-if (isMartenCommand)
-{
-    if (SchemaCommands.RightNeededBy(args) is { } right)
-    {
-        try
-        {
-            await app.Services.GetRequiredService<IEventStoreSchema>().EnsureCommandCanRunAsync(right, CancellationToken.None);
-        }
-        catch (EventStoreStartException exception)
-        {
-            await Console.Error.WriteLineAsync(exception.Message);
-            return 1;
-        }
-    }
-
-    return await app.RunJasperFxCommands(args);
-}
-
 // Read before the run, which disposes the services when it ends.
 var lifetime = app.Lifetime;
 try
@@ -331,33 +302,3 @@ catch (EventStoreStartException)
 }
 
 return 0;
-
-static string ReadOperatorPassword(string prompt)
-{
-    Console.Write(prompt);
-    var password = new StringBuilder();
-    while (true)
-    {
-        var key = Console.ReadKey(intercept: true);
-        if (key.Key == ConsoleKey.Enter)
-        {
-            Console.WriteLine();
-            return password.ToString();
-        }
-
-        if (key.Key == ConsoleKey.Backspace)
-        {
-            if (password.Length > 0)
-            {
-                password.Length--;
-            }
-
-            continue;
-        }
-
-        if (!char.IsControl(key.KeyChar))
-        {
-            password.Append(key.KeyChar);
-        }
-    }
-}

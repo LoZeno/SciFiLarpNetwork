@@ -123,7 +123,7 @@ jobs:
         run: node Backend/tests/integration-parts/compare-parts.mjs integration-reports >> "$GITHUB_STEP_SUMMARY"
 
   # The backend as in production (SPEC-80): the database prepared by the operator's script, the schema applied by the
-  # published program, and the backend running as a user that cannot change it. The parts above run as a superuser. The
+  # published database program, and the backend running as a user that cannot change it. The parts above run as a superuser. The
   # collections chosen here store pictures, print cards, hack, and run the async daemon, its failures and its replays.
   dotnet-production-database:
     name: .NET tests with the production database users
@@ -150,8 +150,10 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
-      - name: Publish the backend
-        run: dotnet publish Backend/src/Host --configuration Release --output "$RUNNER_TEMP/backend"
+      - name: Publish the backend and the database program into one folder
+        run: |
+          dotnet publish Backend/src/Host --configuration Release --output "$RUNNER_TEMP/backend"
+          dotnet publish Backend/src/Database --configuration Release --output "$RUNNER_TEMP/backend"
       - name: Prepare a database and start the published backend on it
         run: Backend/tests/production-database/check-published-backend.sh "$RUNNER_TEMP/backend"
       - name: Test as the runtime user
