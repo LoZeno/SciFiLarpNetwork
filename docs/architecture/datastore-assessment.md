@@ -2,7 +2,9 @@
 
 ## Decision
 
-Use **PostgreSQL 18, with Marten 10 as the .NET event store and projection framework**. PostgreSQL event streams are the durable source of truth; Marten projections provide rebuildable read models. Do not add RavenDB or a second datastore.
+Use **PostgreSQL 19, with Marten 10 as the .NET event store and projection framework**. PostgreSQL event streams are the durable source of truth; Marten projections provide rebuildable read models. Do not add RavenDB or a second datastore.
+
+The assessment below was made with version 18. The version has been 19 since 2027-01-02 ([SPEC-80](../specifications/SPEC-80-production-schema-changes.md#postgresql-version)).
 
 In a release, PostgreSQL runs as a normal program on the computer: the installer sets it up ([SPEC-84](../specifications/SPEC-84-bundled-postgresql.md)), or the operator supplies a server ([SPEC-18](../specifications/SPEC-18-self-hosted-deployment.md)). This replaced the container as the way to run a release on 2027-01-01. The trial in SPEC-84 gives the evidence for each platform.
 

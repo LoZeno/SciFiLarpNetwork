@@ -2,13 +2,13 @@
 
 ## Requirement
 
-The installer can set up PostgreSQL 18 when the computer has none, without internet access, and can use a server that is already there. Either way it prepares the two users of [SPEC-80](SPEC-80-production-schema-changes.md).
+The installer can set up PostgreSQL 19 when the computer has none, without internet access, and can use a server that is already there. On PostgreSQL 19 it prepares the two users of [SPEC-80](SPEC-80-production-schema-changes.md). On another version that Marten supports, the operator makes them first.
 
 Requested by the user on 2027-01-01. This row delivers the files and the steps; [SPEC-85](SPEC-85-installer-engine.md) runs them.
 
 ## Trial first
 
-Known on 2027-01-01: EDB offers PostgreSQL 18 files only for Windows x64 and macOS, and its page does not say which processor the macOS files are for. This must be tried before anything is built on it:
+Known on 2027-01-02: EDB offers PostgreSQL 19 installers and files for Windows x64 and macOS. Its page does not say which processor the macOS files are for, and for Linux it points to postgresql.org. On Windows ARM64 its installer installs the x64 version; the user ran that one on an ARM64 computer, under Windows' emulation (Prism), and it worked. The rest must be tried before anything is built on it:
 
 | Platform | To find out |
 | --- | --- |
@@ -31,14 +31,21 @@ The results, the chosen source, the licence and the added download size are reco
 
 ## Server that is already there
 
-- The installer asks for its address, port and an administrator login, uses the login once and never stores it.
-- It checks the version first. Anything but version 18 is refused with a clear message.
-- It creates only the product's database and two users. It never deletes or renames `postgres` or any other user, and changes no setting of the server.
+- The installer asks for its address and port, and for one of two kinds of login: an administrator, so the installer makes the database and the two users, or a maintenance and a runtime user that the operator already made. An administrator login is used once and never stored.
+- It then checks the version, which PostgreSQL tells only after a login:
+
+  | Version | Administrator login | Users made by the operator |
+  | --- | --- | --- |
+  | 19 | Makes the database and the two users | Uses them |
+  | Another one that Marten supports | Changes nothing, and explains that the operator must make the database and the users, with the rights of SPEC-80 | Uses them |
+  | One that Marten does not support | Refused | Refused |
+
+- With an administrator login it creates only the product's database and two users. It never deletes or renames `postgres` or any other user, and changes no setting of the server.
 - When the database or a user with that name exists, it stops and asks. It never overwrites. The exception is a database or users that the computer's installation record names as the product's own: they are used again, as [SPEC-85](SPEC-85-installer-engine.md) describes.
 
 ## Updates
 
-- A product update may carry a newer 18.x and install it over the product's own server, keeping the data.
+- A product update may carry a newer 19.x and install it over the product's own server, keeping the data.
 - Moving to a new major version is outside this row.
 
 ## Acceptance criteria
@@ -54,4 +61,4 @@ The results, the chosen source, the licence and the added download size are reco
 
 - CI sets up a new server and an existing one on a runner of each platform, and on each Linux distribution version of [SPEC-07](SPEC-07-cross-platform-support.md), and then starts the backend against it.
 - CI lists the libraries each PostgreSQL program loads, and fails when one is neither among the installer's files nor part of a clean system. On Windows, the Visual C++ runtime does not count as part of the system.
-- Tests cover a taken port, a wrong version, a wrong login and existing names.
+- Tests cover a taken port, a wrong login and existing names, a version that Marten does not support, and a server of another supported version with users made by the operator.

@@ -27,7 +27,7 @@ An operator can run the web client, the backend and the database on a normal com
 
 - The release files hold everything but PostgreSQL: no .NET, Node.js or web server is needed.
 - Starting from the archives takes these steps, and no others:
-  1. have PostgreSQL 18 ready, with a database and its user or users;
+  1. have PostgreSQL ready, with a database and its user or users: on version 19 the script of [SPEC-80](SPEC-80-production-schema-changes.md) makes them, and on another version that Marten supports the operator does;
   2. write the connection string, and choose `Manual` or `Automatic` schema changes;
   3. in `Manual` mode, run `db-apply`;
   4. create the first administrator with `--bootstrap-admin`;

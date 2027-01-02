@@ -35,7 +35,7 @@ After a restart of the computer the backend can start before PostgreSQL. Today `
 
 - An optional connection string, `ConnectionStrings:EventStoreMaintenance`, is used only by the commands that read or change the schema: `db-apply`, `db-assert`, `db-patch`, `db-dump`, `db-list` and `resources`. Without it, they use `ConnectionStrings:EventStore`.
 - The running backend never uses the maintenance connection, and logs a warning when it finds one in its own configuration in `Manual` mode: its credentials belong to the operator who runs the command, for example in an environment variable of that one shell.
-- A SQL script in `deployment/Database` prepares both users on an existing PostgreSQL server:
+- A SQL script in `deployment/Database` prepares both users on an existing PostgreSQL 19 server:
   - the **maintenance user** owns the database and its schema objects. It is not a superuser;
   - the **runtime user** may connect and has only the rights the running backend needs. `ALTER DEFAULT PRIVILEGES` for the maintenance user gives it the same rights on tables, sequences and functions that later updates create.
 - The exact rights of the runtime user are found by running the integration tests with it, not guessed. The result is recorded in this file, including whether `projections rebuild` and `projections parked --replay` work with the runtime user or need the maintenance user.
@@ -66,7 +66,11 @@ It has no `CREATE`, `TEMPORARY` or `TRUNCATE`. The script also takes the rights 
 
 ## PostgreSQL version
 
-The product supports PostgreSQL 18, because that is the version that can be downloaded for Windows x64 today. Development runs on PostgreSQL 19, which is already available as a Docker image: `compose.yaml` stays on `postgres:19.0`, and CI moves from `postgres:18.6` to the same version. Marten itself guarantees that it works with version 18, so this project does not test that again. Dependabot may keep proposing new versions of the image. (Decided by the user on 2027-01-01; it replaces the earlier plan to put `compose.yaml` back on 18.)
+Decided by the user on 2027-01-02; it replaces the earlier plan to support version 18.
+
+- Development, CI and the installer use PostgreSQL 19 only. `compose.yaml` stays on `postgres:19.0`, and CI moves from `postgres:18.6` to it.
+- The product supports every PostgreSQL version that Marten supports: for Marten 10, version 15 and later.
+- The scripts in `deployment/Database` are guaranteed on PostgreSQL 19 only. An operator who wants to use a server of another version creates the database, the maintenance user and the runtime user, with the rights above.
 
 ## Acceptance criteria
 

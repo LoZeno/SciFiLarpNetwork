@@ -19,7 +19,7 @@ GitHub Actions builds, tests and packs the three applications for Windows and Li
 ## Acceptance criteria
 
 - One workflow makes all fifteen archives with documented commands that also work on a developer's computer. The release workflow calls it, and a maintainer can run it without releasing.
-- Each archive is unpacked and smoke-tested on a GitHub-hosted runner of its own platform: the backend runs `db-apply` and starts against PostgreSQL 18, the web client host serves the web client and reaches the backend, a card is printed, and the Management application starts.
+- Each archive is unpacked and smoke-tested on a GitHub-hosted runner of its own platform: the backend runs `db-apply` and starts against PostgreSQL 19, the web client host serves the web client and reaches the backend, a card is printed, and the Management application starts.
 - The Linux archives are smoke-tested on every distribution version of SPEC-07, on x64 and ARM64. Versions without a hosted runner are tested in a container.
 - Where a platform cannot be exercised by a hosted runner, the other evidence is documented. A missing platform fails the run and is never left out silently.
 - An end-to-end browser test uses the packaged backend and web client: it follows API discovery and advertised navigation, and submits a representative Siren action.

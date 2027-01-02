@@ -1,4 +1,5 @@
--- Prepares PostgreSQL for Sci-Fi LARP Network: two users, and the database they share.
+-- Prepares PostgreSQL for Sci-Fi LARP Network: two users, and the database they share. It is
+-- guaranteed on PostgreSQL 19 only. On another version, make the database, the users and their rights yourself.
 --
 --   * the maintenance user owns the database and everything in it. Only an operator uses it, for 'db-apply';
 --   * the runtime user is the one the backend runs with. It can read and write data, and change nothing else.

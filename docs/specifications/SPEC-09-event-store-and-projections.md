@@ -2,9 +2,11 @@
 
 ## Decision
 
-Use PostgreSQL 18 with Marten 10 for the durable event store and projections. PostgreSQL event streams are the source of truth; read models are rebuildable. The decision, license review, ARM64 host smoke test, projection strategy, and remaining release gates are recorded in [datastore decision](../architecture/datastore-assessment.md). Do not add RavenDB or a second datastore.
+Use PostgreSQL 19 with Marten 10 for the durable event store and projections. PostgreSQL event streams are the source of truth; read models are rebuildable. The decision, license review, ARM64 host smoke test, projection strategy, and remaining release gates are recorded in [datastore decision](../architecture/datastore-assessment.md). Do not add RavenDB or a second datastore.
 
-> **Changed on 2027-01-01** (backlog grooming before Phase H): a release uses PostgreSQL 18 as a normal program on the computer, set up by the installer ([SPEC-84](SPEC-84-bundled-postgresql.md)) or supplied by the operator ([SPEC-18](SPEC-18-self-hosted-deployment.md)). The Linux container of the first decision stays for development and for [SPEC-19](SPEC-19-container-deployment.md).
+> **Changed on 2027-01-01** (backlog grooming before Phase H): a release uses PostgreSQL as a normal program on the computer, set up by the installer ([SPEC-84](SPEC-84-bundled-postgresql.md)) or supplied by the operator ([SPEC-18](SPEC-18-self-hosted-deployment.md)). The Linux container of the first decision stays for development and for [SPEC-19](SPEC-19-container-deployment.md).
+>
+> **Changed on 2027-01-02** (by the user): the version is 19. It was 18. [SPEC-80](SPEC-80-production-schema-changes.md#postgresql-version) says which other versions are supported.
 
 ## Step 14 acceptance criteria — provider selection
 

@@ -13,7 +13,7 @@ flowchart LR
     Web[React web client<br/>Browser / Vite] -->|HTTP · Siren API| Api[.NET 10 ASP.NET Core backend]
     Admin[Avalonia management app<br/>Desktop] -->|HTTP · Siren API| Api
     Api --> Marten[Marten event store and projections]
-    Marten --> Db[(PostgreSQL 18)]
+    Marten --> Db[(PostgreSQL 19)]
 ```
 
 During local frontend development, Vite proxies `/api` requests to the backend at `http://localhost:5000`. The management app uses that same API address by default. Neither client connects directly to PostgreSQL.
@@ -52,7 +52,7 @@ docker compose down -v
 docker compose up -d
 ```
 
-Development and CI run on PostgreSQL 19. An installed product uses PostgreSQL 18, which is supported too.
+Development and CI run on PostgreSQL 19. The product also works with the other versions that Marten supports (15 and later), but the scripts that prepare a production database are guaranteed on 19 only; see [database schema changes](docs/architecture/database-schema-changes.md#two-postgresql-users).
 
 `docker compose down -v` permanently deletes the local database data. To stop the service while preserving data, use `docker compose down`.
 

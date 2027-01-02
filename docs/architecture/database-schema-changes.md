@@ -24,7 +24,7 @@ A new kind of stored document must be registered in `AddEventStore` (`Schema.For
 
 Without `ConnectionStrings:EventStoreMaintenance`, those commands use `ConnectionStrings:EventStore`. Do not put the maintenance connection string in the backend's own settings: the backend never uses it, and logs a warning when it finds it in `Manual` mode. Set it only in the shell that runs the command.
 
-`deployment/Database/prepare-database.sql` creates both users and the database. It needs `psql` and a PostgreSQL superuser:
+`deployment/Database/prepare-database.sql` creates both users and the database. It needs `psql`, PostgreSQL 19 and a PostgreSQL superuser:
 
 ```text
 psql -h localhost -U postgres -d postgres -f deployment/Database/prepare-database.sql
@@ -32,17 +32,26 @@ psql -h localhost -U postgres -d postgres -f deployment/Database/prepare-databas
 
 It asks for a password for each user that has none, so after a mistyped password, run it again. To pass them in instead, set the environment variables `SCIFILARP_MAINTENANCE_PASSWORD` and `SCIFILARP_RUNTIME_PASSWORD`. The names are `scifilarp_maintenance`, `scifilarp_runtime` and `scifilarpnetwork`; change them with `-v maintenance_user=...`, `-v runtime_user=...` and `-v database=...`. Running it again is safe. `database-rights.sql` beside it holds the rights, and the integration tests run that same file.
 
+### Another version of PostgreSQL
+
+The backend works with every version that Marten supports: for Marten 10, version 15 and later. The two scripts are guaranteed on version 19 only. On another version, make these yourself before `db-apply`:
+
+- a maintenance user, not a superuser, that owns the database, the schema `public` and everything in it;
+- a runtime user with the [rights that the backend needs](../specifications/SPEC-80-production-schema-changes.md#rights-of-the-runtime-user), and with the same rights on what the maintenance user creates later (`ALTER DEFAULT PRIVILEGES`).
+
 ## Apply changes
 
 Stop the backend and make a backup first. From the folder of the published backend, in PowerShell:
 
 ```powershell
-$env:ConnectionStrings__EventStoreMaintenance = "Host=localhost;Database=scifilarpnetwork;Username=scifilarp_maintenance;Password=..."
+$password = [Net.NetworkCredential]::new('', (Read-Host 'Password of the maintenance user' -AsSecureString)).Password
+$env:ConnectionStrings__EventStoreMaintenance = "Host=localhost;Database=scifilarpnetwork;Username=scifilarp_maintenance;Password=$password"
 ./SciFiLarpNetwork.Backend db-apply
 Remove-Item Env:ConnectionStrings__EventStoreMaintenance
+Remove-Variable password
 ```
 
-On Linux or macOS:
+Typed this way, the password does not get into the history of the shell. On Linux or macOS:
 
 ```sh
 read -rs PASSWORD
