@@ -118,7 +118,7 @@ public sealed class DatabaseServerStartTests : IAsyncLifetime
 
         Assert.True(
             exitCode == 1 && output.Contains(expectedMessage, StringComparison.Ordinal) &&
-            !output.Contains("Unhandled exception", StringComparison.Ordinal),
+            !HostProgram.ShowsAStackTrace(output),
             output);
     }
 
@@ -138,7 +138,23 @@ public sealed class DatabaseServerStartTests : IAsyncLifetime
 
         Assert.True(
             exitCode == 1 && output.Contains("does not have the rights", StringComparison.Ordinal) &&
-            !output.Contains("Unhandled exception", StringComparison.Ordinal),
+            !HostProgram.ShowsAStackTrace(output),
+            output);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("--bootstrap-admin")]
+    public async Task AMissingPasswordStopsTheServerWithOnlyAMessage(string command)
+    {
+        var withoutPassword = new NpgsqlConnectionStringBuilder(database.RuntimeConnection) { Password = null };
+
+        var (exitCode, output) = await HostProgram.RunAsync(
+            Settings(withoutPassword.ConnectionString), command.Length == 0 ? [] : [command]);
+
+        Assert.True(
+            exitCode == 1 && output.Contains("holds a user and a password", StringComparison.Ordinal) &&
+            !HostProgram.ShowsAStackTrace(output),
             output);
     }
 

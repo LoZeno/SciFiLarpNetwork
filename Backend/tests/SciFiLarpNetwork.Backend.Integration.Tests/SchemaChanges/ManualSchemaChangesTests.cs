@@ -31,7 +31,7 @@ public sealed class ManualSchemaChangesTests : IAsyncLifetime
         Assert.Equal(
             (1, true, false),
             (exitCode, output.Contains("run the command 'db-apply'", StringComparison.Ordinal),
-                output.Contains("Unhandled exception", StringComparison.Ordinal)));
+                HostProgram.ShowsAStackTrace(output)));
     }
 
     /// <remarks>The maintenance user could create the schema, so only the mode keeps the server from doing it.</remarks>
@@ -190,23 +190,44 @@ public sealed class ManualSchemaChangesTests : IAsyncLifetime
         Assert.Single(host.LogMessages.Messages, message => message.Contains("EventStoreMaintenance", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public async Task TheMaintenanceUserCanRebuildProjections()
+    {
+        await CreateSchemaWithAnAdministratorAsync();
+        await DatabaseUsers.ExecuteAsync(database.MaintenanceConnection, "DELETE FROM mt_doc_administratoraccountdocument");
+
+        var (exitCode, output) = await RebuildAdministratorsAsync(database.MaintenanceConnection);
+
+        Assert.True((exitCode, await CountAdministratorsAsync()) == (0, 1), output);
+    }
+
     /// <summary>Rebuilding empties the tables of a projection first, a right the running backend does not have.</summary>
-    [Theory]
-    [InlineData(DatabaseUsers.Maintenance, true)]
-    [InlineData(DatabaseUsers.Runtime, false)]
-    public async Task OnlyTheMaintenanceUserCanRebuildProjections(string user, bool canRebuild)
+    [Fact]
+    public async Task TheRuntimeUserCannotRebuildProjections()
+    {
+        await CreateSchemaWithAnAdministratorAsync();
+
+        var (_, output) = await RebuildAdministratorsAsync(database.RuntimeConnection);
+
+        Assert.Contains("permission denied", output, StringComparison.Ordinal);
+    }
+
+    private static Task<(int ExitCode, string Output)> RebuildAdministratorsAsync(string connectionString) =>
+        HostProgram.RunAsync(Settings(connectionString), "projections", "rebuild", "-p", "AdministratorAccountDocument");
+
+    private async Task<long> CountAdministratorsAsync()
+    {
+        await using var connection = new NpgsqlConnection(database.MaintenanceConnection);
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var count = new NpgsqlCommand("SELECT count(*) FROM mt_doc_administratoraccountdocument", connection);
+        return (long)(await count.ExecuteScalarAsync(TestContext.Current.CancellationToken))!;
+    }
+
+    private async Task CreateSchemaWithAnAdministratorAsync()
     {
         await TwoUserDatabase.ApplySchemaAsync(database.MaintenanceConnection);
-        await using (var services = TwoUserDatabase.Services(database.RuntimeConnection))
-        {
-            await CreateAdministratorAsync(services);
-        }
-
-        var (_, output) = await HostProgram.RunAsync(
-            Settings(DatabaseUsers.ConnectAs(user, database.AdministratorConnection)),
-            "projections", "rebuild", "-p", "AdministratorAccountDocument");
-
-        Assert.True(canRebuild != output.Contains("permission denied", StringComparison.Ordinal), output);
+        await using var services = TwoUserDatabase.Services(database.RuntimeConnection);
+        await CreateAdministratorAsync(services);
     }
 
     private async Task MakeOutdatedAsync()

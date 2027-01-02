@@ -11,6 +11,7 @@ internal sealed partial class EventStoreSchemaInitializer(
     IEventStoreSchema schema,
     EventStoreSettings settings,
     TimeProvider timeProvider,
+    HostStartLog hostStartLog,
     ILogger<EventStoreSchemaInitializer> logger) : IHostedService
 {
     private static readonly TimeSpan FirstDelay = TimeSpan.FromSeconds(1);
@@ -23,6 +24,21 @@ internal sealed partial class EventStoreSchemaInitializer(
             LogMaintenanceConnection();
         }
 
+        try
+        {
+            await WaitUntilReadyAsync(cancellationToken);
+        }
+        catch (Exception exception) when (exception is EventStoreStartException or OperationCanceledException)
+        {
+            hostStartLog.Silence();
+            throw;
+        }
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    private async Task WaitUntilReadyAsync(CancellationToken cancellationToken)
+    {
         var delay = FirstDelay;
         while (await FindReasonToWaitAsync(cancellationToken) is { } reason)
         {
@@ -31,8 +47,6 @@ internal sealed partial class EventStoreSchemaInitializer(
             delay = delay * 2 < LongestDelay ? delay * 2 : LongestDelay;
         }
     }
-
-    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     /// <returns><see langword="null"/> when the schema is ready.</returns>
     private async Task<string?> FindReasonToWaitAsync(CancellationToken cancellationToken)

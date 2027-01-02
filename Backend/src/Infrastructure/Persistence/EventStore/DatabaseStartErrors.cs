@@ -20,7 +20,7 @@ internal static class DatabaseStartErrors
             }
         }
 
-        return null;
+        return DescribeAnyOther(exception, hasConnected);
     }
 
     private static EventStoreStartException? DescribeOne(Exception error, bool hasConnected) => error switch
@@ -44,6 +44,31 @@ internal static class DatabaseStartErrors
             (lost.InnerException as SocketException)?.SocketErrorCode.ToString() ?? "ConnectionLost"),
         _ => null
     };
+
+    /// <remarks>The text of an error before the connection is made can hold connection details; later it is about the
+    /// schema, and the operator needs it to find the cause.</remarks>
+    private static EventStoreStartException? DescribeAnyOther(Exception exception, bool hasConnected)
+    {
+        for (var error = exception; error is not null; error = error.InnerException)
+        {
+            switch (error)
+            {
+                case PostgresException postgres when hasConnected:
+                    return new EventStoreStartException(
+                        $"Checking or changing the database schema failed: {postgres.MessageText} ({postgres.SqlState}).");
+                case PostgresException postgres:
+                    return ConnectionFailed($"PostgreSQL error {postgres.SqlState}");
+                case NpgsqlException { InnerException: not NpgsqlException } npgsql:
+                    return ConnectionFailed((npgsql.InnerException ?? npgsql).GetType().Name);
+            }
+        }
+
+        return null;
+    }
+
+    private static EventStoreStartException ConnectionFailed(string reason) => new(
+        $"The connection to the database failed ({reason}). Check that the connection string holds a user and a password, and " +
+        "that its other options fit the server.");
 
     private static EventStoreStartException ServerUnavailable(string reason) => new(
         $"The database server cannot be reached or is still starting ({reason}). Check that PostgreSQL is running, and the " +

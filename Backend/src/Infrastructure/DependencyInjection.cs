@@ -169,8 +169,10 @@ public static class DependencyInjection
         var settings = EventStoreSettings.Read(configuration, environment, connection);
 
         services.TryAddSingleton(TimeProvider.System);
+        var hostStartLog = new HostStartLog();
+        services.AddSingleton(hostStartLog);
         // The message subscription logs failed live updates; AddLogging only adds what the host has not registered.
-        services.AddLogging();
+        services.AddLogging(hostStartLog.Filter);
         services.AddSingleton<IPasswordHasher<object>, PasswordHasher<object>>();
         services.AddSingleton<AttributedSessionFactory>();
         services.AddSingleton<IAdministratorProvisioningService, AdministratorProvisioningService>();

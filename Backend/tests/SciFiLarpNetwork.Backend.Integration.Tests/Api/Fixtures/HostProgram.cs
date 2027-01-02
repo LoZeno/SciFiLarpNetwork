@@ -11,9 +11,12 @@ public static class HostProgram
         "ConnectionStrings__EventStore",
         "ConnectionStrings__EventStoreMaintenance",
         "EventStore__SchemaChanges",
+        "PGPASSWORD",
         "DOTNET_ENVIRONMENT",
         "ASPNETCORE_ENVIRONMENT"
     ];
+
+    private static readonly string[] SignsOfAStackTrace = ["Unhandled exception", "Hosting failed to start", "   at "];
 
     /// <summary>
     /// The host's own output folder. The copy beside the tests cannot run Marten's commands: they scan every assembly in
@@ -28,6 +31,10 @@ public static class HostProgram
 
     private static string FileName() =>
         Path.Combine(Folder(), OperatingSystem.IsWindows() ? "SciFiLarpNetwork.Backend.exe" : "SciFiLarpNetwork.Backend");
+
+    /// <summary>Whether the output holds more than messages: a crash, or an error the host logged with its stack trace.</summary>
+    public static bool ShowsAStackTrace(string output) =>
+        SignsOfAStackTrace.Any(text => output.Contains(text, StringComparison.Ordinal));
 
     /// <summary>Runs the program until it ends, without a console to type in and with only the given settings.</summary>
     public static async Task<(int ExitCode, string Output)> RunAsync(
