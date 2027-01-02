@@ -302,6 +302,11 @@ catch (OperationCanceledException) when (lifetime.ApplicationStopping.IsCancella
 {
     // Stopped while it waited for the database server, which is not a failure.
 }
+catch (EventStoreStartException exception)
+{
+    await Console.Error.WriteLineAsync(exception.Message);
+    return 1;
+}
 
 return 0;
 

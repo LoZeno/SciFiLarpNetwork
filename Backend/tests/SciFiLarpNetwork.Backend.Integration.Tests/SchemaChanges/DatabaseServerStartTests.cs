@@ -43,8 +43,8 @@ public sealed class DatabaseServerStartTests : IAsyncLifetime
             Settings(WithWrongPassword(database.RuntimeConnection), environment, schemaChanges));
 
         Assert.Equal(
-            (true, true, false),
-            (exitCode != 0, output.Contains("refused the user or the password", StringComparison.Ordinal),
+            (1, true, false),
+            (exitCode, output.Contains("refused the user or the password", StringComparison.Ordinal),
                 output.Contains("Trying again", StringComparison.Ordinal)));
     }
 
@@ -63,7 +63,7 @@ public sealed class DatabaseServerStartTests : IAsyncLifetime
             Settings(database.MaintenanceConnection + ";Command Timeout=1", schemaChanges: "Automatic"));
 
         Assert.True(
-            exitCode != 0 && output.Contains("took too long", StringComparison.Ordinal) &&
+            exitCode == 1 && output.Contains("took too long", StringComparison.Ordinal) &&
             !output.Contains("Trying again", StringComparison.Ordinal),
             output);
     }
@@ -71,22 +71,21 @@ public sealed class DatabaseServerStartTests : IAsyncLifetime
     [Fact]
     public async Task AMissingDatabaseStopsTheServerAtOnce()
     {
-        await using var host = new ProductionHost(
-            new NpgsqlConnectionStringBuilder(database.RuntimeConnection) { Database = "scifilarp_missing" }.ConnectionString);
+        var missing = new NpgsqlConnectionStringBuilder(database.RuntimeConnection) { Database = "scifilarp_missing" };
 
-        var exception = Assert.Throws<EventStoreStartException>(() => host.Services);
+        var (exitCode, output) = await HostProgram.RunAsync(Settings(missing.ConnectionString));
 
-        Assert.Equal("The database named in the connection string does not exist.", exception.Message);
+        Assert.Equal(
+            (1, true),
+            (exitCode, output.Contains("The database named in the connection string does not exist.", StringComparison.Ordinal)));
     }
 
     [Fact]
     public async Task ADevelopmentServerDoesNotWaitForPostgreSql()
     {
-        await using var host = new ProductionHost(Unreachable(database.RuntimeConnection), "Development");
+        var (exitCode, output) = await HostProgram.RunAsync(Settings(Unreachable(database.RuntimeConnection), "Development"));
 
-        var exception = Assert.Throws<EventStoreStartException>(() => host.Services);
-
-        Assert.True(exception.ServerIsUnavailable);
+        Assert.Equal((1, true), (exitCode, output.Contains("Check that PostgreSQL is running", StringComparison.Ordinal)));
     }
 
     [Fact]

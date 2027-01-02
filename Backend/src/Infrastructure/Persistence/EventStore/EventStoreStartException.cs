@@ -8,5 +8,5 @@ public sealed class EventStoreStartException : Exception
         ServerIsUnavailable = serverIsUnavailable;
 
     /// <summary>The database server cannot be reached or is still starting, so a later attempt may work.</summary>
-    public bool ServerIsUnavailable { get; }
+    internal bool ServerIsUnavailable { get; }
 }

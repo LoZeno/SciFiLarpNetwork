@@ -28,7 +28,10 @@ public sealed class ManualSchemaChangesTests : IAsyncLifetime
     {
         var (exitCode, output) = await HostProgram.RunAsync(Settings(database.RuntimeConnection));
 
-        Assert.Equal((true, true), (exitCode != 0, output.Contains("run the command 'db-apply'", StringComparison.Ordinal)));
+        Assert.Equal(
+            (1, true, false),
+            (exitCode, output.Contains("run the command 'db-apply'", StringComparison.Ordinal),
+                output.Contains("Unhandled exception", StringComparison.Ordinal)));
     }
 
     /// <remarks>The maintenance user could create the schema, so only the mode keeps the server from doing it.</remarks>
@@ -44,11 +47,10 @@ public sealed class ManualSchemaChangesTests : IAsyncLifetime
     public async Task AnOutdatedDatabaseStopsTheServer()
     {
         await MakeOutdatedAsync();
-        await using var host = new ProductionHost(database.RuntimeConnection);
 
-        var exception = Assert.Throws<EventStoreStartException>(() => host.Services);
+        var (exitCode, output) = await HostProgram.RunAsync(Settings(database.RuntimeConnection));
 
-        Assert.Contains("'db-apply'", exception.Message, StringComparison.Ordinal);
+        Assert.Equal((1, true), (exitCode, output.Contains("run the command 'db-apply'", StringComparison.Ordinal)));
     }
 
     [Fact]
