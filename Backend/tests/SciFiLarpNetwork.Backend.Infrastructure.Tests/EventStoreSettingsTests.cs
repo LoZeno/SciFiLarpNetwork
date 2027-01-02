@@ -56,6 +56,20 @@ public sealed class EventStoreSettingsTests
         Assert.Equal(expected, SchemaCommands.ConnectionOf(command));
 
     [Theory]
+    [InlineData("db-apply", true)]
+    [InlineData("DB-APPLY", true)]
+    [InlineData("resources", true)]
+    [InlineData("resources teardown", true)]
+    [InlineData("resources --timeout 10 setup", true)]
+    [InlineData("resources list", false)]
+    [InlineData("resources check", false)]
+    [InlineData("resources statistics", false)]
+    [InlineData("db-assert", false)]
+    [InlineData("projections rebuild", false)]
+    public void OnlyCommandsThatChangeTheSchemaNeedTheRightToDoSo(string arguments, bool expected) =>
+        Assert.Equal(expected, SchemaCommands.ChangesSchema(arguments.Split(' ')));
+
+    [Theory]
     [InlineData(EventStoreConnection.Runtime, Maintenance, "runtime")]
     [InlineData(EventStoreConnection.Maintenance, Maintenance, "maintenance")]
     [InlineData(EventStoreConnection.Maintenance, null, "runtime")]

@@ -98,17 +98,24 @@ public sealed class ManualSchemaChangesTests : IAsyncLifetime
         Assert.Equal((0, AdministratorOperationResult.Succeeded, true), (exitCode, created, await host.IsReadyAsync()));
     }
 
-    [Fact]
-    public async Task TablesWithoutRightsStopTheServerWithTheirOwnMessage()
+    [Theory]
+    [InlineData("ALL ON ALL TABLES")]
+    [InlineData("INSERT ON ALL TABLES")]
+    [InlineData("UPDATE ON ALL TABLES")]
+    [InlineData("DELETE ON ALL TABLES")]
+    [InlineData("ALL ON ALL SEQUENCES")]
+    public async Task MissingRightsStopTheServerWithTheirOwnReason(string rights)
     {
-        await TwoUserDatabase.ApplySchemaAsync(database.AdministratorConnection);
+        await TwoUserDatabase.ApplySchemaAsync(database.MaintenanceConnection);
+        await DatabaseUsers.ExecuteAsync(
+            database.MaintenanceConnection, $"REVOKE {rights} IN SCHEMA public FROM {DatabaseUsers.Runtime}");
+        await using var host = new ProductionHost(database.RuntimeConnection);
 
-        var (exitCode, output) = await HostProgram.RunAsync(Settings(database.RuntimeConnection));
+        Record.Exception(() => host.Services);
 
-        Assert.True(
-            exitCode == 1 && output.Contains("has no rights on the tables", StringComparison.Ordinal) &&
-            !output.Contains("db-apply", StringComparison.Ordinal) && !HostProgram.ShowsAStackTrace(output),
-            output);
+        Assert.Single(
+            host.LogMessages.Messages,
+            message => message.Contains("lacks rights on the tables or sequences", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -125,10 +132,13 @@ public sealed class ManualSchemaChangesTests : IAsyncLifetime
             output[..Math.Min(output.Length, 2000)]);
     }
 
-    [Fact]
-    public async Task ApplyingAsTheRuntimeUserNamesTheMissingConnection()
+    [Theory]
+    [InlineData("db-apply")]
+    [InlineData("resources")]
+    [InlineData("resources", "setup")]
+    public async Task ApplyingAsTheRuntimeUserNamesTheMissingConnection(params string[] command)
     {
-        var (exitCode, output) = await HostProgram.RunAsync(Settings(database.RuntimeConnection), "db-apply");
+        var (exitCode, output) = await HostProgram.RunAsync(Settings(database.RuntimeConnection), command);
 
         Assert.True(
             exitCode == 1 && output.Contains("Set ConnectionStrings:EventStoreMaintenance", StringComparison.Ordinal) &&

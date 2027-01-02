@@ -298,7 +298,7 @@ if (operatorCommand is not null)
 
 if (isMartenCommand)
 {
-    if (SchemaCommands.ChangesSchema(args[0]))
+    if (SchemaCommands.ChangesSchema(args))
     {
         try
         {

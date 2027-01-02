@@ -1,7 +1,6 @@
 using Marten;
 using Microsoft.Extensions.Logging;
 using Npgsql;
-using Weasel.Core.Migrations;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 
@@ -90,27 +89,21 @@ internal sealed partial class EventStoreSchema(
         return await command.ExecuteScalarAsync(cancellationToken) is true;
     }
 
+    /// <remarks>PostgreSQL hides parts of the schema from a user without all its rights, so the check of the schema would name
+    /// the wrong cause. With only some of them missing it would even pass, and the backend would fail later.</remarks>
     private async Task CheckAsync(CancellationToken cancellationToken)
     {
-        try
+        if (await LacksRightsAsync(cancellationToken))
         {
-            await documentStore.Storage.Database.AssertDatabaseMatchesConfigurationAsync(cancellationToken);
+            throw new EventStoreStartException(
+                $"The user of ConnectionStrings:{settings.ConnectionName} lacks rights on the tables or sequences of the " +
+                "database. Run prepare-database.sql again, or give this user its rights by hand.");
         }
-        catch (DatabaseValidationException)
-        {
-            if (await LacksRightsOnTablesAsync(cancellationToken))
-            {
-                throw new EventStoreStartException(
-                    $"The user of ConnectionStrings:{settings.ConnectionName} has no rights on the tables of the database, so the " +
-                    "schema cannot be checked. Run prepare-database.sql again, or give this user its rights by hand.");
-            }
 
-            throw;
-        }
+        await documentStore.Storage.Database.AssertDatabaseMatchesConfigurationAsync(cancellationToken);
     }
 
-    /// <summary>Whether the check failed for a table that exists but is hidden from this user.</summary>
-    private async Task<bool> LacksRightsOnTablesAsync(CancellationToken cancellationToken)
+    private async Task<bool> LacksRightsAsync(CancellationToken cancellationToken)
     {
         await using var connection = documentStore.Storage.Database.CreateConnection();
         await connection.OpenAsync(cancellationToken);
@@ -118,8 +111,15 @@ internal sealed partial class EventStoreSchema(
             """
             SELECT EXISTS (
                 SELECT FROM pg_class
-                WHERE relnamespace = to_regnamespace('public') AND relkind IN ('r', 'p') AND starts_with(relname, 'mt_')
-                    AND NOT has_table_privilege(oid, 'SELECT'))
+                WHERE relnamespace = to_regnamespace('public') AND starts_with(relname, 'mt_')
+                    AND CASE
+                        WHEN relkind IN ('r', 'p') THEN NOT (
+                            has_table_privilege(oid, 'SELECT') AND has_table_privilege(oid, 'INSERT')
+                            AND has_table_privilege(oid, 'UPDATE') AND has_table_privilege(oid, 'DELETE'))
+                        WHEN relkind = 'S' THEN NOT (
+                            has_sequence_privilege(oid, 'USAGE') AND has_sequence_privilege(oid, 'SELECT'))
+                        ELSE false
+                    END)
             """, connection);
         return await command.ExecuteScalarAsync(cancellationToken) is true;
     }
