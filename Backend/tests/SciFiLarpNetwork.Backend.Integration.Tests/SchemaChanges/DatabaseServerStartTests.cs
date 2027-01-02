@@ -103,6 +103,25 @@ public sealed class DatabaseServerStartTests : IAsyncLifetime
             (exitCode, output.Contains("The database named in the connection string does not exist.", StringComparison.Ordinal)));
     }
 
+    [Theory]
+    [InlineData("Host=127.0.0.1;Password=a;b", null, "", "cannot be read")]
+    [InlineData("Host=127.0.0.1;Password=a;b", null, "db-apply", "cannot be read")]
+    [InlineData("Host=127.0.0.1;Password=a;b", null, "--bootstrap-admin", "cannot be read")]
+    [InlineData("Host=127.0.0.1", "Sometimes", "", "must be Automatic or Manual")]
+    [InlineData("", null, "", "ConnectionStrings:EventStore is empty")]
+    [InlineData("Database=scifilarp", null, "", "names no host")]
+    public async Task AWrongSettingStopsTheServerWithOnlyItsMessage(
+        string connectionString, string? schemaChanges, string command, string expectedMessage)
+    {
+        var (exitCode, output) = await HostProgram.RunAsync(
+            Settings(connectionString, schemaChanges: schemaChanges), command.Length == 0 ? [] : [command]);
+
+        Assert.True(
+            exitCode == 1 && output.Contains(expectedMessage, StringComparison.Ordinal) &&
+            !output.Contains("Unhandled exception", StringComparison.Ordinal),
+            output);
+    }
+
     [Fact]
     public async Task ADevelopmentServerDoesNotWaitForPostgreSql()
     {

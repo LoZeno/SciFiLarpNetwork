@@ -119,10 +119,19 @@ builder.Services.AddSingleton(CharacterProductResources.Feature);
 builder.Services.AddSingleton<IApiErrorResponseFactory, ApiErrorResponseFactory>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<IEventActorContext, HttpEventActorContext>();
-builder.Services.AddEventStore(
-    builder.Configuration,
-    builder.Environment,
-    isMartenCommand ? SchemaCommands.ConnectionOf(args[0]) : EventStoreConnection.Runtime);
+try
+{
+    builder.Services.AddEventStore(
+        builder.Configuration,
+        builder.Environment,
+        isMartenCommand ? SchemaCommands.ConnectionOf(args[0]) : EventStoreConnection.Runtime);
+}
+catch (EventStoreStartException exception)
+{
+    await Console.Error.WriteLineAsync(exception.Message);
+    return 1;
+}
+
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<IMessageNotifications, SignalRMessageNotifications>();
 builder.Services.AddSingleton<IWorkbenchProductNotifications, SignalRWorkbenchProductNotifications>();

@@ -37,7 +37,7 @@ public sealed class EventStoreSettingsTests
     [InlineData("1")]
     public void AnotherValueStopsTheStart(string schemaChanges)
     {
-        var exception = Assert.Throws<InvalidOperationException>(() => CreateProvider("Production", schemaChanges));
+        var exception = Assert.Throws<EventStoreStartException>(() => CreateProvider("Production", schemaChanges));
 
         Assert.Equal(
             $"The setting EventStore:SchemaChanges must be Automatic or Manual; it is '{schemaChanges}'.", exception.Message);
@@ -105,7 +105,7 @@ public sealed class EventStoreSettingsTests
     [InlineData("\"first")]
     public void AnUnquotedPasswordIsNotShownWhenItBreaksTheConnectionString(string password)
     {
-        var exception = Assert.Throws<InvalidOperationException>(
+        var exception = Assert.Throws<EventStoreStartException>(
             () => CreateProvider("Production", maintenance: $"{Maintenance};Password={password}", connection: EventStoreConnection.Maintenance));
 
         Assert.DoesNotMatch("first|second|third", exception.ToString());

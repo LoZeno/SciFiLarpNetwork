@@ -30,7 +30,7 @@ Without `ConnectionStrings:EventStoreMaintenance`, those commands use `Connectio
 psql -h localhost -U postgres -d postgres -f deployment/Database/prepare-database.sql
 ```
 
-It asks for a password for each user that has none, so after a mistyped password, run it again. To pass them in instead, set the environment variables `SCIFILARP_MAINTENANCE_PASSWORD` and `SCIFILARP_RUNTIME_PASSWORD`. The names are `scifilarp_maintenance`, `scifilarp_runtime` and `scifilarpnetwork`; change them with `-v maintenance_user=...`, `-v runtime_user=...` and `-v database=...`. Running it again is safe. `database-rights.sql` beside it holds the rights, and the integration tests run that same file.
+It asks for a password for each user that has none, so after a mistyped password, run it again. To pass them in instead, set the environment variables `SCIFILARP_MAINTENANCE_PASSWORD` and `SCIFILARP_RUNTIME_PASSWORD`. The names are `scifilarp_maintenance`, `scifilarp_runtime` and `scifilarpnetwork`; change them with `-v maintenance_user=...`, `-v runtime_user=...` and `-v database=...`. Running it again is safe. It accepts users that exist and lets them log in, but it refuses a runtime user that is a member of the maintenance user. `database-rights.sql` beside it holds the rights, and the integration tests run that same file.
 
 ### Another version of PostgreSQL
 

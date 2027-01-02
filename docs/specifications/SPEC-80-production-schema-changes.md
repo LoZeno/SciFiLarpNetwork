@@ -37,7 +37,7 @@ After a restart of the computer the backend can start before PostgreSQL. Today `
 - The running backend never uses the maintenance connection, and logs a warning when it finds one in its own configuration in `Manual` mode: its credentials belong to the operator who runs the command, for example in an environment variable of that one shell.
 - A SQL script in `deployment/Database` prepares both users on an existing PostgreSQL 19 server:
   - the **maintenance user** owns the database and its schema objects. It is not a superuser;
-  - the **runtime user** may connect and has only the rights the running backend needs. `ALTER DEFAULT PRIVILEGES` for the maintenance user gives it the same rights on tables, sequences and functions that later updates create.
+  - the **runtime user** may connect and has only the rights the running backend needs. `ALTER DEFAULT PRIVILEGES` for the maintenance user gives it the same rights on tables, sequences and functions that later updates create. It is not a member of the maintenance user, whose rights it would inherit; the script refuses that.
 - The exact rights of the runtime user are found by running the integration tests with it, not guessed. The result is recorded in this file, including whether `projections rebuild` and `projections parked --replay` work with the runtime user or need the maintenance user.
 - Passwords are asked for or passed in, never written in the script.
 - Tables belong to the user that created them. The documentation explains how to move a database from one user to two when switching from `Automatic` to `Manual`.

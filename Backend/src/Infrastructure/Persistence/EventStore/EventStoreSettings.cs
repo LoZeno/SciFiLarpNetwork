@@ -25,8 +25,13 @@ internal sealed record EventStoreSettings(
         var maintenance = configuration.GetConnectionString(MaintenanceConnection);
         var hasMaintenance = !string.IsNullOrWhiteSpace(maintenance);
         var connectionString = connection == EventStoreConnection.Maintenance && hasMaintenance ? maintenance : runtime;
-        ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
-        ThrowIfUnreadable(connectionString);
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new EventStoreStartException(
+                $"The setting ConnectionStrings:{RuntimeConnection} is empty. Set it to the connection string of the database.");
+        }
+
+        ThrowIfUnusable(connectionString);
 
         var schemaChanges = ReadSchemaChanges(configuration, environment);
         return new EventStoreSettings(connectionString, schemaChanges, !environment.IsDevelopment(),
@@ -35,17 +40,23 @@ internal sealed record EventStoreSettings(
 
     /// <remarks>Npgsql's own error names the part it cannot read, which is a piece of the password when that holds a
     /// semicolon and has no quotes.</remarks>
-    private static void ThrowIfUnreadable(string connectionString)
+    private static void ThrowIfUnusable(string connectionString)
     {
+        string? host;
         try
         {
-            _ = new NpgsqlConnectionStringBuilder(connectionString);
+            host = new NpgsqlConnectionStringBuilder(connectionString).Host;
         }
         catch (ArgumentException)
         {
-            throw new InvalidOperationException(
+            throw new EventStoreStartException(
                 "The connection string of the database cannot be read. Check the names of its options, and put the password in " +
                 "double quotes when it holds special characters.");
+        }
+
+        if (string.IsNullOrWhiteSpace(host))
+        {
+            throw new EventStoreStartException("The connection string of the database names no host.");
         }
     }
 
@@ -66,7 +77,7 @@ internal sealed record EventStoreSettings(
             }
         }
 
-        throw new InvalidOperationException(
+        throw new EventStoreStartException(
             $"The setting {SchemaChangesSetting} must be {SchemaChanges.Automatic} or {SchemaChanges.Manual}; it is '{value}'.");
     }
 }

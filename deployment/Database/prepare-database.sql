@@ -37,6 +37,14 @@ SELECT EXISTS (
     DO $$ BEGIN RAISE EXCEPTION 'The maintenance user and the runtime user must not be superusers.'; END $$;
 \endif
 
+SELECT EXISTS (
+    SELECT FROM pg_roles runtime, pg_roles maintenance
+    WHERE runtime.rolname = :'runtime_user' AND maintenance.rolname = :'maintenance_user'
+        AND pg_has_role(runtime.oid, maintenance.oid, 'MEMBER')) AS is_member \gset
+\if :is_member
+    DO $$ BEGIN RAISE EXCEPTION 'The runtime user must not be a member of the maintenance user, whose rights it would have.'; END $$;
+\endif
+
 -- Keeps the passwords below out of the server's log, whatever it is set to record.
 SET log_statement = 'none';
 SET log_min_duration_statement = -1;
@@ -44,8 +52,9 @@ SET log_min_error_statement = 'panic';
 
 SELECT NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'maintenance_user') AS is_new \gset
 \if :is_new
-    CREATE ROLE :"maintenance_user" LOGIN;
+    CREATE ROLE :"maintenance_user";
 \endif
+ALTER ROLE :"maintenance_user" LOGIN;
 SELECT :'maintenance_password' <> '' AS has_password, rolpassword IS NULL AS needs_password
 FROM pg_authid WHERE rolname = :'maintenance_user' \gset
 \if :has_password
@@ -59,8 +68,9 @@ FROM pg_authid WHERE rolname = :'maintenance_user' \gset
 
 SELECT NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'runtime_user') AS is_new \gset
 \if :is_new
-    CREATE ROLE :"runtime_user" LOGIN;
+    CREATE ROLE :"runtime_user";
 \endif
+ALTER ROLE :"runtime_user" LOGIN;
 SELECT :'runtime_password' <> '' AS has_password, rolpassword IS NULL AS needs_password
 FROM pg_authid WHERE rolname = :'runtime_user' \gset
 \if :has_password
